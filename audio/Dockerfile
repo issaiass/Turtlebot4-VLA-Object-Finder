@@ -9,4 +9,4 @@ COPY audio/app.py /app/app.py
 ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/site-packages/nvidia/cudnn/lib
 EXPOSE 8090
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/health').status==200 else 1)"
-CMD ["python", "-c", "import app; app.create_app(app.WhisperEngine()).run(host='0.0.0.0', port=8090)"]
+CMD ["python", "-c", "import app; app.create_app(app.WhisperEngine()).run(host='127.0.0.1', port=8090)"]

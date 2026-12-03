@@ -9,6 +9,9 @@ x-ros: &ros
     ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
     RMW_IMPLEMENTATION: rmw_fastrtps_cpp
     FASTDDS_BUILTIN_TRANSPORTS: UDPv4
+    # ROS 2 has no authentication: any host that can reach these ports can join the graph. Limiting discovery with
+    # LOCALHOST stopped the containers from finding each other (2026-12-03), so SUBNET stays: use a trusted network.
+    ROS_AUTOMATIC_DISCOVERY_RANGE: ${ROS_DISCOVERY_RANGE:-SUBNET}
   shm_size: 64m
   stop_grace_period: 20s
 services:

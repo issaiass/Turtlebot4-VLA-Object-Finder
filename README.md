@@ -15,6 +15,76 @@ For the design, interfaces, and the list of open items, read
 [ARCHITECTURE.md](ARCHITECTURE.md). For measured timings and memory, read
 [docs/validation.md](docs/validation.md).
 
+## Not a VLA model: a vision-language model inside an AI agent
+
+The folder is called `turtlebot4_vla_object_finder` because the system takes **vision** and **language** in and
+produces robot **action**. It does **not** contain a Vision-Language-Action (VLA) model. No network here maps
+camera images to motor commands, trajectories, or joint targets, and there is no learned System 1 / System 2 pair.
+It is a general vision-language model (VLM) used as one component of an agent, with ordinary robotics software
+doing the motion. Nothing was trained or fine-tuned for this project.
+
+### How the two designs differ
+
+| | VLA model (end to end, or dual system) | This project |
+|---|---|---|
+| What outputs motion | A learned policy outputs actions. In dual-system designs a slower reasoning model (System 2) guides a fast action model (System 1). | Nav2 plans and controls the motion. The VLM never outputs a velocity or a trajectory. |
+| Link between reasoning and motion | Learned, internal to the model or between the two models | Explicit and readable: one JSON action per step, checked by code before anything runs |
+| Training | Needs robot demonstration or simulation data | None: an off-the-shelf instruct VLM (`qwen3-vl:4b-instruct` on Ollama) |
+| Why a motion happened | Hard to trace inside the network | Every decision, refusal, and reason is in the mission event log |
+| Changing a behaviour | Usually retraining or more data | Change a prompt, a rule, or a parameter, then test it |
+| Typical weakness | Opaque failures; data hungry | Hand-written rules cover only what was anticipated; slow searches |
+
+Nav2's controller does run fast while the model answers slowly, but that is **not** a System 1 in the VLA sense:
+it is a classical planner and controller that knows nothing about the image or the instruction.
+
+### What the model does, and what code does
+
+One model serves every request below. It is called with a separate, narrow question each time.
+
+| Job | Done by | Notes |
+|---|---|---|
+| Read the instruction into targets and final actions | **VLM** (text) | `agent_goal.py`; the answer is validated, and you approve the goal before it runs |
+| Choose the next agent action | **VLM** (text) | `agent_actions.py`: only `look`, `search_step`, `goto_zone`, `goto_landmark`, `rotate`, `remember`, `ask_user`, `finish`, `stop`. The prompt includes a hint derived from the mission state, so the choice is strongly guided. |
+| Find the target in a frame (bounding box) | **VLM** (image) | `perception.py` |
+| Describe the cropped box without being told the target | **VLM** (image) | Avoids leading questions |
+| Decide whether the description is the target | **Code**, helped by the VLM | Word rules for known classes, colours, and posture; a text comparison for other names; a similarity rating of 0.8 or more can approve a refusal, within limits |
+| Class score shown on the box | **VLM** (image) | Does not approve a detection; it can trigger a second, better look |
+| Turn the box into a map position | **Code** | Depth camera and transforms |
+| Believe a sighting | **Code** | Through the gateway, one confirmed sighting within 4 m is stored. The stricter rule (two agreeing sightings from places at least 1.5 m apart, stored from within 2 m) applies only when the loop runs on the robot side directly. |
+| Choose where to search next | **Code** | Free viewpoints on the map; the model only picks the strategy |
+| Turn, move closer, look from the side, step back | **Code** | Fixed rules with per-mission allowances |
+| Plan and drive | **Nav2** | Costmaps, planner, controller |
+| Limits and stop | **Code and you** | 40 steps and 40 minutes per mission, repeated-action refusal, Stop at any time |
+
+### One agent step
+
+```text
+mission state ──▶ VLM: "which single action next?" ──▶ JSON {"action": ..., "args": ...}
+                                                          │
+                              code validates it ◀─────────┘   rejected ──▶ reason returned to the model
+                                      │ accepted
+                                      ▼
+            look: VLM detects and describes ──▶ code checks identity, depth, and agreement
+            move: Nav2 plans and drives
+                                      │
+                                      ▼
+                       outcome recorded ──▶ next step, until finish, ask the operator, stop, or budget
+```
+
+The navigator page on port 8000 is simpler still: it runs a fixed search-and-approach sequence for one
+instruction, without the model choosing actions. The agent loop runs for missions created in the gateway
+(`agent_loop.py`).
+
+### What follows from this design
+
+- The benchmark results below measure this whole pipeline. They say nothing about how a VLA policy would do.
+- A wrong answer from the model can still cause a wrong result, for example a similar box stored as the target.
+  The checks reduce that risk; they do not remove it.
+- Most mission time is spent driving and looking from many headings. A model reply takes about 0.3 s on the test
+  GPU, while far searches take more than 20 minutes.
+- Comparing a VLA policy against this pipeline on the same scenarios is listed as an undecided option in
+  [docs/plan.md](docs/plan.md). It has not been built or measured.
+
 ## At a glance
 
 | | |
@@ -109,6 +179,7 @@ missing. Create the hash with `PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth` (
 
 ## Contents
 
+- [Not a VLA model: a vision-language model inside an AI agent](#not-a-vla-model-a-vision-language-model-inside-an-ai-agent)
 - [At a glance](#at-a-glance)
 - [Quick start: run the simulation](#quick-start-run-the-simulation)
 - [What you will reproduce](#what-you-will-reproduce)

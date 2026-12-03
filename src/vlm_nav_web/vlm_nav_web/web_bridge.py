@@ -29,6 +29,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from vlm_nav_msgs.action import VlmNavigate
 from vlm_nav_msgs.srv import GetReadiness
 from vlm_nav_web import nav_view
+from vlm_nav_web.hosts import host_allowed
 from vlm_nav_web.nav_view import yaw_of
 from werkzeug.serving import make_server
 
@@ -338,6 +339,12 @@ def create_app(node):
     share = get_package_share_directory('vlm_nav_web')
     app = Flask(__name__, template_folder=share + '/web/templates', static_folder=share + '/web/static')
     app.config['MAX_CONTENT_LENGTH'] = 4096
+
+    @app.before_request
+    def refuse_foreign_host():
+        if not host_allowed(header=request.headers.get('Host'), bind=node.get_parameter('bind').value):
+            return jsonify(error='This dashboard answers on this computer only.'), 403
+        return None
 
     @app.get('/')
     def index():
