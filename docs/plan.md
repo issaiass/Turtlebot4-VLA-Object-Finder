@@ -444,6 +444,7 @@ Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before 
 - 2026-12-03: full benchmark version 2: 17 of 18 (green crate 2 of 3). Back-out fix not exercised in simulation.
 - 2026-12-03: operator approved the version 2 benchmark (17 of 18) as the baseline.
 - 2026-12-03: local git repository created (project folder is the root); unit tests added to CI; real test PIN and LAN address replaced by dummies in tracked files. Nothing pushed.
+- 2026-12-03: pushed to GitHub; first CI run passed. Status badge added to the README. Tasks 11.3 and 11.4 done; 11.5 lacks a mock-world run in CI.
 
 ## 18. Committed backlog: depth and benchmark (decided 2026-12-01)
 
@@ -467,9 +468,9 @@ The earlier proposal for a separate C++ costmap epic (Epic 12) is merged into ta
 |---|---|---|
 | 11.1 | Define benchmark scenarios (object, start pose, decoy) in a versioned file | Done: `benchmark/scenarios.yaml`, version 2 (six scenarios); version 1 kept in `benchmark/scenarios_v1.yaml` |
 | 11.2 | Headless Gazebo trials write results to JSON: task success rate, navigation time, VLM latency per trial | Done: `scripts/runtime/benchmark_live.py`, version 2 run of 2026-12-03: 17 of 18 passed, with model response time. Approved as the baseline by the operator on 2026-12-03. |
-| 11.3 | GitHub Actions workflow runs lint, unit tests, and the benchmark | Partly done: `.github/workflows/ci.yml` runs the lint gate, the unit tests (502 pass without ROS, checked locally 2026-12-03), a scenario check and the renderer. It has not run on GitHub. The benchmark stays local (task 11.5). |
-| 11.4 | Results table and status badge in the README, taken from the CI artifact | Partly done: README table added by hand from the 2026-12-03 local run; `render_benchmark.py` reads live results. No badge: the folder is not a git repository and CI has not run. |
-| 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Mostly done locally: published results (JSON and Markdown) are committed; the smoke checks are in the CI file. Not yet pushed. |
+| 11.3 | GitHub Actions workflow runs lint, unit tests, and the benchmark | Done: `.github/workflows/ci.yml` runs the lint gate, the unit tests, a scenario check and the renderer; first GitHub run passed on 2026-12-03 (commit a941302). The simulation benchmark stays local, as decided in 11.5. |
+| 11.4 | Results table and status badge in the README, taken from the CI artifact | Done, with one difference: the badge shows the CI status; the results table is added by hand from the local run, because CI does not run the benchmark and publishes no artifact. |
+| 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Mostly done: full runs are local and their JSON and Markdown are committed; CI runs lint and unit tests. Open: no scenario and no mock-world run in CI. |
 
 ## 19. Optional candidates and undecided items
 

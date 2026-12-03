@@ -1,5 +1,10 @@
 # VLM object finder for TurtleBot 4
 
+[![ci](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml)
+
+The badge covers lint, unit tests, and the benchmark file checks. The simulation benchmark runs on a local GPU
+machine, not in CI ([Benchmark results](#benchmark-results)).
+
 Type an instruction such as **"go to the standing person"** in a browser. The
 simulated TurtleBot 4 looks through its camera, a vision-language model
 (Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
@@ -739,7 +744,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (502 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (513 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
