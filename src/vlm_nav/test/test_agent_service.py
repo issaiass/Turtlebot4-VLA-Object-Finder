@@ -398,7 +398,7 @@ def test_a_sighting_beyond_the_landmark_range_is_approached_not_ignored():
             ]
 
     class RealRobot(WorldExecutor):
-        confirm_sightings = False  # the gateway's remote executor has no such flag: the live path
+        confirm_sightings = False  # an executor without the two-sighting rule
 
     world = LongSightWorld(zones=ZONES, viewpoints=GRID, objects=[WorldObject("red chair", 6.0, 0.0)], home=(0.0, 0.0))
     executor = RealRobot(world, (0.0, 0.0), lambda prompt: json.dumps({"action": "look", "args": {}}))

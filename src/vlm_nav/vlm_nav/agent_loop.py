@@ -29,6 +29,9 @@ MAX_LANDMARK_RANGE_M = 4.0  # a sighting farther than this cannot become a landm
 FAR_SIGHTING_M = 8.0  # a sighting out to here is approached and re-checked from closer (measured reliable at 4 to 6 m)
 CLOSE_RANGE_M = 2.0  # on the robot, a landmark is stored only from this close (a far object can be a false match)
 APPROACH_STANDOFF_M = 1.5  # the robot moves this far in front of a far sighting, then looks again
+SECOND_VIEWS_PER_MISSION = 6  # sighted places the robot drives around to see them a second time
+SECOND_VIEW_SPACING_M = 1.0  # sightings closer than this are the same sighted place
+SECOND_VIEW_TRIES = 2  # places tried around one sighted place before the search goes on
 
 
 def _sha256(path):
@@ -93,6 +96,8 @@ class AgentLoop:
         self.candidates = {}  # target name -> (first sighting, pose) waiting for confirmation
         self._closer_done = False  # True while a look that follows a move to confirm a far sighting
         self.ambiguous = {}  # target name -> several sightings that all match
+        self._second_looking = False  # True during the look made from a second place
+        self._second_places = []  # sighted places already driven around for a second view
         self.completed = []  # (action, value) of successful final-type actions after all targets
 
     # --- bookkeeping --------------------------------------------------------------
@@ -296,6 +301,7 @@ class AgentLoop:
         else:
             sightings = {query: self.executor.look(query[0], list(query[1])) for query in queries}
         self.pending, self.ambiguous = {}, {}
+        unconfirmed = []  # sightings that still need a second view
         stored = [(lm["label"], lm["x"], lm["y"]) for lm in self.landmarks.values()]
         for spec in lookable:
             # Skip sightings of an object already stored under the same label (a chair stored is not a second chair).
@@ -331,6 +337,12 @@ class AgentLoop:
                 # The robot's sightings are noisy: they need a second agreeing sighting. The mock world is exact.
                 if not getattr(self.executor, "confirm_sightings", False) or self._confirms(spec.name, best, pose):
                     self.pending[spec.name] = best
+                else:
+                    unconfirmed.append(best)
+        if unconfirmed and not self.pending and not self.ambiguous:
+            outcome = self._second_look(unconfirmed[0])
+            if outcome is not None:
+                return outcome
         parts = [self._in_view()] if self.pending else []
         parts += [f"{len(hits)} candidates for {name}" for name, hits in self.ambiguous.items()]
         return "; ".join(parts) if parts else "no target in view"
@@ -350,6 +362,42 @@ class AgentLoop:
             return "moved closer to confirm; " + self._look()
         finally:
             self._closer_done = False
+
+    def _second_look(self, sighting):
+        """Drive to another place around a sighting that awaits confirmation, face it and look again; try one more
+        place when that look does not confirm it. Without this the confirmation waited for the search to pass the
+        object again. None when no such drive is made."""
+        if self._second_looking or not getattr(self.executor, "second_views", False):
+            return None
+        spot = (sighting["x"], sighting["y"])
+        if len(self._second_places) >= SECOND_VIEWS_PER_MISSION or any(
+            math.dist(spot, place) < SECOND_VIEW_SPACING_M for place in self._second_places
+        ):
+            return None
+        looked_from = [tuple(self.executor.pose)] if hasattr(self.executor, "pose") else []
+        outcome = None
+        for _try in range(SECOND_VIEW_TRIES):
+            if self.executor.stop_requested():
+                break
+            target = self.executor.second_view(spot, avoid=looked_from)
+            if target is None:
+                break
+            if outcome is None:
+                self._second_places.append(spot)
+            looked_from.append(tuple(target))
+            if not self.executor.navigate(target):
+                outcome = "no target in view: the drive to a second view failed"
+                continue
+            if hasattr(self.executor, "face"):
+                self.executor.face(spot)  # a drive ends facing along the map's x axis, not toward the sighting
+            self._second_looking = True
+            try:
+                outcome = self._look() + " (from a second place)"
+            finally:
+                self._second_looking = False
+            if self.pending or self.ambiguous:
+                break
+        return outcome
 
     def _confirms(self, name, sighting, pose):
         """A sighting becomes usable only after a second, agreeing sighting from a place far enough away.

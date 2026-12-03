@@ -19,6 +19,7 @@ from vlm_nav.perception import rating_value
 from vlm_nav.perception import ObjectNotFound
 from vlm_nav.perception import similarity_may_approve
 from vlm_nav.perception import CLOSER, FARTHER, FARTHER_M, better_view, step_back_points
+from vlm_nav.perception import SECOND_VIEW_GAP_M, SECOND_VIEW_M, second_view_points
 
 
 def test_box_coordinates_map_back_to_original_image():
@@ -345,3 +346,20 @@ def test_step_back_points_are_farther_out_and_face_the_spot():
     assert straight[2] == pytest.approx(0.0)
     for point in (left, right):
         assert math.dist(point[:2], (14.0, -4.0)) == pytest.approx(FARTHER_M)
+
+
+@pytest.mark.parametrize("seen_from", [(1.0, 0.0), (1.6, 0.0), (0.0, -2.0)])
+def test_second_view_points_are_apart_from_the_first_place_and_within_storing_range(seen_from):
+    points = second_view_points(robot_xy=seen_from, spot=(0.0, 0.0))
+    assert points
+    for point in points:
+        assert math.dist(point, (0.0, 0.0)) == pytest.approx(SECOND_VIEW_M)
+        assert math.dist(point, seen_from) >= SECOND_VIEW_GAP_M
+
+
+def test_second_view_points_leave_out_places_already_looked_from():
+    first, second = (1.6, 0.0), second_view_points(robot_xy=(1.6, 0.0), spot=(0.0, 0.0))[0]
+    points = second_view_points(robot_xy=second, spot=(0.0, 0.0), avoid=[first])
+    assert points
+    for point in points:
+        assert math.dist(point, first) >= SECOND_VIEW_GAP_M and math.dist(point, second) >= SECOND_VIEW_GAP_M

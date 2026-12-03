@@ -18,6 +18,7 @@ RUN cp -r /opt/vlm-tb4-assets/worlds /opt/vlm-tb4-assets/urdf /opt/vlm-tb4-asset
 RUN source /opt/ros/jazzy/setup.bash && \
     colcon build --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=/usr/bin/python3
 COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/fastdds_local.xml /etc/fastdds_local.xml
 COPY scripts/runtime/verify_demo.py scripts/runtime/measure_resources.py scripts/runtime/run_gateway.py scripts/runtime/check_placeholders.py scripts/runtime/benchmark.py scripts/runtime/render_benchmark.py /ws/scripts/
 COPY benchmark/ /ws/benchmark/
 COPY LICENSE NOTICE /ws/

@@ -55,7 +55,7 @@ One model serves every request below. It is called with a separate, narrow quest
 | Decide whether the description is the target | **Code**, helped by the VLM | Word rules for known classes, colours, and posture; a text comparison for other names; a similarity rating of 0.8 or more can approve a refusal, within limits |
 | Class score shown on the box | **VLM** (image) | Does not approve a detection; it can trigger a second, better look |
 | Turn the box into a map position | **Code** | Depth camera and transforms |
-| Believe a sighting | **Code** | Through the gateway, one confirmed sighting within 4 m is stored. The stricter rule (two agreeing sightings from places at least 1.5 m apart, stored from within 2 m) applies only when the loop runs on the robot side directly. |
+| Believe a sighting | **Code** | A gateway mission stores one confirmed sighting within 4 m. An experimental setting, `AGENT_TWO_SIGHTINGS=1` in `.env`, instead requires two agreeing sightings from places at least 1.5 m apart, from within 2 m, and drives to get the second one. It is off by default because it was much slower and less reliable in trials. |
 | Choose where to search next | **Code** | Free viewpoints on the map; the model only picks the strategy |
 | Turn, move closer, look from the side, step back | **Code** | Fixed rules with per-mission allowances |
 | Plan and drive | **Nav2** | Costmaps, planner, controller |
@@ -133,6 +133,8 @@ of passed trials.
 
 Limits of this run:
 
+- This run stored a single sighting within 4 m, which is still the default. The optional two-sighting setting
+  (`AGENT_TWO_SIGHTINGS=1`) has only short trials, recorded in `docs/validation.md` (2026-12-03).
 - Three trials per scenario do not establish a success rate, and several passes are close to the 0.5 m limit.
 - No back-out was triggered, so the back-out lidar fix has unit tests only.
 - Version 1 of the scenarios (`benchmark/scenarios_v1.yaml`) had cardboard-box-centre, which passed 1 of 3 on
@@ -175,6 +177,10 @@ bash scripts/runtime/workshop.sh stop
 | `application` | ROS 2 navigator, Nav2, web bridge | 8000 | Single-instruction navigation |
 | `gateway` | ROS 2 image, Flask | 8443 (bound to `LAN_HOST`) | Missions, PIN login, reports |
 | `inference` | Ollama 0.40.18 | 8081 (localhost) | Vision model |
+
+**Network:** ROS 2 and Gazebo traffic stay on this computer (`docker/fastdds_local.xml`, `GZ_IP`). The mission
+gateway is the only service meant for the network. External mode is the exception: it joins a robot elsewhere, so
+use it on a trusted network only.
 
 **Before you start:** the gateway needs `PIN_HASH` in `.env`, and it exits with a message if it is
 missing. Create the hash with `PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth` (type the PIN, copy the output). Use
@@ -744,7 +750,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (513 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (522 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

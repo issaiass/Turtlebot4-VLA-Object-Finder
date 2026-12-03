@@ -360,6 +360,9 @@ SIDE_ANGLE_DEG = 45.0
 FARTHER_BELOW_M = 1.8  # a likely candidate cut at the top and nearer than this is looked at from farther away
 FARTHER_M = 2.2  # from about this far
 FARTHER_ANGLES_DEG = (0.0, 30.0, -30.0)  # straight back first, then a little to either side
+SECOND_VIEW_M = 1.6  # a second view of a sighting is taken from this far: within the range that may be stored
+SECOND_VIEW_GAP_M = 1.8  # and this far from the first place (the agent loop requires 1.5 m, driving is not exact)
+SECOND_VIEW_ANGLES_DEG = (75.0, -75.0, 105.0, -105.0, 135.0, -135.0)
 SIDE_RADIUS_M = (1.4, 2.0)  # the side view is taken from this near to this far
 CENTRED_SHARE = 0.2  # a box centre within this share of the frame width from the middle counts as centred
 COLOUR_RANGE_M = 2.0  # a colour match alone earns a closer look only beyond this
@@ -417,6 +420,22 @@ def step_back_points(*, robot_xy, spot):
         angle = outward + math.radians(offset)
         x, y = float(spot[0]) + FARTHER_M * math.cos(angle), float(spot[1]) + FARTHER_M * math.sin(angle)
         points.append((x, y, math.atan2(float(spot[1]) - y, float(spot[0]) - x)))
+    return points
+
+
+def second_view_points(*, robot_xy, spot, avoid=()):
+    """Places to see `spot` a second time: SECOND_VIEW_M from it and at least SECOND_VIEW_GAP_M from where it was
+    just seen (the confirmation needs two places apart) and from every place in `avoid` (already looked from),
+    nearest change of direction first. Each is (x, y)."""
+    dx, dy = float(robot_xy[0]) - float(spot[0]), float(robot_xy[1]) - float(spot[1])
+    outward = math.atan2(dy, dx)
+    points = []
+    for offset in SECOND_VIEW_ANGLES_DEG:
+        angle = outward + math.radians(offset)
+        point = (float(spot[0]) + SECOND_VIEW_M * math.cos(angle), float(spot[1]) + SECOND_VIEW_M * math.sin(angle))
+        looked_from = [robot_xy, *avoid]
+        if all(math.dist(point, (float(p[0]), float(p[1]))) >= SECOND_VIEW_GAP_M for p in looked_from):
+            points.append(point)
     return points
 
 

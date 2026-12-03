@@ -22,12 +22,15 @@ class AgentBridgeError(OSError):
 class RemoteAgentExecutor:
     """Talks to agent_bridge over HTTP with the shared token."""
 
-    def __init__(self, base_url, token, timeout=300.0):
+    def __init__(self, base_url, token, timeout=300.0, two_sightings=False):
         if not token:
             raise ValueError("A token is required for the agent bridge.")
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
+        # Experimental, off by default: a landmark needs two agreeing sightings, and the loop drives to get the
+        # second one. Off, one sighting within the landmark range is stored.
+        self.confirm_sightings = self.second_views = bool(two_sightings)
         self._world = None
         self.last_reasons = []  # reason codes of sensor failures during the last scan
 
@@ -94,6 +97,14 @@ class RemoteAgentExecutor:
         points = [[float(x), float(y)] for x, y in visited]
         target = self._call("POST", "/search_step", {"strategy": strategy, "visited": points})["target"]
         return tuple(target) if target else None
+
+    def second_view(self, spot, avoid=()):
+        body = {"x": float(spot[0]), "y": float(spot[1]), "avoid": [[float(x), float(y)] for x, y in avoid]}
+        target = self._call("POST", "/second_view", body)["target"]
+        return tuple(target) if target else None
+
+    def face(self, spot):
+        return bool(self._call("POST", "/face", {"x": float(spot[0]), "y": float(spot[1])})["ok"])
 
     def look(self, label, attributes):
         return self._call("POST", "/look", {"label": label, "attributes": list(attributes)})["sightings"]

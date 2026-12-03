@@ -114,6 +114,20 @@ def create_bridge(executor, token, zones=None):
             target = executor.search_step(str(data["strategy"]), visited)
         return jsonify({"target": list(target) if target else None})
 
+    @app.post("/second_view")
+    def second_view():
+        data = body()
+        avoid = [(float(x), float(y)) for x, y in data.get("avoid", [])]
+        point = executor.second_view((float(data["x"]), float(data["y"])), avoid=avoid)
+        return jsonify({"target": list(point) if point else None})
+
+    @app.post("/face")
+    def face():
+        data = body()
+        with motion:
+            ok = executor.face((float(data["x"]), float(data["y"])))
+        return jsonify({"ok": bool(ok)})
+
     @app.get("/pose")
     def pose():
         x, y = executor.pose

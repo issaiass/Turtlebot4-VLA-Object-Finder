@@ -34,7 +34,7 @@ main() {
     exec docker run --rm --init --network host --name "$GUI_CONTAINER" \
         --memory 768m --memory-swap 768m \
         --env DISPLAY --env XAUTHORITY=/tmp/workshop.xauthority \
-        --env "GZ_PARTITION=$partition" \
+        --env "GZ_PARTITION=$partition" --env GZ_IP=127.0.0.1 \
         --env LIBGL_ALWAYS_SOFTWARE=1 --env GALLIUM_DRIVER=llvmpipe \
         --env QT_QPA_PLATFORM=xcb --env QT_XCB_GL_INTEGRATION=xcb_glx \
         --env __GLX_VENDOR_LIBRARY_NAME=mesa \

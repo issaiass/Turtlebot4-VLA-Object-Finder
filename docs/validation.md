@@ -1110,3 +1110,37 @@ covered by unit tests; not measured on perception. Scores saved in `artifacts/la
 - New behaviour in the log: step-back look once (person sitting, trial 2, which passed; none of the listed saved
   photos was taken from the step-back place), closer look skipped by the map check once, no back-out.
 
+## 2026-12-03 two-sighting rule on the gateway path, ROS 2 kept on loopback
+
+- Found: the gateway's remote executor never set `confirm_sightings`, so every gateway benchmark so far stored a
+  single sighting within 4 m. Turning the rule on alone was not enough: nothing drove the robot to a second place.
+  Added: the remote executor sets the flag, and the loop drives to a free place around an unconfirmed sighting
+  (bridge `/second_view`, 1.6 m from the sighting, at least 1.8 m from the first place).
+- `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` had stopped the containers from finding each other (about 10 minutes of
+  a stack that was not ready, then reverted). Replaced by `docker/fastdds_local.xml`: UDP on 127.0.0.1 with unicast
+  peers, tried first in throwaway containers (18 of 18 topics found, messages received). `GZ_IP=127.0.0.1` added.
+- 519 tests in `.venv`. After rebuild: ready, 20 ROS nodes seen from the application including the simulator's, all
+  domain 77 UDP sockets on 127.0.0.1, the gateway the only TCP listener off loopback, speech service not answering
+  on the LAN address, foreign Host header refused, `/second_view` returned a place. Gazebo discovery ports
+  10317 and 10318 are still bound on all addresses. Not tried from another machine.
+- The robot has not been driven with the new rule; no benchmark of this build.
+
+## 2026-12-03 two-sighting rule tried on the robot, then made optional and off by default
+
+One trial per row through the gateway; the last column is the approved full-v2-1 median (single sighting).
+
+| Build | blue-barrel-near | green-crate-remote |
+|---|---|---|
+| Rule on, drive to one second place | pass, 1160 s, 35 steps | pass, 1280 s, 33 steps |
+| Rule on, face the sighting, up to two places | fail: paused at the step limit after 1612 s | pass, 142 s, 5 steps |
+| Single sighting (full-v2-1 median) | 76 s (3 of 3) | 39 s (2 of 3) |
+
+- First build: the second view missed in both runs. Crate: one flat face was described as "green square" and refused.
+  Barrel: the view nearest the sighting was cut at the image edge (a drive ends facing the map's x axis).
+- Second build, barrel: a shelf stood between the second place and the barrel (seen in the frames; the place is
+  checked as drivable, not for line of sight), no other place passed the distance rule, and later sightings of the
+  barrel started no new drive because that sighted place had had its turn.
+- Decision (user): the rule is off by default for gateway missions. `AGENT_TWO_SIGHTINGS=1` turns it on; the
+  second-view drive runs only then. The robot-side executor keeps its earlier two-sighting check without that drive.
+- To resume: require line of sight from a second place, allow closer places, allow a new drive when a sighted place
+  is seen again.

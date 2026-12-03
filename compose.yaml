@@ -8,10 +8,11 @@ x-ros: &ros
   environment: &ros-env
     ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
     RMW_IMPLEMENTATION: rmw_fastrtps_cpp
-    FASTDDS_BUILTIN_TRANSPORTS: UDPv4
-    # ROS 2 has no authentication: any host that can reach these ports can join the graph. Limiting discovery with
-    # LOCALHOST stopped the containers from finding each other (2026-12-03), so SUBNET stays: use a trusted network.
-    ROS_AUTOMATIC_DISCOVERY_RANGE: ${ROS_DISCOVERY_RANGE:-SUBNET}
+    # ROS 2 and Gazebo transport have no authentication: both stay on the loopback interface (docker/fastdds_local.xml).
+    # ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST alone did not let the containers find each other (2026-12-03).
+    FASTRTPS_DEFAULT_PROFILES_FILE: /etc/fastdds_local.xml
+    ROS_AUTOMATIC_DISCOVERY_RANGE: SYSTEM_DEFAULT  # leave discovery to the profile
+    GZ_IP: 127.0.0.1
   shm_size: 64m
   stop_grace_period: 20s
 services:
@@ -133,6 +134,7 @@ services:
       AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
       AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
       AGENT_TOKEN: ${AGENT_TOKEN:-}
+      AGENT_TWO_SIGHTINGS: ${AGENT_TWO_SIGHTINGS:-0}  # 1: two agreeing sightings before storing (experimental, slower)
       TLS_CERT: /run/certs/lan.pem
       TLS_KEY: /run/certs/lan-key.pem
     volumes:
@@ -151,6 +153,12 @@ services:
     depends_on:
       inference:
         condition: service_healthy
+    environment:
+      # This mode joins a robot elsewhere on the network, so it does not use the loopback profile: trusted network only.
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTDDS_BUILTIN_TRANSPORTS: UDPv4
+      ROS_AUTOMATIC_DISCOVERY_RANGE: SUBNET
     command: [ros2, launch, vlm_nav_bringup, app.launch.py, 'use_sim_time:=false', 'web_port:=${WEB_PORT:-8000}']
 volumes:
   missions:

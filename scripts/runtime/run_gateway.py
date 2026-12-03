@@ -6,6 +6,7 @@ Environment (see docs/plan.md section 8):
   MISSION_STORE     folder for missions, journal, settings, and reports (default data/)
   GMAIL_APP_PASSWORD, sender address via settings (read at send time only)
   AGENT_URL, AGENT_TOKEN  agent bridge in the application container (unset: agent routes return 503)
+  AGENT_TWO_SIGHTINGS  "1": a landmark needs two agreeing sightings (experimental; default off)
   AUDIO_URL         speech service for push-to-talk (unset: voice route returns 503)
 """
 
@@ -66,7 +67,10 @@ def main(argv=None):
     if os.environ.get("AGENT_URL"):
         from vlm_nav.agent_client import RemoteAgentExecutor
 
-        agent = RemoteAgentExecutor(os.environ["AGENT_URL"], os.environ.get("AGENT_TOKEN", ""))
+        agent = RemoteAgentExecutor(
+            os.environ["AGENT_URL"], os.environ.get("AGENT_TOKEN", ""),
+            two_sightings=os.environ.get("AGENT_TWO_SIGHTINGS") == "1",
+        )
     app = create_app(
         service,
         Settings(store / "settings.json"),

@@ -59,6 +59,7 @@ from vlm_nav.perception import (
     UnusableDetection,
     project_box,
     require_complete_box,
+    second_view_points,
     side_view_points,
     step_back_points,
     turn_to_heading,
@@ -462,6 +463,23 @@ class RobotExecutor(Node):
                 f"at {view.resolution:.3f} m, {len(visited)} visited"
             )
         return target
+
+    def second_view(self, spot, avoid=()):
+        """A drivable place from which to see the sighting at `spot` again, away from here. None when none is free."""
+        view = self.view()
+        for point in second_view_points(robot_xy=self.pose, spot=spot, avoid=avoid):
+            if view.drivable(point[0], point[1], self.clearance):
+                self.get_logger().info(
+                    f"second view of ({spot[0]:.2f}, {spot[1]:.2f}) from ({point[0]:.2f}, {point[1]:.2f})"
+                )
+                return point
+        self.get_logger().info(f"no free place for a second view of ({spot[0]:.2f}, {spot[1]:.2f})")
+        return None
+
+    def face(self, spot):
+        """Turn toward the map position `spot`, so that the next view has it in the middle."""
+        x, y = self.pose
+        return self._face(math.atan2(float(spot[1]) - y, float(spot[0]) - x))
 
     def look(self, label, attributes):
         """Detect `label` in the latest frame; return map positions. Empty list when it is not seen."""

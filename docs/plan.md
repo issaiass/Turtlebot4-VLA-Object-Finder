@@ -445,6 +445,7 @@ Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before 
 - 2026-12-03: operator approved the version 2 benchmark (17 of 18) as the baseline.
 - 2026-12-03: local git repository created (project folder is the root); unit tests added to CI; real test PIN and LAN address replaced by dummies in tracked files. Nothing pushed.
 - 2026-12-03: pushed to GitHub; first CI run passed. Status badge added to the README. Tasks 11.3 and 11.4 done; 11.5 lacks a mock-world run in CI.
+- 2026-12-03: two-sighting rule turned on for gateway missions with a directed second view; ROS 2 limited to loopback by a Fast DDS profile. Unit-tested and stack ready; not yet driven or benchmarked.
 
 ## 18. Committed backlog: depth and benchmark (decided 2026-12-01)
 
@@ -1208,3 +1209,5 @@ The order in which the work is done. Earlier sections say what; this section say
 
 Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–33.7, 34.5–34.8, 31.4–31.7,
 32.4–32.7, 30.5–30.6) are done only if time remains after step 12.
+- 2026-12-03: after short trials (slow, one near-target failure) the two-sighting rule on gateway missions was made
+  optional (`AGENT_TWO_SIGHTINGS=1`) and off by default. The loopback profile stays.
