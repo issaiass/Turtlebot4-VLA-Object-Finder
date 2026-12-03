@@ -1,0 +1,1112 @@
+# Runtime validation
+
+> **Inference backend changed.** This document describes the llama.cpp server with
+> Qwen2-VL-2B. The project now runs `qwen3-vl:latest` in the official Ollama
+> container (see `compose.yaml` and the README); interfaces, search, and
+> navigation are unchanged, but model, latency, and memory figures here are for
+> the earlier backend.
+
+## Current status (2026-12-01)
+
+This summary points to the dated entries below and to `docs/plan.md` section 17, which holds the full status.
+
+| Area | Status | Where |
+|---|---|---|
+| Agent through the gateway (red chair, 0.3 m) | Done (2026-11-28) | 2026-11-28 entries |
+| Fair trial set from home | 5 of 5 within 0.5 m (2026-11-28); 4 of 5 after the explorer change (2026-11-29) | 2026-11-28 and 2026-11-29 entries |
+| Attribute accuracy on labelled frames | Precision 1.00, recall 0.64; relation accuracy not measured | 2026-11-29 entry |
+| Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 pass after the far-sighting fix (first layout: 4 of 5) | 2026-12-01 entries |
+| Plain-HTTP refusal, settings panel, clean-checkout test | Done (2026-11-29) | 2026-11-29 entries |
+| Speech output in the web page | Done (2026-11-29); end-to-end Spanish and English tests not yet recorded | Whisper and speech entries |
+| Reason codes | All five wired and tested (2026-11-28) | 2026-11-28 entries |
+| Planned, not started | Depth upgrade (plan epic 10), benchmark and CI (epic 11), run index (section 20), photo and mission search (section 21), mid-run correction (section 22) | `docs/plan.md` |
+
+The benchmark numbers in this file are hand-measured. The CI-run benchmark (epic 11) will replace them
+when it exists.
+
+The default demo now uses TurtleBot 4 Standard in the official warehouse.
+The earlier small-room results below are retained as historical evidence.
+
+## TurtleBot 4 warehouse validation (2026-10-04)
+
+The robot geometry, mass/inertias, collision meshes, wheel separation/radius,
+OAK-D camera frames, warehouse object layout, and navigation map come from
+the official Jazzy TurtleBot 4/Create3 packages. Sensor rates are reduced to
+RGB-D 2 Hz and RPLIDAR 5 Hz/180 samples. A single Gazebo differential-drive
+plugin owns motion; docking and hardware-status emulation are omitted.
+The spawn/home pose is (-3, -1), facing the standing person.
+
+Completed on the same 24 GB Intel x86-64 development host:
+
+- Docker image build and geometry regression suite: 13 tests passed.
+- Final mock integration passed, including missing-object failure, concurrent
+  request rejection, and confirmed cancellation.
+- Live RGB-D calibration/frame alignment, TF, and advancing clock passed;
+  optical frame is oakd_rgb_camera_optical_frame, 320x240 RGB/32FC1 depth.
+  A rendered robot-camera image was inspected.
+- Real Qwen request `go to the standing person` returned bbox
+  [449,166,519,562] in the normalized 0-1000 coordinate convention. Depth/TF
+  produced approach goal approximately (-0.082, -0.933), and real Nav2
+  succeeded (status 4). Inference took about 54 seconds with four threads.
+- Real cancellation confirmed CANCELED (status 5), and a subsequent return
+  home succeeded. Gazebo ground-truth pose after home was about
+  (-2.790, -0.935), within the configured 0.25 m goal tolerance; the robot
+  remained upright.
+- Gazebo real-time-factor samples during inference were 1.0008 and 1.0000.
+  These are samples, not a sustained target-hardware performance benchmark.
+- The GUI-only Docker launcher connected to the warehouse, resolved its
+  assets, and rendered both TurtleBot 4 and the warehouse. Exported GUI
+  viewport images were visually inspected. The compact GUI used about
+  666 MiB working memory; its measured cgroup peak and events are saved in
+  warehouse-gui-memory.txt. The GUI cgroup reached its 768 MiB limit and
+  reported reclaim events during repeated screenshots, with no swap or OOM.
+
+The original 1 GiB simulation allocation failed during full-warehouse startup:
+Gazebo was killed, with cgroup oom=1 and oom_kill=1. The revised warehouse
+allocation is 1.5 GiB, alongside 3 GiB inference and 768 MiB application/Nav2
+(5.25 GiB combined limits). Those running containers reported zero swap and
+zero OOM/OOM-kill events after the successful tests. The earlier 1 GiB
+small-room allocation is not claimed to pass this warehouse configuration.
+
+A 240-second diagnostic recording includes the failed initial allocation and
+the later warehouse trials. The largest simultaneous Docker working-memory
+sum across the warehouse trials was 4.251 GiB. The final spawn/configuration
+interval in that recording sampled up to 3.726 GiB; charged/reclaimable model
+cache varied during the build and trials. Use 4.25 GiB as the observed
+conservative working-memory figure, not as a whole-PC requirement.
+Final-container cache-inclusive cgroup peaks were approximately 3.000 GiB
+inference, 1.188 GiB simulation, and 0.580 GiB application. Their sum is
+4.768 GiB; individual peaks are not necessarily simultaneous. Inference
+had limit-reclaim events, but no OOM.
+
+The first close-up object request failed safely for insufficient valid depth.
+Moving the initial robot pose farther back gave a full-body view and the
+subsequent real task passed. General VLM accuracy and arbitrary warehouse
+objects remain unbenchmarked; these earlier results validated visible-object navigation before search was added.
+
+The complete 8 GB AMD PC acceptance test is still outstanding. Host-wide
+usage reached 15.130 GiB with unrelated workloads/builds and pre-existing
+swap, so this host cannot prove that the entire application, OS, browser,
+and optional GUI fit an 8 GB physical machine. GUI usage was measured
+separately from the headless three-container recording.
+
+Evidence in ignored artifacts/: warehouse-verification-final.log,
+warehouse-sensors-final.log, warehouse-camera-final.jpg, warehouse-home.json,
+warehouse-cancellation.json, warehouse-poses.txt, warehouse-stats.txt,
+warehouse-resources.jsonl, warehouse-inference.log,
+warehouse-final-mock-verification.log,
+warehouse-gui-delivery-screenshots/, and warehouse-gui-memory.txt.
+
+## Earlier small-room validation
+
+Validated on 2026-10-04 in this checkout using Docker on an Intel Core
+i7-13650HX x86-64 development host with approximately 24 GB installed RAM.
+The intended deployment remains an AMD x86-64 PC with 8 GB RAM and AVX2.
+The physical 8 GB AMD machine acceptance test has not been performed.
+
+## Completed checks
+
+- Native Jazzy colcon build: all six packages passed. Both Docker images built.
+- Geometry regression suite: 13 tests passed inside the ROS image. Includes
+  calibration, box bounds, valid depth, hollow chair/table foreground selection,
+  sparse noise, mixed-depth rejection, projection, and stand-off geometry.
+- Model files downloaded at a pinned revision and SHA-256 verified.
+- Mock HTTP → ROS action → navigation integration passed, including a missing
+  object, concurrent-request rejection (HTTP 409), and confirmed cancellation.
+- Real Gazebo sensors delivered RGB, registered depth, calibration, odometry,
+  scan, TF, and advancing simulated time. A rendered camera image was inspected.
+- Mesa reported llvmpipe and no acceleration. No GPU devices were requested;
+  llama.cpp ran with zero GPU layers and vision-projector offload disabled.
+- Real Nav2 reached the manual map goal (1.0, 0.0).
+- Real Qwen inference located the red chair and blue table in separate requests;
+  depth and TF produced approach poses, and Nav2 returned SUCCEEDED (status 4)
+  for both. Return-home navigation also passed.
+- Cancellation of a real return-home Nav2 goal returned CANCELED (status 5)
+  and the application reported confirmed cancellation.
+- Compose configuration, browser JavaScript syntax, and robot/world XML passed
+  static checks. Camera and HTTP integration were exercised; interactive browser
+  clicks and browser layout were not tested because no browser was available.
+
+The original robot tipped during turns. Front and rear caster supports and
+bounded drive acceleration corrected that behavior. Regulated Pure Pursuit
+with rotate-to-heading reached the tested goals. AMCL uses base_footprint and
+Nav2 servers receive the complete nested costmap configuration as standalone
+processes. These results use real simulation odometry and localization.
+
+## Memory and latency
+
+Limits stayed at 3 GiB inference, 1 GiB simulation, and 768 MiB application/Nav2;
+combined limits are 4.75 GiB. Swap limits equal memory limits, disallowing
+container swap. Each container reported zero swap usage, zero OOM events,
+zero OOM kills, and OOMKilled=false after the object-navigation tests.
+
+A 240-second recording spanning real chair navigation, return home, and table
+inference observed a maximum simultaneous Docker working-memory sum of
+**3.666 GiB**. Docker's reported working memory excludes reclaimable file cache.
+Individual cgroup lifetime peaks, which include charged cache, were:
+
+- Inference: 3.000 GiB.
+- Simulation: 0.647 GiB.
+- Application/Nav2: 0.372 GiB.
+
+Their sum is 4.019 GiB; these individual peaks need not occur simultaneously.
+Inference reported memory-limit reclaim events (`memory.events max = 1774`),
+but no OOM. Its cache-inclusive peak reached the configured ceiling; it does
+not have demonstrated cache-inclusive headroom under that ceiling.
+
+Chair inference took approximately 47 seconds with four inference threads
+on this host. This is a latency sample, not an AMD CPU performance guarantee.
+Allow time for image inference before expecting navigation to start.
+
+Host-wide usage peaked at 13.647 GiB with approximately 3.6 GiB of pre-existing
+host swap in use. This host runs unrelated applications and containers; those
+numbers cannot establish that the whole demo PC fits within 8 GB. The project
+containers ran without swap, but the OS, browser, Docker overhead, cold model
+loading, and sustained simulation performance must still be measured together
+on the target 8 GB AMD machine. Simulation real-time factor was not benchmarked.
+
+## Local evidence and reproduction
+
+Generated logs and model assets are ignored by Git. Evidence from this run is
+in `artifacts/`: `simulation-verification.log`, `table-verification.log`,
+`home-after-chair.ndjson`, `real-cancellation.json`, `manual-nav.log`,
+`mock-verification.log`, `camera-later.jpg`, and `resources-final.jsonl`.
+
+Follow the commands in [README](../README.md) to rebuild, run the mock checks,
+launch the simulation, verify real navigation, and measure the target machine.
+These historical runs required visible targets. The new bounded search is described
+in README; two successful objects are not an accuracy benchmark.
+
+
+## Bounded object search (2026-10-04)
+
+The navigator now checks the current view, scans eight headings while stopped,
+then visits up to three connected, clearance-safe map viewpoints. Nav2 owns all
+motion. Each view requires a new stationary RGB-D frame. A fully framed candidate
+requires a separate cropped-image identity confirmation before depth projection
+and approach. Its final form describes the crop without naming the target, then
+normalizes common object-class synonyms and checks requested attributes. Unknown
+classes fall back to a short text-only comparison. The 900-second search budget
+reserves both visual-call timeouts plus the optional 15-second text comparison.
+
+- All 22 geometry, map-connectivity, clipped-box, and identity-contract tests passed
+  in the rebuilt ROS image.
+- Final mock HTTP → ROS integration passed: a hidden fixture was found after
+  turning; an absent object exhausted eight views across two configured viewpoints;
+  concurrent requests returned HTTP 409; approach and search cancellation returned
+  action status 5. Mock configuration uses four headings and one map location.
+- The real CPU model/Gazebo search test, before the final identity-check refinement, began with TurtleBot 4 facing away from the person.
+  The first two views produced boundary-clipped shelf detections, which were
+  skipped. The third view showed the actual person, produced normalized box
+  `[343,161,420,562]`, and passed cropped identity confirmation. Nav2 succeeded
+  with action status 4 at target `(-0.0843, -0.8152)` metres after 224.4 seconds.
+  Saved third-view and arrival images were inspected and show the person.
+- The final rebuilt application also passed the real HTTP → RGB-D detection →
+  independent crop description → class/attribute check → Nav2 pipeline at home:
+  normalized person box `[451,161,519,562]`, target `(-0.0816,-0.9332)`, and
+  successful action status 4. This final run validated the revised checker
+  integrated with navigation; the preceding rotated-view search run validated
+  search motion, with the earlier checker.
+- The final identity checker was tested directly on saved real camera crops:
+  floor markings were labelled "yellow pen" and rejected as a person; the actual
+  person was labelled "man in purple shirt and khaki shorts standing in front of
+  an orange door" and accepted. This tests the same model and crop-check function
+  used by the navigator. Descriptions themselves can still be wrong.
+- A map-selected viewpoint at `(-5.9950, -0.7450)` was reached by real Nav2 in
+  Gazebo, followed by a successful return home. This was an isolated Nav2 action
+  test of viewpoint reachability; the automatic transition to mapped search was
+  covered by the mock integration.
+- Earlier trials exposed shelf/floor false positives. Navigation success alone
+  was insufficient evidence that the requested object had been found; these trials
+  motivated the framing and identity checks. The small VLM can still misidentify
+  objects, and this is not an accuracy benchmark.
+
+Evidence: `artifacts/search-real-verification.log`, `search-view-1.jpg` through
+`search-view-3.jpg`, `search-person-arrival.jpg`, `search-final-mock-verification.log`,
+`search-identity-verification.log`, `search-map-navigation.log`,
+and `search-confirmed-resources.jsonl`. The initial failed trials are retained in
+`search-initial-false-positive.log` and `search-clipped-only-verification.log`.
+
+Whole-warehouse coverage and a physical 8 GB AMD PC remain unvalidated. This is
+bounded search on an existing map, not SLAM or an exhaustive search guarantee.
+
+
+During a 120-second measurement of the deployed preset, the three demo containers
+peaked at a sampled combined Docker usage of 4.131 GiB. Cgroup peaks were about
+3.000 GiB inference, 1.218 GiB simulation, and 0.450 GiB application (individual
+peaks are not necessarily simultaneous). Each reported zero OOM/kill events and
+zero container swap. Inference reclaimed memory at its 3 GiB limit. The host also
+ran unrelated applications and an isolated mock-test container during part of the
+measurement, so host-wide figures do not validate an 8 GB PC. See
+`search-deployed-resources.jsonl` and `search-delivery-memory.json` for the raw data.
+
+## CPU/GPU selection (2026-10-04)
+
+The CUDA image was built and tested on an NVIDIA RTX 4060 Laptop GPU (8 GB
+VRAM), driver 580.173.02, compute capability 8.9. Both inference images use the
+same pinned llama.cpp revision and Qwen2-VL model/projector files.
+
+- `bash scripts/runtime/run_demo.sh --device gpu` started CUDA inference. The model
+  process used 2,518 MiB VRAM after loading and 2,614 MiB during the test.
+- With the robot first rotated away from the standing person, the HTTP/ROS
+  verification required search motion and multiple camera checks. Detection,
+  cropped identity confirmation, and Nav2 approach completed with action status
+  4. The resulting approach target was approximately `(-0.071, -0.834)`.
+- A CPU switch attempted during that request exited with the active/moving
+  guard message, without replacing inference.
+- After completion, `--device cpu` replaced inference with the CPU image and
+  removed Docker GPU device reservations. Simulation and application container
+  IDs stayed identical, the application remained ready, and a subsequent home
+  request succeeded with action status 4.
+- The CPU image rejects GPU mode without a CUDA device. The CUDA image started
+  without Docker GPU access also exited unsuccessfully (missing host
+  `libcuda.so.1`); it did not fall back to CPU inference.
+- Shell syntax and resolved CPU/GPU Compose configurations passed validation.
+
+During the GPU portion of the resource capture, 15 samples peaked at a combined
+Docker memory usage of 2.147 GiB across the three services, in addition to GPU
+VRAM. The capture then includes the switch back to CPU; its final cgroup peaks
+must not be interpreted as GPU-only measurements. This was a 24 GB Intel host,
+so it does not validate a physical 8 GB AMD PC.
+
+Evidence: `artifacts/gpu-search-verification.log`, `gpu-inference.log`,
+`gpu-turn-away.log`, `gpu-vram.txt`, `gpu-mode-resources.jsonl`,
+`gpu-active-switch-guard.log`, `gpu-no-device-guard.log`, `cpu-mode-switch.log`,
+`gpu-ros-container-ids.txt`, `cpu-ros-container-ids.txt`, and
+`cpu-switch-home.jsonl`. The demo was stopped after verification.
+
+## Phase 1 measurement: VLM coordinate convention (2026-11-26)
+
+Environment: host GPU NVIDIA GeForce RTX 5070, 12 GB (the earlier runs above used an
+RTX 4060 with 8 GB). Pinned container `ollama/ollama:0.40.18`; `ollama --version` reports
+`ollama version is 0.40.18`. Models in the volume: `qwen3-vl:latest`, `qwen3-vl:4b-instruct`,
+`qwen2.5vl:3b`.
+
+Method: `scripts/spikes/measure_image_factor.py` draws six white rectangles at known pixel positions
+on a 320x240 frame (the size the navigator sends) and asks the model for each box with the
+navigator's prompt.
+
+Findings:
+
+- `qwen3-vl:latest` (thinking model): the response `content` stayed empty at 128 and at 1024
+  tokens; all output went to a `reasoning` field. The navigator would receive no box from this
+  tag. This contradicts the earlier validation runs, which must have used a different tag.
+- `qwen3-vl:4b-instruct`: returns a JSON box at once. Its boxes match **0-1000 normalized**
+  coordinates of the image: mean error 3.7 px, maximum 9 px. Interpreting them as pixels of the
+  resized frame (factor 28 or 32) gives a mean error of about 62 px, so the resize factor is
+  not the dominant effect for this tag.
+- The measured factor does not decide the constant. The coordinate convention depends on the
+  model tag.
+
+Open: the convention of `qwen3-vl:latest`, which returns no content. Recheck it once its
+reasoning can be disabled or its token budget is large enough. Until then the default tag in
+`compose.yaml` must not be used for detection.
+
+## Mission assistant in the container (2026-11-26)
+
+Environment: host GPU RTX 5070 12 GB; `application`, `gateway`, `simulation`, `inference` running with `workshop.sh start gpu`.
+
+| Check | Result |
+|---|---|
+| HTTPS login (self-signed certificate for 192.168.1.50), wrong PIN 401, right PIN 200, plain HTTP refused | Pass |
+| Create mission and plan two stops (Nav2 path check per stop, `/map` latched QoS) | Pass after fixing the map subscription QoS |
+| Approve, run in simulation, both stops reached | Pass (`navigate_to` ok for stop 1 and stop 2) |
+| Photos saved from the camera at each stop | Pass |
+| Classification | Runs, but the default label is `red chair` because the mission text does not name labels: defect, to fix |
+| PDF report written (hash printed) | Pass |
+| Test email (port 465, implicit TLS) to the sender address | Pass. Port 587 is blocked from this host. |
+
+
+## 2026-11-28 simulation checks (rebuilt image, warehouse only)
+
+- Rebuilt the ROS image after moving scripts, removing the room scene, and the direct-path change.
+- `verify_demo --mode simulation`, blue barrel: pass ("Navigation complete.").
+- `verify_demo --mode simulation`, red chair (about 11 m from home): first run failed with "Insufficient valid depth" (depth is accepted to 8 m). After the closer-approach change, pass.
+- A malformed model answer during search ended the whole search; it now skips that view. Covered by a unit test.
+- Agent trial, red chair, one trial: done, error 0.288 m, 497 s.
+- Simulated mission through the gateway: done, PDF 4 pages with 2 photos; emailed once after approval.
+- Partly mapped exploration (offline): full coverage of the unknown east half, 137–158 viewpoints (downsampled map, simplified sensing).
+
+
+## 2026-11-28 agent through the gateway (epic 2.3)
+
+- Gateway to agent bridge: reachable; a call without the token returns 401.
+- Live mission "find the red chair and come home": created (goal: red chair; home dock as the final zone step),
+  approved, run. Done. Red chair stored at (7.8, -1.6); truth (8, -2): about 0.3 m. Missions that ended before
+  this run are kept in the gateway's journal.
+- Earlier failed attempts on this path, fixed in code: the zone table was missing in the client (agent thread
+  crashed silently); robot errors were reported as 400; scans failed when the chair was beyond the depth range.
+
+
+## 2026-11-28 agent trial set through the gateway (5 missions, "find the red chair")
+
+| Trial | State | Stored position | Error (m) | Coded rejections | Note |
+|---|---|---|---|---|---|
+| 1 | done | (5.6, -1.0) | 2.6 | DEPTH_INVALID | 441 s, full search |
+| 2 | done | (5.5, -1.2) | 2.6 | none | first look at the start pose |
+| 3 | done | (5.5, -1.2) | 2.5 | none | same |
+| 4 | done | (5.5, -1.2) | 2.4 | none | same |
+| 5 | done | (5.5, -1.2) | 2.4 | none | same |
+
+Result: 0 of 5 within 0.5 m. Failure: the detector labelled a background object next to the yellow box
+(6, -1) as the red chair, and the identity check accepted it. The saved photo shows no red chair in
+frame. The two-sighting rule does not catch it, because a static false object agrees with itself.
+Earlier live runs of the same path stored (7.8, -1.6) and (7.8, -1.7). The cause of the change is not
+yet identified; the identity check and detector prompt were not changed today.
+
+Fixed today on this path: the agent lock stayed held after an agent mission finished (the next mission
+was refused with 409). Whisper (faster-whisper, small) downloaded and loaded in the audio container; transcription
+of real speech is not yet tested.
+
+
+## 2026-11-28 agent trial set after the close-range rule (option 2)
+
+Rule: on the robot, a sighting is stored only from within 2.0 m. A farther sighting makes the robot move to
+1.5 m in front of it and look again (once). Earlier set (same path, before the rule): 0 of 5 within 0.5 m.
+
+| Trial | State | Error (m) | Coded rejections | Note |
+|---|---|---|---|---|
+| 1 | done | 0.283 | DEPTH_INVALID | full search from the previous end pose, 471 s |
+| 2 | done | 0.447 | none | started next to the chair, 30 s |
+| 3 | done | 0.510 | none | started next to the chair, 30 s; misses the gate by 0.01 m |
+| 4 | done | 0.316 | none | started next to the chair, 30 s |
+| 5 | done | 0.412 | none | started next to the chair, 30 s |
+
+Result: 4 of 5 within 0.5 m. Caveat: only trial 1 exercised the search; trials 2 to 5 measure the store step
+from a short distance, not the search. Set-up for a fair set: each trial should start from home.
+
+Identity check on saved photos (before the rule): the saved photos carry the detection box, so the confirm step
+rejects them ("red rectangular frame"). They cannot be used as evidence of identity. A clean frame from the
+robot's pose at the time showed no red chair, and the model answered "not found" correctly.
+
+
+## 2026-11-28 fair trial set (from home) and the decoy diagnosis
+
+- Trial 1: done, error 0.361 m (pass). Trial 2: done, 2.417 m (fail). Trial 3: done, 2.508 m (fail).
+  Trials 4 and 5 were not run: the test script's gateway session expired (30 min). Fixed: the script renews it per trial.
+- Diagnosis, from a clean colour and depth frame at the end pose of trial 3: the identity check is right. A red
+  chair is in view, partly hidden by the yellow box in front of it. The box's nearest depth is 2.61 m (the yellow
+  box); the chair's back is at 4.96 m. The stored position is the yellow box's, so the error is about 2.4 m.
+- Tried: reject a view when a box contains a far depth layer. It also rejects hollow chairs, whose background
+  shows through the gaps (the existing test `test_hollow_object_uses_foreground_instead_of_background_at_box_centre`
+  encodes that case). Reverted. A fix needs a labelled set of partly hidden and hollow-chair frames.
+
+
+## 2026-11-28 labelled frames around the red chair (sim)
+
+Collected with the robot's own camera (colour and aligned depth) at 16 positions; labels by eye from the
+contact sheets, plus the agent's detect and confirm steps. Files: `artifacts/labelled/` (git-ignored).
+
+| Label | Frames | Detected and confirmed | Far share in the box (behind the nearest surface) |
+|---|---|---|---|
+| visible, unhidden | f01, f02, f09, f10, g05, g06 | 6 of 6 | 0.055 to 0.127 |
+| partly hidden by the yellow box | g02, g03, g04 | 0 of 3 (no box) | not measured (no box) |
+| partly hidden, detected (trial 3 end) | identity_check/depth_trial3_end.npy | yes, box 191..227 | 0.41 (nearest 2.61 m, far 4.96 m) |
+| not in view | f04, f05, f07, f08, g01 | none | not applicable |
+| partly in view at the frame edge | f03, f06 | f06 box touches the edge (rejected by the complete-box rule) | not applicable |
+
+Reading: a far share threshold of 0.25 separates the visible frames (max 0.127) from the one detected occluded
+frame (0.41). Only one occluded, detected frame exists, and the synthetic test "hollow object" uses 0.52, which
+no real frame shows. Not shipped: needs more detected occluded frames to set the threshold, and the synthetic test
+must then be reconsidered.
+
+
+## 2026-11-28 fair agent trial set (5 missions, each from home, full search)
+
+Changes in this set: close-range storing (2.0 m, approach to confirm far sightings) and the partly-hidden
+rule (refuse a box with more than 20% of its pixels behind the nearest surface).
+
+| Trial | State | Error (m) | Time (s) | Coded rejections |
+|---|---|---|---|---|
+| 1 | done | 0.316 | 547 | DEPTH_INVALID |
+| 2 | done | 0.447 | 502 | DEPTH_INVALID |
+| 3 | done | 0.316 | 546 | DEPTH_INVALID |
+| 4 | done | 0.412 | 555 | DEPTH_INVALID |
+| 5 | done | 0.424 | 518 | DEPTH_INVALID |
+
+Result: 5 of 5 within 0.5 m (mean 0.39 m). Limits: simulation only, one set of five, the agent sees the chair at
+about 0.3 to 0.45 m with a systematic offset of the same sign. Threshold 0.2 is set between labelled groups (visible
+0.055 to 0.127; hidden 0.28 and 0.41); it needs more labelled frames to confirm.
+Regression fixtures: `src/vlm_nav/test/fixtures/` (visible chair, partly hidden chair).
+
+## 2026-11-28 packages on CMake (setup.py removed)
+
+- vlm_nav, vlm_nav_web, vlm_nav_demo and vlm_nav_bringup now build with CMakeLists.txt (ament_cmake with
+  ament_cmake_python). Their console scripts are files in scripts/ and install as before.
+- Image build: all packages built (colcon). `ros2 pkg executables` lists agent_bridge, navigator, web_bridge,
+  check_ros, fixture, mock_inference.
+- Stack: ready, all checks true; the agent bridge refuses calls without the token (401).
+
+
+## 2026-11-28 agent PDF report
+
+- A finished agent mission now builds its PDF from its landmarks (one page each, with the photo and the SHA-256).
+- Live run "find the red chair": PDF written (3 pages, 87 KB, photo on page 2). Landmark at (8.32, -1.98), about 0.33 m from (8, -2).
+- The photo was not reachable from the gateway before: the application and gateway now share the `agent-photos` volume
+  (read-only in the gateway). The report now says "not readable" instead of "no photo was taken" when a path exists but the file does not.
+- Confidence is shown as "-" for agent landmarks: the agent confirms by two sightings and measures no score.
+
+
+## 2026-11-28 speech transcription (generated samples)
+
+- Samples made with Piper (en_US lessac, es_ES davefx) in `artifacts/speech/`.
+- Defect found: faster-whisper 1.2.1 failed (HTTP 500) with PyAV 19 (`av.open(metadata_errors=...)` removed).
+  Fixed by pinning `av==13.1.0` in `audio/requirements.txt`; audio image rebuilt.
+- Results via `/transcribe`: English "Find the red chair and come home." -> exact (0.996 confidence).
+  Spanish "Busca la silla roja y vuelve a casa." -> "busca la silla roja y vuelve a casa." (0.999; lowercase only).
+- Not yet: real human speech, noisy speech, and the gateway/page path (no voice input route exists yet).
+
+
+## 2026-11-28 voice: real human speech, noise, and the page
+
+Test set: 10 public recordings (VoxForge "mfread" English prompts, GPL, kept local in `artifacts/speech/human/`,
+not redistributed). Each clip also made as white noise at 10 dB, fan-like noise at 5 dB, three speakers as babble
+at 5 dB and at 0 dB. Reference text from the PROMPTS file; word error rate (WER).
+
+| Condition | Direct to audio service | Through the gateway route |
+|---|---|---|
+| clean | 0.008 | 0.008 |
+| white noise, 10 dB | 0.013 | 0.013 |
+| fan-like noise, 5 dB | 0.013 | 0.013 |
+| babble (1 speaker), 5 dB | 0.132 | 0.132 |
+| babble (3 speakers), 0 dB | 0.658 | 0.672 |
+
+Page (headless Chromium, fake microphone fed with clean clip cc001): hold the mic button, release; transcript
+"Well, here's the story for you. Sarah Perry was a veterinary nurse." in the box. The fake device loops the file,
+so the recording repeats a phrase at the end; the real microphone does not.
+
+Defect found and fixed: audio image failed with PyAV 19 (pinned av 13.1.0); GPU start switched speech to CUDA, which
+the image cannot load, so speech stays on the CPU in GPU mode (`compose.gpu.yaml`).
+
+Demo start: `run_demo.sh` now starts the speech service with the rest of the stack.
+
+
+## 2026-11-28 speech on the GPU (with CPU fallback)
+
+- Audio image now carries the CUDA 12 libraries (nvidia-cublas-cu12 12.9.3.13, nvidia-cudnn-cu12 9.28.1.4) and the
+  loader path. `AUDIO_DEVICE=cuda` loads on the RTX 5070; `/health` reports `device`, `requested_device` and `fallback_reason`.
+- If CUDA cannot load, the service runs on the CPU and says why (unit test with a stand-in engine).
+- Timing, one 6.6 s clip: GPU 0.41 s, CPU 2.8 s. Same transcript on both.
+- Default (no overlay) stays on the CPU; `compose.gpu.yaml` sets `cuda`.
+
+
+## 2026-11-28 speech output (Piper) round trip
+
+- `/speak` in the audio service now uses Piper (piper-tts 1.8.0). Voices: en_US lessac medium, es_ES davefx medium,
+  downloaded on first use into the `vlm-workshop-piper-voices` volume.
+- Round trip: "Find the red chair and come home." -> speech -> transcript "Find the red chair and come home." (0.994).
+  "Busca la silla roja y vuelve a casa." -> speech -> transcript "busca la silla roja y vuelve a casa." (0.997).
+- A voice that cannot be loaded returns HTTP 503 `SPEECH_UNAVAILABLE` (unit test), instead of a crash.
+- Not yet: the web page does not speak answers aloud; the gateway has no speak route.
+
+
+## 2026-11-28 goal planning: 4B against 8B on ten phrasings
+
+Same goal prompt, temperature 0, scored against the expected targets and final steps.
+
+| Model | Parsed | Correct | Mean time |
+|---|---|---|---|
+| qwen3-vl:4b-instruct | 9 of 10 | 9 of 10 | 3.7 s |
+| qwen3-vl:8b-instruct | 9 of 10 | 9 of 10 | 2.3 s |
+
+"find the red chair and come home" is correct with both models (the worked example and the zone repair fixed the
+earlier refusal). The one refusal on both: "go home" with no object, which is refused by design (a mission must name an object).
+Decision: keep qwen3-vl:4b-instruct for planning. The 8B model (6.2 GB) gives no gain here; it can be removed with
+`ollama rm qwen3-vl:8b-instruct`.
+
+
+## 2026-11-29 mapping mode (epic 5.3 preparation, no robot motion yet)
+
+- `MAPPING=true` starts slam_toolbox (its own launch file, active), skips the fixed map and AMCL, and uses
+  `warehouse_mapping.yaml`. `/map` is published from the laser.
+- The earlier "nav2 not ready" was not a discovery problem: the navigator required the AMCL node, which mapping mode
+  does not run. With the mapping parameter file the status reports ready (nav2 true).
+- Not yet run: the exploration itself (the robot moves through the unmapped area; needs the operator's confirmation).
+
+
+## 2026-11-29 exploration on a live SLAM map (epic 5.3): result and status
+
+- Run: slam_toolbox in mapping mode, robot at spawn, agent "find the red chair". The run did not explore:
+  one "move", then "no unexplored viewpoints left". Map stayed at 287 cells (0.7 m^2). Odometry: the robot did not move.
+- Found: the explorer accepted frontier targets next to the robot (a move there covers no new ground), and the
+  one-metre spacing then ran out. Fixed: frontier targets closer than 1.5 m are skipped on the robot (unit test).
+  Side effect: this rule also applies in normal mode; the warehouse trials must be repeated to confirm.
+- Not solved: slam_toolbox does not process the laser scans. Checked: scans valid (125 returns, 1.3 to 12 m),
+  frames right (rplidar_link, base_link, odom), QoS compatible, parameters right. Its scan visualisation topic is silent,
+  and debug logging shows no scan processing. Cause not found.
+- Stack returned to normal mode (MAPPING=false): ready, no SLAM node.
+- The three exploration trials were not completed; no exploration result is claimed.
+
+
+## 2026-11-29 regression: fair five-mission set from home (normal mode, after the explorer change)
+
+| Trial | Error (m) | Time (s) | Note |
+|---|---|---|---|
+| 1 | 0.300 | 548 | |
+| 2 | 0.412 | 534 | |
+| 3 | 0.300 | 580 | |
+| 4 | 0.361 | 530 | |
+| 5 | 2.126 | 486 | stored the yellow box region (6.4, -0.6) as the red chair |
+
+Result: 4 of 5 within 0.5 m (the 2026-11-28 set was 5 of 5). Trial 5: the partly-hidden rule refused the first view
+(42% of the box farther), then a later look matched the yellow box as the red chair. The rule reduces the decoy
+errors but does not remove the identity error. Open.
+
+
+## 2026-11-29 identity diagnosis: clean frames and decision records
+
+- Each sighting now writes three files: `<name>.png` (boxed, as before), `<name>_clean.png` (the frame the model saw,
+  no drawing) and `<name>.json` (label, box, the identity answer, robot pose). Module: `vlm_nav/photos.py`; test added.
+- Offline check on the labelled frames (before this change): true chairs are confirmed as "red chair"; partly hidden
+  chair confirmed; three non-chair detections rejected. The yellow-box decoy of trial 5 is not in that set.
+- The stricter identity check is not changed yet: the evidence for it is the next decoy frame, which the new files will hold.
+
+
+## 2026-11-29 settings panel (web page)
+
+- Card on the page: report recipient and sender address; loads the saved values on sign-in and saves them with a confirmation.
+- Refuses a bad address (400, the saved value stays). Gateway test added.
+- Browser check at 390 px: loads, saves, no horizontal overflow.
+
+
+## 2026-11-29 plain HTTP refusal (epic 8.5)
+
+- Live: plain `http://192.168.1.50:8443/api/status` gets no HTTP response (curl exit 56, code 000); the same port over
+  HTTPS answers 401 without a session.
+- Launcher: `tls_context` allows plain HTTP only on loopback; a LAN address without the certificate and key exits with
+  "Refusing plain HTTP". Test added (404 tests pass).
+
+
+## 2026-11-29 clean-checkout test
+
+- Copy of the repo without git-ignored files (no .env, certs, data, artifacts, .venv, build output): 160 files.
+- Compose config valid with `.env.example` copied to `.env`. Every Dockerfile COPY source exists. Every script and
+  source path named in the docs exists.
+- Fresh virtualenv from `scripts/dev/setup_venv.sh`: lint passes and 404 tests pass.
+- Gap found and fixed: `scripts/dev/requirements-dev.txt` did not list the lint tools (pyflakes, pycodestyle, black).
+
+
+## 2026-11-29 speech output in the web page
+
+- `/api/voice/speak` (session required; text and language checked; WAV returned; nothing stored) and a "Read latest aloud"
+  button under the timeline. Page test: 200, audio/wav, 73 KB, the audio plays.
+- Round trip through the page: transcribed as "Find the rich here and come home." Direct speech output for the same
+  sentence transcribed as "rich heir", "red chair" on separate runs. The synthesis varies between runs (Piper's
+  random voice noise); the page path is not the cause. Open: fix the voice noise setting for repeatable output.
+- Gateway test added (405 tests pass).
+
+
+## 2026-11-29 decisions and the identity run
+
+- Explorer rule (frontier targets at least 1.5 m from the robot): kept. Effect on the warehouse set recorded above (4 of 5, decoy).
+- qwen3-vl:8b-instruct: nothing in the code or config used it; removed from the inference server.
+- Voice: Piper with `noise_scale=0` and `noise_w_scale=0` gives identical audio on repeat runs; service rebuilt; transcripts
+  "Find the red chair and come home." (exact, 3 repeats) and "Busca la silla roja y vuelve a casa." (correct).
+- Identity run (normal mode, five missions from home): 5 of 5 within 0.5 m (0.28 to 0.32 m). No decoy this time, so
+  8 sightings have a clean frame and a decision record (`*_clean.png`, `*.json`); no evidence yet for a stricter check.
+
+
+## 2026-11-29 attribute accuracy on labelled frames (epic 4.2)
+
+Question per frame: is the red chair in view? Decision: the agent's detect and confirm steps (colour and class).
+Truth: from the labelled contact sheets. 26 frames: 11 with a red chair (6 clear, 5 partly hidden or at the edge),
+15 without (no chair, blue chair, red object that is not a chair, yellow box).
+
+| | Truth: red chair | Truth: none |
+|---|---|---|
+| Decision: accepted | 7 (TP) | 0 (FP) |
+| Decision: refused | 4 (FN) | 15 (TN) |
+
+Precision 1.00, recall 0.64, accuracy 0.85. Misses: partly hidden chairs (g02, g03, g04) and one at the frame edge (f03).
+f06 (chair at the frame edge) counts as accepted here because this check skips the complete-box rule; the robot applies
+that rule and would refuse it, which would lower recall to 0.57. Relation accuracy ("on", "near"): geometric rules,
+covered by unit tests; not measured on perception. Scores saved in `artifacts/labelled/attribute_eval.json`.
+
+
+## 2026-11-29 second chair layout (sim): red chair at (-1.0, 4.5), behind the start
+
+- Spawn checked in the simulator: demo_red_chair at (-1, 4.5). Open floor, 0.5 m clearance on the warehouse map.
+- Trial 1 (from home): paused after 1537 s with no chair found. The robot made about 25 viewpoint moves; many looks
+  reported DEPTH_INVALID and some navigation failed; the chair was never seen. Second trial stopped by the lock (409),
+  because a paused mission keeps it. The gateway was restarted to clear the lock (missions are held in memory).
+- Open: why the search did not look toward the chair (coverage or visibility of the viewpoints near it). Not diagnosed.
+
+
+## 2026-11-29 search coverage for the second layout (offline, no robot motion)
+
+- Search viewpoints on the warehouse map (spacing 3.0 m, clearance 0.45 m, from the start (-3, -1)): the first points are
+  (-3.1, 2.0), (-6.1, 2.0), (-6.1, -1.0). Raising the viewpoint limit from 3 to 12 adds no point nearer the chair.
+- The nearest viewpoint is (-3.1, 2.0), 3.26 m from the chair, with a clear line of sight on the map, inside the 4 m range.
+- So the plan covers the chair. The miss is one of: the robot never reached that viewpoint, or it reached it and the
+  detector did not find the chair (many DEPTH_INVALID looks in the trial). Which one is not yet known; a robot check
+  from that viewpoint would tell.
+
+
+## 2026-11-29 robot check at the viewpoint (-3.1, 2.0), second layout
+
+- The robot reached (-3.03, 1.79). A single frame faced away from the chair.
+- A scan at eight headings (45 degrees apart): heading 1 detects the red chair and the identity check confirms it. The
+  other seven headings show no detection.
+- So the viewpoint sees the chair and the detector finds it when the robot looks in the right direction. The missed trial
+  likely did not reach or scan from this viewpoint (the trial had navigation failures and does not record positions).
+  Next: record the robot's pose with each move in the mission log, then repeat the trial.
+
+
+## 2026-11-29 cause of the second-layout miss (partly-hidden rule)
+
+- At the heading where the red chair is detected and confirmed (scan heading 1), the partly-hidden rule refuses the box:
+  30% of the box is behind a nearer surface; the threshold is 20%. So the chair is never stored from this viewpoint.
+- The same rule that refused the decoy in the first layout also refuses this real chair. The threshold trades decoy
+  errors against missed partly hidden chairs. Decision needed: threshold, or a closer look before refusing.
+
+
+## 2026-11-29 second layout with the closer look (option 3)
+
+- Change: a partly hidden sighting makes the robot move 1.5 m toward it and look again, once.
+- Trial 1 (from home): paused after 1522 s, chair not found (same as before). The closer look is not logged, so it is
+  not known whether it ran. Trial 2 stopped by the lock (409); the gateway was restarted to clear it.
+- Result: the closer look did not solve the second layout. Next step is to log each closer look (its position, the
+  answer and the result) to find out why the chair is still not stored.
+
+
+## 2026-11-30 second layout, five-mission set after the footprint fix (0.33 m)
+
+- Changes in this set: footprint radius 0.28 -> 0.33 m (both costmaps, collision monitor no longer blocks turns);
+  partly-hidden rule counts the largest far region (threshold 0.15); closer look logs and saves frames.
+- Result: 0 of 5 found the red chair. Each mission paused after about 1,500 s, with DEPTH_INVALID,
+  TASK_NAVIGATION_FAILED and TASK_TARGET_NOT_FOUND as the rejections. Trial 3 start_home_ok was false.
+- Trial 1 of the set was not retried; trials 2 to 5 ran with a gateway restart before each (lock).
+- The navigation to the viewpoint (-3.1, 2.0) works (checked by hand). The rest of the search does not yet.
+  Cause not established.
+
+
+## 2026-11-30 second layout: approach step for beyond-range sightings (one trial)
+
+- Change: a DEPTH_INVALID sighting makes the robot move 4 m toward it, once, then look again.
+- Result: 0 of 1 found. The depth rejections are gone from this run (no DEPTH_INVALID), but the run ended with
+  "I have searched all viewpoints but couldn't" after 15 viewpoint moves and 16 looks, each reporting "no target in view".
+- So the chair was never accepted at any viewpoint in this run. Looks that see nothing are not saved, so the cause
+  (detection, identity check, or the complete-box rule) is not yet known. Next: save a frame for looks with no target
+  near the second layout's chair direction.
+
+
+## 2026-11-30 second layout: first success (one trial, not yet a set)
+
+- Build: approach step for beyond-range sightings (4 m), no-target frames saved. Mission c80e2e2893f7: state done,
+  error 0.224 m from the chair (pass limit 0.5 m), 44 decisions, one TASK_NAVIGATION_FAILED.
+- Caveat: the previous trial with the same approach step (83c9501fae77) found nothing. The difference is not explained
+  by the logging, which does not change behaviour. Run-to-run variation is the likely reason; a five-trial set is needed.
+- No-target frames: 140 saved. Mostly "red chair" boxes that touch the image edge (partly visible objects) and
+  ObjectNotFound at far viewpoints. Stored in the application container, diagnostics folder.
+
+
+## 2026-11-30 second layout: five-mission set (fair, from home)
+
+- Build: footprint 0.33 m, beyond-range approach (4 m), no-target frames saved, closer look, region-based partly-hidden rule.
+- Results: 2 of 5 pass (pass limit 0.5 m). Pass: error 0.316 m and 0.412 m (both done). Miss: 3 missions paused
+  without finding the chair.
+- Status: the second layout is partly solved. Not yet reliable: 2 of 5 pass across one set, and the passes are
+  close to the limit. The misses are not yet explained.
+
+
+## 2026-11-30 why three missions paused (second layout, five-mission set)
+
+- Missions 4 and 5 of the set started with start_home_ok false: the robot could not navigate home and started at about
+  (0.85, -0.61), where an earlier mission left it.
+- From (0.83, -0.64) the explorer finds 0 reachable viewpoints (from home it finds 107), so the search reports
+  "no unexplored viewpoints left" after one look. This is the cause of those two pauses.
+- Mission 3 started at home; its record was lost to a gateway restart, so its cause is not known.
+- Not yet established: why the home navigation fails from that spot. The footprint was enlarged to 0.33 m, which may
+  close a passage out of that area. Checking needs robot motion.
+
+
+## 2026-11-30 second layout: five-mission set repeated (after the backing-out move)
+
+- Start: robot backed out of the pocket by hand (0.5 m), home drive then succeeded. Footprint 0.33 m kept.
+- Results: 4 of 5 pass (errors 0.316, 0.300, 0.200, 0.224 m). Trial 3 paused after 2059 s, not found.
+- Three passes finished in 310 to 357 s with 11 to 13 decisions, so the chair was seen early.
+- Gateway restarts between trials cleared the debug records again; the paused trial's cause is not in the records.
+
+
+## 2026-11-30 second layout: second five-mission set, with debug records saved before restarts
+
+- Results: 3 of 5 pass (errors 0.316, 0.400, 0.224 m). Trial 4 paused after 39 decisions, not found.
+- Trial 5 is not a fair test: it started at (0.85, -0.76), the pocket, so the home drive failed (start_home_ok false)
+  and the search found no viewpoints. The pocket was reached by the end of trial 4, which is not cleared automatically.
+- Debug records for all five missions are saved in /tmp/claude-1000/debug_records/ (not in the repo).
+- Open: the automatic back-out from the pocket is not in the code yet (it was done by hand once).
+
+
+## 2026-11-30 second layout: five-mission set with the back-out in navigate (0 of 5)
+
+- Trial 1 started at home and paused after 40 decisions, not found.
+- Trials 2 to 5 started in the pocket (start_home_ok false): the home drive failed even with one back-out and retry,
+  and each paused after 27 decisions with no viewpoints left. The back-out did not get the robot out of the pocket.
+- Not yet known: whether back_out moved the robot at all (it logs nothing), and why the drive home still fails.
+
+
+## 2026-12-01 corrected diagnosis of the "pocket" (read-only checks, no robot motion)
+
+- Live read with the robot parked after the last set: lidar pose (0.73, -0.48), yaw 19.8 deg. The nearest lidar returns are
+  0.192 m away and project to map points (0.71..0.74, -0.29): a face of the cardboard box (sim model at (0.5, 0.0)).
+  So the robot is parked against the box. The "robot's own body" explanation in earlier entries was wrong.
+- Why back_out never moved the robot: it stops at once when any lidar return is closer than stop_range (0.2 m), and the
+  box is at 0.192 m. The start pose of trials 2 to 5 is identical to 15 digits, which fits (no motion at all).
+- The footprint change (0.28 -> 0.33 m) did not fix the blocked turns. The turn test that passed ran after a redeploy,
+  and a redeploy resets the whole stack including the simulation, so the robot was at home, not at the box.
+  0.33 m is not shown to be needed; with 0.33 m the robot at 0.19 m from the box is also inside the footprint.
+- How the robot ends up against the box is not yet known (last viewpoint, closer look or approach step).
+- Fair-trial rule: a trial whose start_home_ok is false is not a valid start and should not count as a miss.
+
+
+## 2026-12-01 rear-arc back-out test (box spot)
+
+- Robot driven to (0.68, -0.69) against the box, then home drive: ok false, robot ended at (0.98, -0.93), 0.38 m away.
+  The planner still reports it cannot plan from (0.98, -0.93) to home, so the retry also failed.
+- Not confirmed whether back_out moved the robot (it logs nothing) or the drive moved it partway before failing.
+- The step-1 change is deployed, lint and tests pass. The test did not show it clears the spot.
+
+
+## 2026-12-01 back-out 1.0 m with logging: box spot test (one test)
+
+- From (0.62, -0.62) against the box: the first drive home failed, back_out moved 1.00 m (logged, stopped by distance
+  reached), the retry succeeded, and the robot finished at (-2.84, -1.00), 0.16 m from home.
+- One test only. Repeat before relying on it.
+
+
+## 2026-12-01 back-out repeats from the box spot (1.0 m, with logging)
+
+- Repeat 1: from (0.47, -0.69) the drive home ended at (-2.81, -0.95). No back_out log line, so the first drive worked.
+- Repeat 2: from (0.58, -0.68) the first drive failed, back_out moved 1.00 m (logged, distance reached), and the retry
+  ended at (-2.83, -0.96).
+- Across the three tests (1 + 2 repeats): home reached every time, with the back-out needed in two of three.
+
+
+## 2026-12-01 box-spot test and benchmark smoke invalid: two Nav2 clients at once
+
+- What happened: a three-run box-spot test (drive to (0.62, -0.62), then home) failed every drive, and the robot moved
+  from (-1.45, 2.40) to (3.20, 4.44). The benchmark smoke trial earlier the same afternoon aborted with "could not return home".
+- Cause (from the logs): a gateway agent-mission trial loop from another session (missions every ~34 min, latest
+  9457970fb7f5) was sending Nav2 goals at the same time. bt_navigator logged "Received goal preemption request" before
+  almost every goal, so each client cancelled the other's goals. Each failed drive then triggered a 1 m back-out; six
+  back-outs in one heading explain the ~5 m drift. Nav2 itself did not drive the robot in that test.
+- Ruled out: localization. AMCL (-8.75, -0.77) against Gazebo ground truth (-8.81, -0.84), about 0.09 m. Nav2 reached
+  the other client's goals.
+- Result: both tests are not valid evidence for or against the back-out. The earlier repeats in this file still stand.
+- Actions: the trial loop was stopped (confirmed by the other session); robot motion stopped through the agent bridge
+  /stop (the last goal was cancelled at 15:59:10). The container's installed robot_agent.py was restored to the image
+  version, and escape.py removed from the install, so the running stack uses the image code again.
+- Code changes (source only, not deployed):
+  - `navigate` backs out only after a stuck start: a rejected or aborted drive during which the robot moved less than
+    0.3 m, at most once per mission. A canceled drive never backs out (`vlm_nav/escape.py`, `should_back_out`).
+  - `back_out` chooses the clear side: reverse when the rear is clear, forward when only the front is clear, and logs a
+    reason when it does not move (`escape_direction`).
+  - Benchmark preflight: refuses to start when another client has an active navigate_to_pose goal (NAV2_BUSY) or the
+    AMCL x+y variance is above 0.25 m2 (LOCALIZATION_UNCERTAIN). Live read: 0 active goals, variance 0.048 m2.
+- Checks: 12 escape tests pass in the container; lint and the call-style check pass in the .venv; preflight logic checks pass.
+- Still to do: deploy the code with an image rebuild, then repeat the box-spot test three times with the robot to itself,
+  then the benchmark smoke trial. Not yet shown: that the new rule still clears the box spot.
+
+
+## 2026-12-01 box-spot repeats with the robot to itself (rebuilt image)
+
+- Setup: image rebuilt with escape.py, the stuck-start back-out rule and the benchmark files; simulation, application and
+  gateway containers recreated from it; preflight ok (0 active goals, AMCL variance ~0). No gateway missions during the run.
+- Result: 3 of 3 repeats reached the spot beside the box (0.42 to 0.46, -0.74 to -0.78) and then home
+  (-2.75 to -2.80, -0.94 to -1.06). Six Nav2 goals in total and no preemption.
+- Limit of this result: no drive failed, so no back-out ran. It shows the exclusive-access test passes and the new rule
+  does not get in the way. It does not show the back-out clearing the spot; the earlier repeats (2 of 3 needed a back-out)
+  remain the only evidence for that.
+
+
+## 2026-12-01 benchmark smoke trial on the rebuilt stack (blue-barrel-near, one trial)
+
+- Preflight ok (0 active goals, AMCL variance 0.018). The robot had the stack to itself; no gateway missions.
+- Result: not found. Status "budget" after 40 steps and 1403 s; no landmark, no position error. 0 of 1.
+- From the log lines that were kept: the first look from home (-2.99, -1.01) saw no target; two later drives ended by the
+  120 s timeout after the robot had moved 21.4 m and 20.8 m. Neither drive backed out (the new rule: a timeout is not a
+  stuck start). The blue barrel is 3.4 m from home, so the search went far from it and never saw it.
+- Not known: why the first look from home did not see the barrel. Earlier verify_demo runs found it in the same layout.
+  The full decision log was not saved: the runner dropped each trial's log. It now writes it to a .logs.json file beside
+  the result. Rerun one trial to capture it before changing any search code.
+- Status: one trial, not a baseline. It is the first benchmark data point and it is a failure.
+
+
+## 2026-12-01 box-spot runs after coordination (three runs, deployed rear-arc code)
+
+- Robot first driven home from (-11.86, 2.22) (far west, after earlier back-outs). Then three runs: drive to the box
+  spot (stopped at about (0.53..0.58, -0.73..-0.79), about 0.25 m short of the target), then drive home.
+- All three drives home succeeded on the first try (ok true); final positions (-2.79..-2.87, -0.97..-1.00).
+- No back_out log line in any run, so the rear-arc back-out was not exercised. Still untested.
+
+
+## 2026-12-01 second layout: five-mission set (rear-arc back-out code, after the box-spot runs)
+
+- Results: 2 of 5 pass. Trial 2 done, 0.316 m; trial 3 done, 0.224 m. Trials 1 and 4 paused, not found.
+- Trial 5 is not a fair start: start_home_ok false, so the home drive failed and the search had no viewpoints.
+  By the fair-start rule it does not count as a miss. Its start position was not recorded in this log.
+- Trial 1 started at home and paused after a full search; its cause is not in the records (gateway restarts).
+
+
+## 2026-12-01 second layout: five-mission set with the home-drive retry (trial script)
+
+- Trial script change (scratch script, not in the repo): before each trial, retry the drive home up to twice more
+  if the robot is not within 0.5 m of home. All four trials that ran started at home.
+- Results: 3 of 4 valid trials pass. Trial 2 done, 0.300 m; trial 4 done, 0.412 m; trial 5 done, 0.316 m.
+  Trial 3 paused: 20 moves and 21 looks, every look "no target in view", stopped at the 40-step limit (27 min).
+- Trial 1 did not run: HTTP 409, the previous set's paused mission still held the gateway lock (the script restarted
+  the gateway only from trial 2). Fixed in a copy of the script that restarts it before every trial. One extra
+  trial replaces it.
+- Diagnostic gaps found (code not changed; that code is being edited in another session):
+  - The no-target frames stop at a cap of 200 per bridge process; the cap was reached before trial 3, so its looks
+    were not saved.
+  - Two /scan calls failed with HTTP 500. The bridge returns the cause in the response body, but the agent client
+    does not read it and nothing logs it, so the cause is unknown. The agent retried and went on.
+- Replacement trial for trial 1 (gateway restarted first): done, 0.316 m, 11 decisions, 354 s, started at home.
+- Set total: 4 of 5 pass (0.300, 0.412, 0.316, 0.316 m); one miss (trial 3, step limit, chair never seen).
+
+## 2026-12-01 far sightings were dropped on the live path; five-mission sets on both layouts
+
+- Correction to the 2026-11-30 note above: agent_client does read the error body. The two /scan 500s were Ollama failing
+  on a frame (HTTP 500 after about 115 generated tokens); a repeat at temperature 0 fails the same way.
+- Detection range, robot facing the second-layout chair (4 looks per spot, results identical per spot): 4 m and 6 m
+  stored on every spot (3 of 3 each); 8 m on 2 of 3 spots; 2 m on 1 of 3 (edge-clipped box, one 500). From home
+  (5.6 m, chair 70 degrees off the start heading) the chair is detected on the 2 to 3 headings that face it. Frame width
+  320, 480 and 640 gave the same result on the home frames, so detection range was not the cause.
+- Cause of the misses: agent_loop stored or approached only sightings within 4 m. The far-sighting approach ran only
+  when executor.confirm_sightings was true, and the gateway's RemoteAgentExecutor has no such flag, so on the live path
+  any sighting beyond 4 m was dropped and the log said "no target in view". From home the chair is 5.6 m away.
+- Fix: FAR_SIGHTING_M = 8.0. A sighting beyond the store range (2 m with confirm_sightings, 4 m without) and within
+  8 m is approached and looked at again. Tests: a chair at 6 m in the non-confirm mode, and the too-far test uses 20 m.
+- Also deployed: perception retries a failed model call once at temperature 0.3 and skips that view if it still fails
+  (InferenceUnavailable); the no-target frame cap is 200 per mission; diagnostics record the heading.
+- Results (rebuilt, gateway restarted before every trial, all trials started at home):
+  - Old build, second layout: 0 of 2 (both paused after 39 decisions, about 27 minutes); set stopped.
+  - Far-sighting fix that only touched the confirm branch: 0 of 1 (46 decisions); no effect, as expected.
+  - Live-path fix, second layout: 5 of 5, errors 0.300 to 0.400 m, 307 to 414 s each.
+  - Live-path fix, first layout (8, -2): 4 of 5 (0.224, 0.200, 0.300, 0.283 m). The miss reached a viewpoint 0.7 m from
+    the chair, where the detector returned not found or edge-clipped boxes.
+  - Two earlier first-layout trials right after the rebuild stopped after 2 to 4 decisions with "no unexplored
+    viewpoints left"; search_step returned targets when called by hand from home. Not explained; not seen again in 5 trials.
+- Open: a coverage viewpoint can land within 1 m of an object that is not on the map, where the chair is not detected.
+
+
+## 2026-12-02 navigation dashboard, live-path benchmark runner, and blue-barrel smoke runs
+
+- Page on port 8000 rebuilt as a navigation dashboard: telemetry tiles, readiness lights, agent step strip,
+  Nav2 view (static map, global and local costmaps, lidar scan, footprint, particles, planned path, travelled
+  trail, detections), camera with the marked frames. It fills the browser window. The step strip and the
+  mission chip follow only instructions sent from this page, not gateway missions. Viewed with headless
+  Chromium; wheel zoom, drag and full screen were not exercised.
+- Dashboard server load: the 320 Hz `/clock` subscription and the multi-threaded executor caused most of it.
+  Measured in test copies, one core: original page 47%, new dashboard 70%, single-threaded 36%, without
+  simulation time 14%, both 6%. After the rebuild: 5% with no page open, 9% with one page open.
+- New runner `scripts/runtime/benchmark_live.py`: scenarios through the HTTPS gateway (the product path),
+  gateway restart and drive home before each trial, pass when the stored position is within 0.5 m. VLM latency
+  is not recorded. Output under `artifacts/benchmark/`.
+- Smoke run 1 (blue-barrel-near, mission 80f3f5238040): failed. Paused after 1447 s and 46 decisions. Replay
+  of saved frames: the detector box was on the barrel from about 3.5 m, but the identity check described the
+  half-hidden barrel as a panel or door; at 1.2 m the check passed, and the box touched the top edge, so the
+  edge rule discarded it.
+- Changes (agent path): a box cut only at the top or bottom is used (the navigator keeps the old rule); after
+  a refusal farther than 2 m of a candidate with every requested colour, one closer look (at most 3 per
+  mission, one per place). The identity check is unchanged.
+- Smoke run 2 (mission eaa1eeef62d2): passed. Done in 377 s, 15 decisions, position error 0.25 m. The winning
+  box touched the top edge ("blue barrel with black bands"). The closer looks after refusals ran and were still
+  refused ("blue cylindrical object with horizontal stripes"). One trial of one scenario; the chair was not
+  re-tested.
+- Detection marks: one dot per object at the median of marks within 0.5 m, with name, count and best class
+  score; red below 0.3, yellow 0.3 to 0.8, green above 0.8 (`vlm_nav/detection_marks.py`). The score is the
+  model's answer-letter probability for the class in a multiple-choice question on the crop, averaged over two
+  option orders (position bias: the same crop scored 0.99 listed first and 0.11 listed tenth). It is for
+  display only, is not calibrated, and does not score colour. On nine saved crops: barrel at 1.2 m 1.00, half
+  hidden 0.27 to 0.52, five other objects 0.00 to 0.02; about 0.2 s per score.
+
+## 2026-12-02 detection changes during the first full benchmark attempts
+
+- Full run 1: stopped during trial 2. Trial 1 (31 s) was the unexplained "no unexplored viewpoints left" after the
+  home scan right after a rebuild. Trial 2 saw the barrel with score 1.00 in two frames where it was cut at the
+  left and at the right edge, and searched on.
+- Added (agent path): for a likely candidate that was not used, turn to centre it or drive closer (at most two
+  steps per candidate; 10 turns and 5 approaches per mission). A log line records the pose and map when a
+  search step finds no viewpoint; the cause is still unknown.
+- Full run 2, without similarity: stopped after two trials for a rebuild. blue-barrel-near trials 1 and 2 passed
+  (407 s, 0.269 m; 362 s, 0.25 m). Log: `artifacts/benchmark/full-live-2/partial-run-before-similarity.log`.
+- Added: similarity between the target and the model's description (its 0 to 9 rating over digit
+  probabilities). A description the word rules refuse is approved at 0.8 or more (`SIMILARITY_APPROVE`),
+  never against a wrong colour, scenery, "background", or a sitting person for a standing one. This accepts
+  more than before. Checked on a handful of phrases only: "blue cylindrical object with horizontal bands" 0.89,
+  "blue vertical structure with horizontal lines" 0.78, "blue storage box" 0.61, a yes/no variant scored the box
+  1.00 and was not used. Marks show score and similarity; red up to 0.3, yellow up to 0.8, green above.
+
+## 2026-12-02 full live-path benchmark (6 scenarios, 3 trials each)
+
+- Run: `scripts/runtime/benchmark_live.py` through the gateway, with similarity approval active. 12 of 18 trials
+  passed (stored position within 0.5 m). About 3.25 hours of trial time. Results and debug archives:
+  `artifacts/benchmark/full-live-3/`.
+
+| Scenario | Passed | Trial seconds | Position error, m |
+|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 61, 407, 347 | 0.32, 0.25, 0.25 |
+| cardboard-box-centre | 0 of 3 | 404, 332, 588 | 5.50, 5.58, 9.94 |
+| orange-cone-mid | 3 of 3 | 407, 452, 958 | 0.45, 0.32, 0.22 |
+| yellow-box-far | 3 of 3 | 603, 1145, 798 | 0.36, 0.32, 0.41 |
+| green-crate-remote | 0 of 3 | 1491, 1443, 1443 | nothing stored |
+| red-chair-second-layout | 3 of 3 | 152, 422, 249 | 0.22, 0.28, 0.45 |
+
+- cardboard-box-centre: each trial stored a box far from the scenario's one. The warehouse holds many boxes and the
+  instruction does not name a unique one. Earlier logs show the central box refused as "brown rectangular object"
+  and "two beige panels".
+- green-crate-remote: all three ran out of the 40-step budget with nothing stored (task TASK_TARGET_NOT_FOUND).
+  Each had 20 looks with no target in view, 17 viewpoint moves and 2 unreachable viewpoints; the application log
+  shows navigate timeouts after about 21 m of travel. Whether any viewpoint could see the crate was not checked.
+- Three trials per scenario do not establish a success rate. The better-look moves and similarity approval were
+  both active; their separate effect was not measured. VLM latency was not recorded.
+
+### Follow-up diagnosis (same day, no robot motion)
+
+- Reset bug: `clear_stop` was never called on the gateway path (only by `run_trials`). Since the application start,
+  one back-out, 10 better-look turns, 5 better-look approaches and 200 no-target frames were shared by all missions;
+  dashboard marks were not cleared between missions; an operator stop stayed set on the robot side. The application
+  log holds exactly 5 approach and 10 turn messages (blue barrel, cardboard box, orange cone, yellow box). So the
+  later trials, including all of green-crate-remote and red-chair-second-layout, ran without better looks. This
+  corrects the statement above that the moves were active throughout. Fixed: `run_agent` calls `clear_stop` at the
+  start of each run. Unit-tested; not yet re-run in simulation.
+- green-crate-remote: the model `demo_green_crate` is in the simulator at (-5.0, -0.75). Navigation logs show that
+  each of the three trials drove to (-6.00, -0.75) and (-9.03, -0.75), whose goals face east, toward the crate
+  (about 1 m and 4 m ahead). So the search did reach viewing places; the crate was missed at the look or refused.
+  Which step failed is unknown: no frames were saved (the 200-frame allowance was already used up).
+- cardboard-box-centre: stored positions were (-2.8, -4.4), (-2.8, -4.5) and (9.2, 4.8). Whether real boxes stand
+  there was not checked. Scenario file unchanged.
+- Model response time: the robot side now counts model requests and waiting time (`/model_stats` on the bridge);
+  `benchmark_live.py` records the mean per trial and scenario. `render_benchmark.py` now reads live results (it
+  failed on the missing seed) and shows the column.
+
+### Look checks after the rebuild (robot motion approved by the operator)
+
+| View | Model's description of the crop | Similarity to "green crate" | Result |
+|---|---|---|---|
+| front, about 1 m | green and gray vertical panel | 0.33 | refused |
+| front, about 4 m | green and white vertical stripes | 0.34 | refused |
+| front, after a better look | green doors with white trim | 0.12 | refused |
+| front, after a second better look | green and gray vertical stripe | 0.30 | refused |
+| from the southwest, two faces and top | green cube with white stripe | 0.51 | refused |
+
+- The crate was plainly visible in the frames; the detector boxed it and the identity check refused it. The side view
+  reads as a solid ("cube"), but "cube" is not a class word for crate or box, and 0.51 is below 0.8. Similarity values
+  were computed afterwards on the same descriptions. One view per row.
+- Better looks ran again after the rebuild (two approaches for the crate, two turns for a box).
+- The two cardboard box positions the benchmark stored have real cardboard boxes on shelves (camera frames). The looks
+  there did not confirm one: from the chosen viewing positions the candidates touched the image edge.
+- Model response time over these checks: 41 requests, 10.9 s in total (0.27 s mean). The robot returned home.
+
+### Crate fix (agent path; unit-tested, not yet run in simulation)
+
+- "cube" is now a class word for box and crate; a requested colour must still match. Any cube-shaped object of the
+  right colour is accepted for a box or crate.
+- Side view: a refused candidate of the right colour that is already near (2 m, or 1.2 m with a high score) is
+  looked at from 45 degrees to one side, 1.4 to 2.0 m away, at a place with map clearance. One per candidate, 4 per
+  mission; up to 3 better views in a row (was 2).
+- Also fixed: the better-look "closer" drive ended facing along the map x axis, because `navigate` takes no heading.
+  It now turns to face the candidate. The older partly-hidden and beyond-depth-range closer looks use the same
+  `navigate` call and were not changed.
+- Tests: 484 passed in `.venv`; lint gate passed.
+
+### green-crate-remote after the crate fix and reset fix (2026-12-02)
+
+- 2 of 3 passed: 211 s (0.335 m) and 88 s (0.391 m). Trial 2 paused after 1657 s with nothing stored (mission
+  74d5921dd8ed). Before the fixes: 0 of 3. Mean model reply 0.32 s. Results: `artifacts/benchmark/crate-fix/`.
+- This build had "cube" as a class word, the side view and the per-mission reset, but not "block". In trial 1 the
+  confirmed views read "green cube with white stripe" and "green cube with gray stripe", seen from the side.
+- Afterwards, for the next build: "block" added as a box and crate word, the saved photo carries the name and class
+  score, and an extra scenario `benchmark/scenarios_green_object.yaml`. 488 tests passed in `.venv`.
+
+### Green crate with "block", and the generic name "green object" (2026-12-02)
+
+| Scenario | Passed | Trial seconds | Position error, m | Mean model reply, s |
+|---|---|---|---|---|
+| green-crate-remote (build with "block") | 3 of 3 | 61, 61, 61 | 0.39, 0.32, 0.47 | 0.29 |
+| green-object-remote (`scenarios_green_object.yaml`) | 2 of 3 | 35, 182, 182 | 0.40, 0.50 (fail), 0.40 | 0.34 |
+
+- The one "green object" failure stored (-5.5, -0.7), on the crate, 0.502 m from its centre; the limit is 0.5 m. All
+  three trials stored the crate.
+- "green object" has no class score; the model also described the crate as "green vertical surface" and "green and
+  gray vertical structure" in its saved confirmed photos.
+- Three trials per scenario do not separate the two names. Results: `artifacts/benchmark/crate-block/`,
+  `artifacts/benchmark/green-object/`.
+- After these runs: the name and class score (or similarity) are also drawn on the frame sent to the dashboard.
+  490 tests passed in `.venv`.
+
+## 2026-12-02 second full live-path benchmark: incomplete, the robot wedged
+
+- Results: `artifacts/benchmark/full-live-4/`. The file says 7 of 18; only 10 trials ran. 7 of those 10 passed; 8
+  were not started because the robot could not drive home.
+
+| Scenario | Passed / run | Trial seconds | Position error, m |
+|---|---|---|---|
+| blue-barrel-near | 3 / 3 | 76, 61, 61 | 0.32, 0.32, 0.34 |
+| cardboard-box-centre | 1 / 3 | 166, 106, 241 | 5.70, 0.10, 5.70 |
+| orange-cone-mid | 3 / 3 | 422, 136, 166 | 0.36, 0.32, 0.10 |
+| yellow-box-far | 0 / 1 (2 not started) | 753 | nothing stored |
+| green-crate-remote, red-chair-second-layout | not run | | |
+
+- Jam (yellow-box-far trial 1): a better-look "1.5 m closer" drive from (-0.16, -3.65) to (1.00, -2.71) was aborted
+  without motion; the back-out reversed 1.0 m to (-0.94, -4.20). From there the planner failed to plan every time,
+  spins timed out and backups reported a collision ahead. The robot did not move again. Afterwards the lidar showed
+  returns at 0.21 m about 110 degrees to the left, outside the back-out's rear arc (120 degrees and more). Simulator
+  pose (-0.79, -4.26), estimated pose (-0.92, -4.18).
+- Contributing: the "closer" target is not checked against the map (the side view is); the back-out looks only at the
+  rear or front arc; the runner has no way to reset the simulation and spent about 150 s on each remaining trial.
+
+## 2026-12-02 final benchmark report: 16 of 18
+
+- The robot was put back at home by restarting the simulation and application (no rebuild, no code change), then
+  yellow-box-far, green-crate-remote and red-chair-second-layout were repeated: 9 of 9 passed.
+- Combined with the first three scenarios of the incomplete run above (7 of 9): 16 of 18. Same scenario file hash.
+  Files: `artifacts/benchmark/full-live-4-final/`; sources `full-live-4/` and `full-live-4-rest/`.
+
+| Scenario | Passed | Trial seconds (repeat only) | Position error, m |
+|---|---|---|---|
+| yellow-box-far | 3 / 3 | 678, 904, 693 | 0.30, 0.32, 0.22 |
+| green-crate-remote | 3 / 3 | 61, 61, 61 | 0.46, 0.27, 0.47 |
+| red-chair-second-layout | 3 / 3 | 136, 386, 829 | 0.22, 0.45, 0.32 |
+
+- The wedge did not recur, but its causes are not fixed. The first yellow-box attempt (paused, wedged) is not counted.
+- Remaining failures: cardboard-box-centre, two trials stored a position 5.70 m from the truth.
+
+## 2026-12-02 woman-sitting-on-chair (scenarios version 2): 2 of 3
+
+- Rule added first: a target that says "sitting" needs a description with "sitting" or "seated"; similarity cannot
+  override it. Before, "man holding a phone" passed for "person sitting". 496 tests in `.venv`; rebuilt and restarted.
+- Results: `artifacts/benchmark/person-sitting/`.
+
+| Trial | Result | Seconds | Steps | Position error, m |
+|---|---|---|---|---|
+| 1 | passed | 1356 | 39 of 40 | 0.32 |
+| 2 | passed | 1160 | 31 | 0.30 |
+| 3 | paused, nothing stored | 1160 | 32 | - |
+
+- Both saved photos show the sitting woman ("person sitting on a blue chair", similarity 0.89 and 0.92).
+- Trial 3: at about (13.9, -4.0) the crop was described "brown legs in shoes" (similarity 0.21) and refused; the
+  search then ran out of viewpoints. The camera is low and mostly sees legs.
+- The standing man at (1, -1) was refused in the dashboard marks ("blurry figure wearing dark hat and purple shirt").
+
+## 2026-12-03 lidar frame fix, map check for closer looks, step-back look
+
+- Found: `rplidar_link` is turned +90 degrees on the robot, and the back-out took scan angles as robot angles. Its
+  "rear" arc was the robot's right side and its "front" arc the left. This corrects the jam entry above: the
+  "110 degrees to the left" return, if read in the scan frame, was behind the robot. The jam was not reproduced.
+- Fixed: arcs are computed in the robot frame from TF (blocked until known); a back-out also stops when closing on
+  a side return under 0.25 m. Closer looks drive only to a mapped free place (0.35 m clearance). A likely candidate
+  without a colour match, refused from under 1.8 m and cut at the top, is looked at again from 2.2 m.
+- 502 tests in `.venv`. After rebuild the agent reported "lidar yaw on the robot: 90 degrees". The back-out and the
+  step-back look were not exercised on purpose in simulation before the full version-2 benchmark was started.
+
+## 2026-12-03 full benchmark, scenarios version 2: 17 of 18
+
+- One session, one build. Results: `artifacts/benchmark/full-v2-1/` (`report.md`). The robot never wedged.
+- blue barrel, person sitting, orange cone, yellow box, red chair: 3 of 3 each. green crate: 2 of 3; the miss stored
+  (-4.5, -1.0), 0.56 m from the truth.
+- New behaviour in the log: step-back look once (person sitting, trial 2, which passed; none of the listed saved
+  photos was taken from the step-back place), closer look skipped by the map check once, no back-out.
+

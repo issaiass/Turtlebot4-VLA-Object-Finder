@@ -1,0 +1,31 @@
+// Container layout, profiles, ports, and volumes (compose.yaml).
+// Render: dot -Tsvg containers.dot -o containers.svg
+digraph containers {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, bgcolor="white", nodesep=0.4, ranksep=0.6, pad=0.3];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef3fb", color="#4a6fa5"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  host [shape=box, style="rounded,dashed", color="#999999", label="Host PC (LAN address in LAN_HOST)\nhost networking for ROS and Ollama"];
+  subgraph cluster_sim { label="profile: simulation"; style="rounded"; color="#4a6fa5";
+    simulation [label="simulation\nGazebo, software rendering"];
+    application [label="application\nnavigation launch + web bridge (port 8000)"];
+    gateway [label="gateway (new)\nmission gateway (port GATEWAY_PORT, 8443)"];
+    inference [label="inference\nOllama 0.40.18 (port 8081, localhost)"];
+    audio [label="audio (new, unverified)\nWhisper service (port 8090)"];
+  }
+  subgraph cluster_mock { label="profile: mock"; style="rounded,dashed"; color="#999999";
+    mock [label="mock\nsynthetic camera and Nav2"];
+  }
+  subgraph cluster_ext { label="profile: external"; style="rounded,dashed"; color="#999999";
+    external [label="external\nexisting ROS stack"];
+  }
+  vol_m [shape=cylinder, label="vlm-workshop-missions\n(gateway: /data)", fillcolor="#eef7ee", color="#3c7a3c"];
+  vol_o [shape=cylinder, label="vlm-workshop-ollama\n(inference: /root/.ollama)", fillcolor="#eef7ee", color="#3c7a3c"];
+  dev [shape=note, label="device: cpu (default)\ngpu = compose.gpu.yaml\n(inference, audio)", fillcolor="#fff7e6", color="#b07d2b"];
+
+  host -> simulation; host -> application; host -> gateway; host -> inference; host -> audio;
+  gateway -> vol_m; inference -> vol_o; dev -> inference [style=dashed]; dev -> audio [style=dashed];
+  gateway -> application [label="ROS actions", style=dashed];
+  gateway -> inference [label="HTTP", style=dashed];
+  application -> simulation [label="ROS 2 DDS, UDP"];
+}

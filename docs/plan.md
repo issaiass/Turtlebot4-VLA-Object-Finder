@@ -1,0 +1,1209 @@
+# Plan: agentic mission assistant with voice, reports, and LAN control
+
+Status: proposed. No runtime behaviour has changed. This document is the only change in Phase 0.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Robot | TurtleBot 4 in the Gazebo warehouse simulation. The physical robot is out of scope until simulation tests pass. |
+| Cloud | None. Inference runs locally through the Ollama and audio containers. No cloud API keys. |
+| Vision and classification | Qwen3-VL, served by Ollama, classifies the objects in each photo. |
+| Reasoning and planning | A local LLM served by Ollama turns the transcribed or typed mission into a plan. |
+| Voice input | Browser microphone sent over **WebRTC** to the gateway, then to Whisper for transcription. Spanish and English. |
+| Translation | The transcript is translated to English by the LLM before planning. |
+| Spoken replies | Local text to speech (Piper) in the audio container. |
+| Navigation | Dynamic waypoints. The agent builds them, each is checked, then sent to Nav2. |
+| Access | LAN only, HTTPS with a local CA (mkcert), PIN login. Full control from a phone. |
+| Reports | English PDF, built as photos are captured. Each page holds a photo and the VLM's classification. A final summary is added at the end. |
+| Email | Gmail SMTP over TLS. Recipient stored in settings. Sent only after an explicit click, and logged. |
+| First milestone | Mission and report flow in simulation. Voice follows once the mission works. |
+
+## 2. Verified findings
+
+- **Ollama works in the current pinned container.** The project runs Qwen3-VL in `ollama/ollama:0.40.18` today, as recorded in `docs/validation.md`.
+- **Ollama has no verified audio input.** Its speech documentation covers text-to-speech output only ([Ollama speech docs](https://docs.ollama.com/capabilities/speech.md)). Audio-input models such as Qwen2.5-Omni are documented for llama.cpp, with audio described as experimental ([llama.cpp multimodal docs](https://mintlify.com/ggml-org/llama.cpp/inference/multimodal)). So audio goes to a separate container.
+- **Version numbers to check.** The Ollama library says Qwen3-VL requires Ollama 0.12.7 or later ([Qwen3-VL on Ollama](https://ollama.com/library/qwen3-vl:235b-a22b-thinking)). The project's pin reads 0.40.18. Phase 1 records the real `ollama --version` output inside the container, so the document matches the software.
+- **Qwen3-VL tool calls are unreliable in some reports.** An unofficial issue describes corrupted multi-turn tool-call prompts ([Ollama issue 14493](https://github.com/ollama/ollama/issues/14493)). Its current status is unknown. The plan therefore never trusts a model's tool call without the code-side checks in section 5.
+
+## 3. Architecture
+
+```text
+Phone or PC browser ── HTTPS + WebRTC (mic) ── LAN, PIN login
+        │
+application (ROS image) ── web gateway · mission service · navigator (Nav2) · report and email
+        │                      │
+        │                      ├── inference (Ollama) ── vision model (Qwen3-VL) + reasoning LLM
+        │                      │
+        │                      └── audio ── Whisper (speech to text) · Piper (text to speech)
+        │
+simulation ── Gazebo TurtleBot 4 warehouse
+```
+
+Container responsibilities are in section 7. Every name and port in this diagram is a placeholder
+defined in section 8.
+
+## 4. Reasoning navigation
+
+This is the core of the mission. The agent works in these steps, and each step is visible in
+the flow view (section 12).
+
+1. **Intake.** The operator speaks or types a mission, for example "check the aisles for the red
+   chair and the green crate, then come home". Speech goes to the audio container for
+   transcription. The transcript is the input text, with its language recorded.
+2. **Translation and understanding.** The LLM translates the text to English if needed and
+   extracts the goals, the constraints, and the objects to classify.
+3. **Plan.** The LLM proposes an ordered list of **stops**. Each stop has a map pose, a reason,
+   and the checks to run there. The proposal is shown to the operator, who approves or edits it.
+4. **Waypoint check.** The code, not the model, validates every stop: inside the map bounds,
+   not in unknown or occupied cells, at least `${WAYPOINT_CLEARANCE_M}` from walls, and reachable
+   through Nav2 `ComputePathToPose` from the previous stop.
+5. **Execution.** Validated stops are sent to Nav2 as a route, one stop at a time. At each stop
+   the robot is stationary, then the agent runs the checks below.
+6. **Per-stop checks.**
+   - **Detect:** the VLM locates the target objects in the RGB image, as in the current navigator.
+   - **Photo:** the RGB image with its boxes is saved, with the depth-based position.
+   - **Classify:** the VLM assigns each detected object a label from the mission's label list and
+     a verdict: `confirmed`, `unverified`, or `rejected`. Its output is a fixed JSON schema;
+     anything else is recorded as a bad input (section 10).
+7. **Report page.** The stop's photo, boxes, labels, and verdicts are written to the PDF at once,
+   so the report grows during the mission.
+8. **Replan or finish.** The LLM may propose extra stops if a check finds something unexpected,
+   subject to the same validation and approval. When all stops are done, the robot returns home.
+9. **Summary.** The LLM writes the English summary of all findings. The PDF is completed.
+10. **Email.** The operator clicks Send. The recipient from settings is shown before sending.
+
+### Dynamic waypoints
+
+- The agent creates waypoints at runtime. They are never hard-coded in the mission.
+- Each waypoint carries the stop id, the pose in the `map` frame, the reason, and its checks.
+- Only validated waypoints reach Nav2. The navigator's single-goal action is extended to a
+  route: a list of validated poses, executed in order, cancellable at any point.
+
+## 5. Voice path with WebRTC
+
+- **Capture.** The browser records the microphone and streams it over WebRTC. The gateway
+  receives the audio track. This is the requirement from the first request.
+- **Transport.** Audio never goes to an external service. The gateway forwards each utterance to
+  the audio container's `POST /transcribe` endpoint.
+- **Push to talk.** The operator holds the mic button, or Space on a PC. The audio is sent when
+  the button is released, so an accidental open mic cannot send a command.
+- **Transcription.** Whisper runs on CPU by default, with a GPU profile available. Both are
+  configurable (section 8).
+- **Output.** The transcript and its detected language are shown in the chat before the mission
+  is created. The operator can correct the text before it is used.
+- **Spoken replies.** `POST /speak` returns audio that the browser plays.
+- **Spoken plan read-back (optional, phase 3).** Before approval, the browser reads the proposed
+  plan aloud: the number of stops, the target of each stop, and what the robot will do. The plan
+  is also shown on screen. This is optional and not required for phase 3 to be done.
+- **Approval rule (decided 2026-12-01).** The Approve button is the default approval for any motion.
+  A voice confirmation is also allowed, but only while the push-to-talk button is held, and it must
+  repeat the exact target and stop count of the plan on screen. A transcript that does not match
+  exactly is treated as "no" and nothing moves. Stop is always available by button or by the gateway,
+  with no voice confirmation needed.
+
+### Trust rules for voice
+
+- A spoken command goes through the same validation as a typed one. It cannot skip readiness
+  checks.
+- "Stop" is handled by the gateway without waiting for transcription or the LLM.
+- Transcripts are data. Words in a transcript cannot change the agent's instructions.
+
+## 6. Baseline test failure and measurement result
+
+**Current state.** The unit test `test_ollama_pixel_box_scales_from_sent_size` fails. The code
+uses `FACTOR = 32`; the test expects 28.
+
+**Measured (Phase 1, 2026-11-26, recorded in `docs/validation.md`).**
+
+- The `qwen3-vl:latest` tag, which is the compose default, is a thinking model. It returns no
+  `content` at 128 or 1024 tokens, so the navigator gets no box from it.
+- The `qwen3-vl:4b-instruct` tag returns boxes in **0-1000 normalized coordinates**, not in pixels
+  of the resized frame. Mean error 3.7 px against the true positions. The pixel interpretations
+  give about 62 px.
+- So the factor is not the problem. The coordinate convention depends on the tag, and the current
+  code assumes pixels.
+
+**Decision needed (Phase 2).**
+
+1. Use `qwen3-vl:4b-instruct` (or another non-thinking tag) for detection, and parse its boxes as
+   normalized 0-1000 coordinates, with a test built from the measured frames.
+2. Replace the factor test with a test of the convention for the chosen tag.
+3. Re-check the pixel-based test value that came from the earlier `latest` run once that tag can
+   return content.
+
+This changes the design: the mapping in `parse_box` becomes tag-specific, and the default tag in
+`compose.yaml` changes. Both need your approval.
+
+## 7. Container names and profiles
+
+The current compose services and the proposed decision for each:
+
+| Current name | Proposed | Reason |
+|---|---|---|
+| `inference` | **keep** `inference` | It runs Ollama, and the name is used by the healthcheck, `workshop.sh`, and the docs. A rename adds churn with no gain. |
+| `simulation` | **keep** | Clear, and the name matches its role. |
+| `application` | **keep**, and extend | It already runs the navigator and web bridge. The mission service and the WebRTC gateway run here too, since they need ROS. |
+| `mock` | **keep** | A mode for tests, without a model or Gazebo. |
+| `external` | **keep** | A mode for an existing ROS stack. |
+| (new) | `audio` | Whisper and Piper. Its own container, so the speech stack can change alone. |
+| `packt-vlm-workshop-gui` (container name in `scripts/lib/common.sh`) | **rename** to `vlm-workshop-gui` | "packt" is left over from another project and does not describe this one. Every script and doc that uses it changes together. |
+
+**Profiles.** Compose profiles select a **mode**, not a device. The current modes are `mock`,
+`simulation`, and `external`. The device is a separate choice:
+
+- `cpu` is the default and needs no overlay.
+- `gpu` adds `compose.gpu.yaml`, which gives the GPU to the `inference` and `audio` services.
+
+So the commands stay as they are: `workshop.sh start cpu` or `workshop.sh start gpu`, with the
+mode still selected by the profile. No new profile names are added for devices.
+
+**Shared volume.** The volume `vlm-workshop-ollama` is shared by all workshop projects and keeps
+its name.
+
+## 8. Placeholders
+
+Every configurable value is written as a placeholder in this plan and in the config templates.
+The real value comes from `.env` or the settings page. Nothing secret is written here.
+
+| Placeholder | Meaning | Where the value lives | Example (not real) |
+|---|---|---|---|
+| `${WEB_PORT}` | Gateway HTTPS port on the LAN | `.env` | `8443` |
+| `${LAN_HOST}` | LAN address the gateway binds to | `.env` | `192.168.x.y` |
+| `${TLS_CERT}` / `${TLS_KEY}` | self-signed certificate and key (made by `scripts/runtime/make_certs.sh`) | `.env` (paths) | `certs/lan.pem` |
+| `${PIN_HASH}` | Hash of the operator PIN | `.env` or secret | not stored in plain text |
+| `${SESSION_TTL_MIN}` | Login session length | `.env` | `30` |
+| `${RATE_LIMIT_PER_MIN}` | Failed PIN attempts allowed per minute | `.env` | `5` |
+| `${VISION_MODEL}` | Vision model tag | `.env` | `qwen3-vl:latest` |
+| `${REASONING_MODEL}` | Planning LLM tag | `.env` | chosen in Phase 2 |
+| `${STT_MODEL}` | Whisper size | `.env` | `small` (CPU), `medium` (GPU) |
+| `${STT_LANGUAGES}` | Languages accepted | `.env` | `en,es` |
+| `${TTS_VOICE}` | Piper voice | `.env` | a voice name from Piper |
+| `${WAYPOINT_CLEARANCE_M}` | Minimum distance from walls | `.env` | `0.45` |
+| `${REPORT_RECIPIENT}` | Email recipient | settings page | set by the operator |
+| `${GMAIL_ADDRESS}` | Sending account | `.env` or secret | set by the operator |
+| `${GMAIL_APP_PASSWORD}` | Gmail app password | secret, never logged | set by the operator |
+| `${MISSION_STORE}` | Folder for mission records | `.env` | `data/missions` |
+| `${REPORT_DIR}` | Folder for PDFs and photos | `.env` | `data/reports` |
+| `${RETENTION_DAYS}` | How long records are kept | `.env` | `30` |
+| `${LOG_LEVEL}` | Logging detail | `.env` | `info` |
+
+**Rules.** A placeholder without a value stops startup with a message that names it. Secrets are
+read at runtime only. They are never printed, logged, or put in an image layer.
+
+## 9. Mission concurrency
+
+The existing bridge accepts one request at a time and answers a second with 409. With chat,
+voice, and the agent all able to send requests, the rules are:
+
+- **One active mission at a time.** A second mission is queued, with its position shown.
+- **Commands run in this order:** `stop` (always runs at once), then a queued operator command,
+  then the agent's next step.
+- **`stop`** cancels the current Nav2 goal, cancels any pending inference, and sets the mission
+  to `paused`. It does not discard the mission. Resuming asks the operator first.
+- **Chat during a mission** is accepted and queued. It is not executed as a robot command until
+  the agent reaches a safe point. The one exception is an operator correction that has been
+  approved; see section 22.
+- **Readiness** (localized, stationary, camera fresh) is checked before every motion.
+
+## 10. Observability for bad inputs
+
+Every input is recorded, so a rejected or misread input can be found and fixed. Inputs are
+grouped by source:
+
+- **Operator inputs:** typed text, spoken transcripts, PIN attempts, settings changes.
+- **Model inputs and outputs:** prompts (without secrets), tool calls, classification JSON,
+  waypoint proposals.
+- **Sensor inputs:** image age, depth validity, TF freshness, localization state.
+- **Outbound actions:** Nav2 goals, emails sent, PDFs written.
+
+**Each record carries:** a trace id (one per mission), the source, a timestamp, a hash of the
+input, the validation result, and a **reason code** from a fixed list. Examples:
+`TRANSCRIPT_LOW_CONFIDENCE`, `TOOL_ARG_OUT_OF_BOUNDS`, `WAYPOINT_UNREACHABLE`,
+`CLASSIFY_SCHEMA_INVALID`, `DEPTH_INVALID`, `IMAGE_STALE`, `PIN_RATE_LIMITED`.
+
+**Where it shows:**
+- A **Rejected inputs** panel in the web UI, grouped by reason code, with the input text (or
+  its photo) and a link to the mission.
+- Structured JSON logs (one record per line) under `${MISSION_STORE}`.
+- A counter per reason code, on the metrics page.
+
+**Privacy and retention:** audio is not stored by default. Only the transcript is kept, for
+`${RETENTION_DAYS}` days. Photos are kept with the mission record. The PIN and the email password
+are never logged.
+
+**Debug bundle:** one click exports a mission's inputs, events, and validation results as a zip
+file. This lets a bad input be reproduced in simulation, and then added to the regression tests
+(Phase 9).
+
+## 11. Phases
+
+| Phase | Work | Done when |
+|---|---|---|
+| **0. Plan** | This document. | Reviewed. |
+| **1. Baseline and measurement** | Run the existing tests and simulation unchanged. Record `ollama --version` and Qwen3-VL output in the pinned container. Measure how the model scales boxes (section 6). Record results in `docs/validation.md`. | Baseline recorded. Coordinate convention per tag measured (done, 2026-11-26). |
+| **2. Mission core and reasoning** | Mission schema and state machine. Tools `plan_route`, `navigate_to`, `detect`, `photo`, `classify`, `stop`, `go_home`, `report`. Route execution through Nav2. Reasoning LLM chosen and checked against the tool-call tests. Event schema defined. | Mock mission runs every state. A simulated mission completes with a PDF and a summary. |
+| **3. Audio container and WebRTC** | `audio` service with Whisper and Piper, CPU and GPU profiles. WebRTC capture and push to talk. Spanish and English tested. VRAM and latency measured with the reasoning model loaded. Optional: spoken plan read-back before approval, with the button as the only approval (section 5). | A spoken Spanish command gives the same mission as typed text. Latency and VRAM recorded. |
+| **4. Waypoint validation and approval** | LLM proposes stops. Code checks each one (section 4). Operator approves or edits. | An invalid stop is rejected with its reason code. |
+| **5. Security** | PIN with HttpOnly session cookie, rate limit, HTTPS on the LAN, explicit bind to `${LAN_HOST}`, `stop` always available. | Wrong PIN rejected and rate-limited. Plain HTTP refused for non-local access. |
+| **6. Web UI and flow view** | Phone-first layout: PIN, live camera, map with stops and findings, chat, push to talk, flow view, settings, dark and light themes. | Full control works on a phone at phone width. |
+| **7. Reports and email** | PDF built per stop, summary at the end, settings for the recipient, Gmail SMTP over TLS with the app password from a secret. Send only after a click, logged. | PDF generated. Test email received after one click. |
+| **8. Containers and docs** | `audio` service and profiles, placeholders wired, health checks, GUI rename, README and ARCHITECTURE updated to Section 8. | `docker compose config` passes for every mode and device. Clean checkout starts. |
+| **9. Observability and verification** | Reason codes, Rejected inputs panel, debug bundle, unit tests, mock and simulation runs, phone and second-PC tests on the LAN. | Results recorded separately for each mode. Each rejected input type has a regression test. |
+| **10. Depth camera upgrade** (decided 2026-12-01, section 18) | Depth-based Nav2 obstacle layer as a C++ costmap plugin with gtest tests. Detections stored as 3D map objects. Measured depth accuracy. Depth as an agent tool, next-best-view, and depth-based verification of "found". Real-camera bag replay. | Plugin tested in simulation and on a recorded bag. Depth error table recorded in `docs/validation.md`. |
+| **11. Reproducible benchmark and CI** (decided 2026-12-01, section 18) | Versioned benchmark scenarios, headless Gazebo trials writing JSON, and a CI workflow running lint, unit tests, and the benchmark. | CI passes on a clean checkout. README results match the latest CI artifact. |
+
+Sections 20 to 34 hold the proposed and decided work that is not yet in this table.
+
+## 12. Agent flow view (web)
+
+The operator sees the agent's workflow as a live diagram: what it is doing, what it did, and why.
+In the tabbed page (section 24), the flow view is part of the Mission tab.
+
+- **Flow graph.** Each step of section 4 is a node: `intake → translate → plan → approve →
+  checks at stop → report → summary → email`. The current node pulses. A completed node is
+  filled, a pending one is outlined, and a failed or waiting node uses a distinct shape as well
+  as colour.
+- **Stops.** Each stop is a card with its pose, its reason, its photo with boxes, its labels
+  and verdicts, and the time taken.
+- **Decisions.** One line per decision with its reason, for example "route ordered by distance,
+  4 stops" or "classification unverified: below threshold". The reason comes from the code or a
+  short structured field from the model. Raw model reasoning is **not** shown.
+- **Handoff.** When the agent waits for the operator (approve a route, confirm an email), the
+  node shows "waiting for you" with Approve and Deny.
+- **Feed.** The mission service emits `mission.state`, `agent.decision`, `tool.call`,
+  `tool.result`, and `handoff.request` events, over the same NDJSON stream as today. Each event
+  has a mission id, a sequence number, and a timestamp, so a reconnect resumes without duplicates.
+- **Replay.** A stored mission can be opened and stepped through with the same graph.
+- **Presentation.** The graph sits beside the chat on desktop and becomes a tab on a phone. It
+  has a text equivalent for screen readers, supports keyboard navigation, and respects reduced
+  motion. It is drawn in SVG with no external CDN, so it works without internet.
+
+**Acceptance:** an event appears within 200 ms on the LAN. A reconnect shows no duplicate or
+missing step. A replay matches the live event list exactly. The view is usable on a phone, with
+the handoff buttons reachable by thumb.
+
+## 13. Safety and security rules
+
+- Voice and chat pass through the same validation as the buttons.
+- `stop` is handled in the gateway and never waits for a model.
+- Tool calls use typed arguments. Anything not on the list is rejected and recorded.
+- Scene text and operator text are data. They cannot change the agent's instructions.
+- Every waypoint is checked in code before any motion (section 4).
+- Email is sent only after a click that shows the recipient and the attachments.
+- PDF hashes show that a photo has not changed since capture. They do not prove the report is
+  authentic. A signature with a key would be needed for that, and it is not in this plan.
+- Secrets live in `.env` or a secret store, are read at runtime, and are never logged or baked
+  into an image.
+- **Every new route needs the PIN session and the rate limit.** This covers the correction route
+  (section 22), `/api/navigator/*` (section 24), `/api/map/*` (section 25), and `/photos`
+  (section 21).
+- **The navigator page on port 8000 is bound to localhost.** It is reached from the LAN only
+  through the gateway, behind the PIN.
+- **No route sends a robot command without approval.** A correction is a proposal until the
+  operator approves it (section 22).
+- **The Foxglove bridge is off by default and is not exposed on the LAN** (section 26).
+- **Acceptance test:** a LAN client without the PIN gets 401 on every new route.
+- **Role check (section 27.1):** approve, stop, correction, and manual-drive routes need the operator
+  role; a reviewer session gets 403 on them.
+
+## 14. Risks
+
+- **Latency.** CPU speech and VLM calls are slow. Measured per stage; the UI shows progress.
+- **Model switching.** Loading two models on an 8 GB GPU adds delay. Measured in Phase 3.
+- **Tool-call reliability.** Mitigated by typed validation and the reason codes in section 10.
+- **Version numbers.** Section 2. Changing the pinned Ollama version changes validated behaviour,
+  so it needs approval.
+- **Privacy.** The report contains photos. The recipient is shown before sending.
+
+## 15. Open questions
+
+Answered 2026-11-27/28:
+
+1. Non-thinking tag and normalised coordinates: approved (section 6).
+2. Reasoning model: approved as a separate model; the tag is chosen in Phase 2.
+3. GUI container name: `vlm-workshop-gui` (done).
+4. Gmail account: the current user's personal account, used from the current session.
+5. Simulation: keep running until the user closes it.
+
+## 16. Code quality gate (decided 2026-11-27)
+
+- **Lint gate:** `bash scripts/dev/lint.sh` runs pyflakes (errors and unused names), pycodestyle (lines over 120 columns), and the call-style rule. It must pass before a change is merged.
+- **Call-style rule:** in a call with two or more arguments, name any argument that is a literal `True`, `False`, `None`, or number. `f(text)` is not flagged. The check is `scripts/dev/check_call_style.py`. Existing violations are kept in `scripts/dev/call_style_baseline.txt`, so only new ones fail; refresh the baseline only when the change is intended (`--update`).
+- **Two robot executors, kept for now:** `ros_executor.py` runs the fixed-route missions (planning, path checks, navigation, photos); `robot_agent.py` runs the agent. Both create ROS nodes, so they must not run in the same process until they share one node. Merging them is a separate task.
+
+## 17. Status as of 2026-12-01
+
+Sections 20 to 34 are not in the table below. Their status is in each section.
+
+This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds the evidence for each row.
+
+| Phase | Status | Evidence |
+|---|---|---|
+| 1 Baseline and measurement | Done | Log 2026-11-26 |
+| 2 Mission core and reasoning | Done for simulation: simulated route completes with a PDF (4 pages, 2 photos); report emailed after approval | Log 2026-11-28 |
+| 2.3 Agent through the gateway | Done (closed 2026-11-28): agent runs via `agent_bridge` on port 8091, live red-chair run 0.3 m from true position | Epic 2.3 closed |
+| 3 Audio and WebRTC | Partial. Done: speech model downloaded, audio service healthy, push-to-talk and voice route, speech output in the web page (2026-11-29). Open: end-to-end Spanish and English tests, VRAM and latency with the reasoning model loaded, WebRTC capture not yet confirmed | Log 2026-11-28 and 2026-11-29 |
+| 4 Waypoint validation | Done | Section 4 |
+| 4.2 Perception accuracy | Partial. Precision 1.00, recall 0.64 on labelled frames. Relation accuracy not measured; partly hidden chairs missed | Log 2026-11-29 |
+| 5 Security | Done: PIN, HttpOnly cookie, rate limit, HTTPS on the LAN, plain-HTTP refusal tested (2026-11-29) | Log 2026-11-29 |
+| 6 Web UI | Mostly done: phone-width layout, agent step cards, rejected-inputs panel, settings panel (2026-11-29). Open: flow graph, replay, handoff (section 12) | Log 2026-11-29 |
+| 7 Reports and email | Done: PDF built per stop with summary; sent once after approval | Log 2026-11-26 and 2026-11-28 |
+| 8 Containers and docs | Done: clean-checkout test passed and lint tools added (2026-11-29) | Log 2026-11-29 |
+| 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Open: second-PC and phone tests on the LAN | Log 2026-11-28 |
+| SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Open. Scans are not processed in simulation; cause unknown | Log 2026-11-29 |
+| Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
+| Decoy (yellow box) | Open. Run 5 passed; still listed open | Log 2026-11-29 |
+
+Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before each run):
+- `verify_demo` simulation: blue barrel passes; red chair (about 11 m) passes after the direct path steps closer (3 m steps, up to 3).
+- Agent trial (`robot_agent`, red chair, `--trials 1`): done, position error 0.288 m, 497 s.
+- Exploration on a partly mapped warehouse (offline, 0.12 m cells, east half unknown): both greedy and random reveal 100% of the eastern floor in 137–158 viewpoints. Simplifications: no occlusion, straight-line travel.
+
+### Epic 2.3 closed (2026-11-28): agent through the gateway
+
+- The agent runs in the application container as `agent_bridge` (a second process-side HTTP surface on
+  127.0.0.1:8091). The gateway is the only client; every call needs the shared token `AGENT_TOKEN`
+  (in `.env`, never printed). Unauthenticated calls get 401. Stop reaches the robot without waiting for a goal.
+- The gateway's stop route reports `agent_stop: sent | unreachable`.
+- Fixes made while closing it: zone-named targets become zone steps; a zone named as a landmark is a zone
+  step; the goal prompt has one worked example (without it the 4B model returned empty targets); robot-side
+  errors return HTTP 500 with the cause (not 400); no sighting for unusable depth; an agent crash pauses the
+  mission and is logged (it used to leave the mission "running").
+- Live run (warehouse, red chair, "find the red chair and come home"): done. Red chair seen at (7.8, -1.6),
+  about 0.3 m from its true position (8, -2). Route: home, search, found, stored, home, finished.
+- Limit: a goal the 4B model cannot read is refused with a reason code, not guessed.
+
+### 2026-11-28 status update
+
+- Reason codes: all five wired and tested (DEPTH_INVALID, IMAGE_STALE, TASK_NAVIGATION_FAILED,
+  TASK_ROTATION_FAILED, TASK_RELATION_AMBIGUOUS). Every coded rejection reaches the journal.
+- Agent lock released when an agent mission finishes.
+- Agent bridge moved to port 8091 (the audio service uses 8090).
+- Speech model (faster-whisper small) downloaded to the `vlm-workshop-whisper` volume; the audio service reports healthy.
+- Trial set through the gateway: 0 of 5 within 0.5 m (see validation.md). Open: false identification of
+  the red chair near the yellow box. Not fixed.
+
+- Option 2 (close-range storing, approach to confirm far sightings) added. Gateway trial set: 4 of 5 within
+  0.5 m; trial 3 at 0.51 m. Trials 2 to 5 did not search (they start next to the chair). A fair set starts each
+  trial from home; to be run next.
+- 2026-11-28: partly-hidden rule (threshold 0.2) and real-frame fixtures added. Fair trial set from home: 5 of 5 within
+  0.5 m (0.32 to 0.42 m). The agent's identity gap on this path is closed for this set; repeat in a later session.
+- 2026-11-28: packages moved from setup.py/setup.cfg (ament_python) to CMakeLists.txt (ament_cmake with
+  ament_cmake_python). Console scripts became files in each package's scripts/ folder, so `ros2 run` names are unchanged.
+  Verified by the image build and the start checks (see validation log).
+- 2026-11-28: agent PDF report built on finish (Epic 2.3 / 3.2); photos shared with the gateway through the agent-photos volume.
+- 2026-11-28: voice route `/api/voice/transcribe` and push-to-talk button added; speech service in the demo start.
+- 2026-11-28: speech output (Piper) in the audio service, verified by round trip. Not yet in the page or gateway.
+- 2026-11-28: "come home" phrasing works with the 4B planning model; a larger model was tested and gave no gain. Kept the 4B model.
+- 2026-11-29: epic 5.3 not complete. SLAM does not process scans in the simulation (cause open); explorer min-distance fix added; stack back in normal mode.
+- 2026-11-29: warehouse regression set after the explorer change: 4 of 5 within 0.5 m; trial 5 is the decoy (yellow box) again.
+- 2026-11-29: settings panel added to the web page (epic 8.4), tested in the browser.
+- 2026-11-29: plain-HTTP refusal tested (epic 8.5): live and in the launcher.
+- 2026-11-29: clean-checkout test passed (epic 9.6). Lint tools added to the dev requirements.
+- 2026-11-29: speech output in the web page (Read latest aloud); voice noise varies the synthesis between runs (open).
+- 2026-11-29: decisions applied (explorer rule kept, 8B model removed, fixed voice setting). Identity run 5 of 5; clean frames saved for the next decoy.
+- 2026-11-29: attribute accuracy on labelled frames (epic 4.2): precision 1.00, recall 0.64 (partly hidden chairs missed). Relation accuracy not measured on perception.
+- 2026-11-29: second chair layout (-1, 4.5): first trial not found (search did not see the chair); open.
+- 2026-11-29: closer look after a partly hidden sighting added; second layout still not found (trial 1). Open.
+- 2026-12-01: far sightings (4 to 8 m) are now approached on the live path; second layout 5 of 5, first layout 4 of 5 (docs/validation.md).
+- 2026-12-01: plan review. Epics 10 (depth camera upgrade) and 11 (benchmark and CI) added as committed (section 18), with phases 10 and 11 in section 11. Optional candidates listed in section 19, not committed. No work on these epics has started.
+- 2026-12-01: optional spoken plan read-back and spoken confirmation added to section 5 (phase 3). The Approve button stays the only approval for motion. Not started.
+- 2026-12-01: SQLite run index proposed as optional section 20 (tasks 20.1–20.9), with defaults: existing missions volume, recording from the next run, placed under epic 11. Not started.
+- 2026-12-01: photo and mission search proposed as optional section 21 (phases A–E), with defaults: query set drafted from labelled frames; `/photos` page optional. Not started.
+- 2026-12-01: decisions recorded. Mid-run correction: typed first, section 22 (decided, not started). Voice approval: push-to-talk only, button by default (section 5). Depth work keeps the OAK-D camera (task 10.5). Benchmark: full runs on the local GPU machine, smoke subset in CI (task 11.5). `/photos` is in scope behind the gateway PIN (section 21). Real hardware stays optional (section 19).
+- 2026-12-01: image rebuilt and stack recreated with the back-out rule and benchmark files. Box-spot repeats with exclusive access: 3 of 3 reached the spot and home (no back-out was needed, so it is not shown to clear the spot). Benchmark preflight passed; smoke trial blue-barrel-near: 0 of 1 (budget, 1403 s, first look from home saw no target). The runner now saves each trial's decision log beside the result; a rerun is needed to see why the first look missed the barrel. Task 11.2 stays partly done. See docs/validation.md.
+- 2026-12-01: box-spot test and benchmark smoke found invalid: a second Nav2 client (another session's gateway trial loop) cancelled their goals, and each failure triggered a 1 m back-out. Loop stopped, robot stopped, container code restored to the image. Source changes (not deployed): back-out only after a stuck start, at most once per mission; clear-side escape; benchmark preflight (NAV2_BUSY, LOCALIZATION_UNCERTAIN). Next: rebuild the image, repeat the box-spot test three times, then the smoke trial. Planned follow-up: one motion owner for all Nav2 goals (S2, not yet a task). See docs/validation.md.
+- 2026-12-01: benchmark tasks run in order (section 18, epic 11). 11.1 done (`benchmark/scenarios.yaml`). 11.2 runner written; smoke trial on blue-barrel-near aborted by the fair-start rule (robot not home after back-out; the known pocket and back-out issue, reliability step 1). The smoke record is `artifacts/benchmark/benchmark-smoke.json`, and it is not a baseline. 11.3 CI file written, not run on GitHub. 11.4 renderer written and checked. 11.5 (full local run) waits for step 1. The runner was copied into the running container for the smoke run; a rebuilt image is needed before a reproducible run.
+- 2026-12-01: approvals recorded. Section 20 and section 23 are decided (they were optional); sections 30 to 34 are approved; the delivery order is section 35, with the benchmark (epic 11) second.
+- 2026-12-01: plan consistency pass. Task IDs in sections 21 to 34 now carry their section number (for example `27-R.1`), because 33 IDs were used in more than one section. Cross-references updated. Section 24 "phases" renamed to "stages" so they do not clash with the project phases in section 11. Pointers in sections 11, 17, and 19 now cover sections 20 to 34. Added 27-S.3 (safety monitor from 28-G.4), a role-check rule in section 13, and a note that 32.3 applies to the Foxglove teleop panel because no browser manual drive exists. Earlier log lines keep their original task IDs.
+- 2026-12-01: perception practices added as section 34 (items 1, 3, 5, 7 planned; 2, 4, 6, 8 later options). Not started.
+- 2026-12-01: localization practices added as section 33 (items 1, 3, 6 planned; 2, 4, 5, 7 later options). Not started.
+- 2026-12-01: robot control practices added as section 32 (items 1, 5, 6 planned; 2, 3, 4, 7 later options). Not started.
+- 2026-12-01: path planning practices added as section 31 (items 1, 2, 5 planned; 3, 4, 6, 7 later options). Not started.
+- 2026-12-01: navigation practices added as section 30 (items 1 to 4 planned; 5 and 6 later options; 7 in the benchmark). Not started.
+- 2026-12-01: persistent semantic map, MCAP recording, sim-to-hardware test record, and edge-inference measurement approved and added as section 29. Not started.
+- 2026-12-01: agent path hardening added as section 28 (goal-only approval default, per-action approval option, envelope enforced at start, per-search limit in code). Not started.
+- 2026-12-01: web-for-robotics practices added as section 27 (roles and audit, tracing, safety documentation, signed updates, privacy, accessibility). Not started.
+- 2026-12-01: plan contradictions fixed (sections 9, 11, 12, 17, 19, 25) and security rules for the new routes added to section 13. Foxglove reviewer layout added as section 26. Not started.
+- 2026-12-01: Nav2 map view added as section 25 (read-only, Mission tab; RViz stays a developer tool; Foxglove optional). Not started.
+- 2026-12-01: single tabbed operator page added as section 24 (decided: gateway proxy with PIN, Mission default; phase 1 first). Not started.
+- 2026-12-01: section 20 gains the write order (20.10) and a rebuild command that regenerates the index from the files (20.11). Not started.
+- 2026-12-01: journal rows and position view proposed as optional section 23 (tasks J.1–J.5, P.1–P.4). Meaning-based text search is recorded as a later option, not planned. Not started.
+- 2026-12-01: section 17 status table rewritten from the log. Corrected: reason codes (all five wired, 2026-11-28), plain-HTTP refusal, settings panel, clean-checkout test (done, 2026-11-29). The SLAM item from the log's "epic 5.3" is listed by name, since it is not a security task.
+- 2026-12-02: port 8000 page rebuilt as a navigation dashboard with a Nav2 view and scored detection marks (not section 25, which is the gateway Mission tab). Dashboard server load cut to 5–9% of a core. `scripts/runtime/benchmark_live.py` added (gateway path). blue-barrel-near smoke: failed, then passed after two agent-path detection fixes (377 s, 0.25 m, one trial). See docs/validation.md.
+- 2026-12-02: full live-path benchmark: 12 of 18 passed (cardboard-box-centre 0 of 3, green-crate-remote 0 of 3, the other four scenarios 3 of 3). See docs/validation.md.
+- 2026-12-02: fixed: the gateway path never reset the robot side between missions (`clear_stop`); this affected the full benchmark. Model response time is now recorded. README has the results table.
+- 2026-12-02: green crate fix ("cube" as a box/crate word, side view of a refused candidate of the right colour). Unit-tested; not yet run in simulation.
+- 2026-12-02: green-crate-remote re-run: 2 of 3 with the fix, then 3 of 3 with "block" added (before: 0 of 3). Extra scenario green-object-remote: 2 of 3. Full benchmark not yet re-run.
+- 2026-12-02: second full benchmark incomplete: robot wedged after a better-look drive and a back-out; 7 of 10 run trials passed, 8 not run. See docs/validation.md.
+- 2026-12-02: final benchmark report 16 of 18 (three scenarios repeated after a simulation restart; 9 of 9). Wedge causes not fixed; cardboard-box-centre 1 of 3.
+- 2026-12-02: benchmark scenarios version 2: woman-sitting-on-chair ("person sitting") replaces cardboard-box-centre. Not yet run; version 1 kept in benchmark/scenarios_v1.yaml.
+- 2026-12-02: sitting rule added; woman-sitting-on-chair 2 of 3 (one miss: crop seen as legs only). See docs/validation.md.
+- 2026-12-03: back-out lidar arcs fixed (sensor turned 90 degrees), closer looks checked against the map, step-back look added. Full version-2 benchmark started.
+- 2026-12-03: full benchmark version 2: 17 of 18 (green crate 2 of 3). Back-out fix not exercised in simulation.
+- 2026-12-03: operator approved the version 2 benchmark (17 of 18) as the baseline.
+- 2026-12-03: local git repository created (project folder is the root); unit tests added to CI; real test PIN and LAN address replaced by dummies in tracked files. Nothing pushed.
+
+## 18. Committed backlog: depth and benchmark (decided 2026-12-01)
+
+These two epics are committed. They appear in section 11 as phases 10 and 11.
+
+### Epic 10: Depth camera upgrade
+
+| Task | Work | Status |
+|---|---|---|
+| 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Pending |
+| 10.2 | Store VLM detections as 3D objects in the map frame, using the depth point and TF | Pending |
+| 10.3 | Measure depth error against known distances in simulation and publish the table | Pending |
+| 10.4 | Depth as an agent tool (`measure_distance`, `check_clearance`, `query_3d_map`), next-best-view from depth, and depth-based check before "found" | Pending |
+| 10.5 | Record a real-camera bag from the OAK-D (depth and RGB, the camera already used in the project), replay it through the pipeline, measure depth error on real frames | Pending |
+
+The earlier proposal for a separate C++ costmap epic (Epic 12) is merged into task 10.1, so it is not tracked as its own epic.
+
+### Epic 11: Reproducible benchmark and CI
+
+| Task | Work | Status |
+|---|---|---|
+| 11.1 | Define benchmark scenarios (object, start pose, decoy) in a versioned file | Done: `benchmark/scenarios.yaml`, version 2 (six scenarios); version 1 kept in `benchmark/scenarios_v1.yaml` |
+| 11.2 | Headless Gazebo trials write results to JSON: task success rate, navigation time, VLM latency per trial | Done: `scripts/runtime/benchmark_live.py`, version 2 run of 2026-12-03: 17 of 18 passed, with model response time. Approved as the baseline by the operator on 2026-12-03. |
+| 11.3 | GitHub Actions workflow runs lint, unit tests, and the benchmark | Partly done: `.github/workflows/ci.yml` runs the lint gate, the unit tests (502 pass without ROS, checked locally 2026-12-03), a scenario check and the renderer. It has not run on GitHub. The benchmark stays local (task 11.5). |
+| 11.4 | Results table and status badge in the README, taken from the CI artifact | Partly done: README table added by hand from the 2026-12-03 local run; `render_benchmark.py` reads live results. No badge: the folder is not a git repository and CI has not run. |
+| 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Mostly done locally: published results (JSON and Markdown) are committed; the smoke checks are in the CI file. Not yet pushed. |
+
+## 19. Optional candidates and undecided items
+
+Items decided on 2026-12-01 are listed in their own sections (sections 18, 20 to 34). This section
+holds only the options that are not decided.
+
+These are options only. Each needs a decision before it enters section 11 or the status table.
+
+| Candidate | Purpose | Decision needed |
+|---|---|---|
+| VLA comparison: a VLA policy (for example SmolVLA) against the VLM pipeline on the same benchmark scenarios | Compare approaches with the same metrics | Choose the model and confirm it runs in the container |
+| Real-hardware run on a physical robot | Show the work beyond simulation | Hardware and access (phase 14, optional, not decided) |
+| Showcase post with demo video and benchmark table on the Open Robotics forum | Public review by employers | Approval to publish |
+| Course completion listed as evidence (for example The Construct Nav2 course) | Supporting credential | Choice of course |
+| Short architecture write-up linked from the README | Easier review | None; can be done with the README update |
+| SQLite index of missions, stops, photos, detections, and landmarks (section 20) | Search and compare runs; feeds the benchmark and photo search | Defaults used: existing `vlm-workshop-missions` volume, recording from the next run, optional task under epic 11 |
+| Photo and mission search with a query set, verdict and evidence on each result, and measured recall (section 21) | Usable and measurable search over past runs | Decided 2026-12-01: query set drafted from labelled frames; `/photos` in scope behind the PIN |
+| Journal rows and position view in the index (section 23) | Searchable step-by-step history and a map of each mission; meaning-based text search stays a later option | Optional, proposed 2026-12-01, not started |
+| Mid-run human correction with approval (section 22) | Operator corrects a running mission; the robot moves only after approval | Decided 2026-12-01: typed first; voice later as an option |
+
+## 20. Run index in SQLite (decided 2026-12-01)
+
+A SQLite index of runs, so results can be searched and compared. Photo files and the JSON landmark
+file stay as the record of truth; the index is added beside them. The vector photo search (Qdrant,
+section 19 candidate and the earlier spike) reads its rows from here later.
+
+### Decisions (defaults until changed)
+- **File location:** a single `runs.sqlite` file in the existing `vlm-workshop-missions` volume.
+- **Backfill:** not included in this task. Recording starts with the next run. A backfill script is a
+  separate optional task.
+- **Placement:** an optional task under epic 11 (benchmark), because the benchmark writes its results here.
+
+### Schema (first version)
+
+| Table | Key fields |
+|---|---|
+| `missions` | id, text, mode (plan or agent), status, started_at, finished_at |
+| `stops` | id, mission_id, x, y, yaw, reason, outcome |
+| `photos` | id, stop_id (nullable), path_clean, path_annotated, sha256, taken_at, pose_x, pose_y |
+| `detections` | id, photo_id, label, bbox, depth_m, verdict (confirmed, unverified, rejected), reason_code |
+| `landmarks` | name (unique), label, x, y, photo_id, found_at |
+
+`photos.sha256` is the same hash the PDF prints.
+
+### Tasks
+
+| Task | Work | Status |
+|---|---|---|
+| 20.1 | Create schema on first start (`CREATE TABLE IF NOT EXISTS`) | Pending |
+| 20.2 | Write mission and stop rows from `mission_service.py` | Pending |
+| 20.3 | Write photo rows from `photos.py`, with hash | Pending |
+| 20.4 | Write detection rows from the existing journal reason codes and verdicts | Pending |
+| 20.5 | Mirror landmarks from `LandmarkStore` into `landmarks`; JSON stays the source | Pending |
+| 20.6 | Insert failures are logged and do not stop a mission | Pending |
+| 20.7 | Tests: empty and existing store, two-stop mission with one rejected detection, photo hash equals PDF hash, insert failure does not stop a run | Pending |
+| 20.8 | Query helper for "confirmed detections of a label across the last N runs, with photos" | Pending |
+| 20.9 | Optional: backfill script for existing mission folders, idempotent, lists unparseable missions | Optional, pending |
+| 20.10 | Write order: the file (photo, journal line, landmark JSON, PDF) is written first; the index row is written second and refers to the file by path and SHA-256. An index failure is logged and does not stop the run. | Pending |
+| 20.11 | Rebuild command (`python -m vlm_nav.runindex rebuild`): re-reads the mission folders and regenerates the index from the files. Safe to run at any time; it never changes a file. Running it twice gives the same result. | Pending |
+
+### Done when
+The query in 20.8 returns the expected rows on a mock run and a simulation run, and the benchmark
+in epic 11 writes its results into the same file.
+
+## 21. Photo and mission search (decided 2026-12-01)
+
+Makes photo and mission search usable and measurable. Depends on the run index (section 20) for
+mission, stop, and photo rows, and on the photo index (`PhotoMemory`, CLIP in Qdrant) for
+image-to-image search. Seed data: the labelled frames in `artifacts/labelled/`.
+
+### Decisions (2026-12-01)
+- **Query set:** drafted from the labelled frames and simulator runs, then confirmed by the operator.
+- **Web page `/photos`:** in scope. It is served by the mission gateway behind the PIN login, not on the open navigator page (port 8000).
+
+### Phase A: Query set and baseline (before any new search method)
+
+| Task | Work | Status |
+|---|---|---|
+| 21-A.1 | Write 15 to 20 queries, one per label or label-and-condition (for example "red chair," "partly hidden chair," "decoy yellow box") | Pending |
+| 21-A.2 | For each query, list the photos that should match, from the labelled frames and simulator runs | Pending |
+| 21-A.3 | Include the known failures: partly hidden chairs (recall 0.64) and the decoy case | Pending |
+| 21-A.4 | Record the baseline in `docs/validation.md`: recall@5 and precision@5 for image-to-image and caption text | Pending |
+
+### Phase B: Photo search
+
+| Task | Work | Status |
+|---|---|---|
+| 21-B.1 | Wire `PhotoMemory.add()` into photo capture: caption, labels, verdicts, pose, hash | Pending |
+| 21-B.2 | Image-to-image search: given a photo, return the top matches with scores | Pending |
+| 21-B.3 | Caption and label text search (plain matching first; BM25 only if the baseline shows a gap) | Pending |
+| 21-B.4 | Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Pending |
+| 21-B.5 | Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Pending |
+| 21-B.6 | If the label was never detected in the indexed runs, return "no matches for this label" | Pending |
+
+### Phase C: Mission search
+
+| Task | Work | Status |
+|---|---|---|
+| 21-C.1 | Filters: mission, date range, label, verdict | Pending |
+| 21-C.2 | List view: mission text, status, stop count, confirmed-detection count | Pending |
+| 21-C.3 | Open a mission to see its stops and photos, using the Phase B result card | Pending |
+
+### Phase D: Web page
+
+| Task | Work | Status |
+|---|---|---|
+| 21-D.1 | Read-only `/photos` tab in the gateway web UI, behind the PIN login, with no robot commands | Pending |
+| 21-D.2 | Phone-width layout, as in the rest of the UI | Pending |
+
+### Phase E: Measure and decide
+
+| Task | Work | Status |
+|---|---|---|
+| 21-E.1 | Re-run the Phase A query set after Phase B | Pending |
+| 21-E.2 | Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Pending |
+| 21-E.3 | Record results in `docs/validation.md`, including failures | Pending |
+
+### Done when
+Every query in the set has a recorded recall@5 and precision@5, every result shows its verdict and
+evidence, and "no match" is shown for labels that were never detected.
+
+## 22. Mid-run human correction with approval (decided 2026-12-01)
+
+The operator can correct a running mission, not only stop it. Stop (section 9) still works at any
+time. Decisions: typed corrections first; voice later as optional task 22-H.7; first actions limited to
+`skip_stop`, `goto_zone`, and `return_home`.
+
+### Rules
+- A correction is a proposal. The robot moves only after the operator approves it (Approve button).
+- Approval by voice is allowed only with the push-to-talk button held, under section 5.
+- A correction is accepted only while a mission is running or paused; otherwise it is refused with a reason code.
+- The correction route is served by the gateway behind the PIN login and the rate limit.
+- An approved action runs at the next safe point, never by cancelling a goal in flight.
+- Every message, proposal, decision, and result is written to the mission journal.
+
+### Tasks
+
+| Task | Work | Status |
+|---|---|---|
+| 22-H.1 | Correction route `POST /api/missions/<id>/correction` with validation (running or paused, text length, rate limit) | Pending |
+| 22-H.2 | Map the text to one typed action (`skip_stop`, `goto_zone`, `return_home`) or refuse with a reason code; unit tests | Pending |
+| 22-H.3 | Web page shows the proposal with its target and effect, with Approve and Deny | Pending |
+| 22-H.4 | Run an approved action at the next safe point only | Pending |
+| 22-H.5 | Journal entries for message, proposal, decision, and result | Pending |
+| 22-H.6 | Tests: stop works while a proposal waits; a denied proposal causes no motion; a correction while idle is refused | Pending |
+| 22-H.7 | Optional: spoken proposal read-back and voice approval under push-to-talk (section 5) | Optional, pending |
+
+### Done when
+In a simulation run, the operator skips a stop, or redirects to a zone, with one correction. The robot
+moves only after Approve, a denied proposal causes no motion, and stop still works while a proposal waits.
+
+## 23. Mission journal and position view in the index (decided 2026-12-01)
+
+Adds what the robot did step by step, and a map of where it went, to the run index (section 20) and
+the mission search (section 21). Decided: include both as optional tasks; meaning-based text search
+stays a later option (section 23.4).
+
+### 23.1 Journal in the index
+
+The journal already records every event and rejection as JSON lines under `MISSION_STORE`
+(`observability.py`). This task copies those rows into the index so they can be searched.
+
+| Task | Work | Status |
+|---|---|---|
+| 23-J.1 | Table `journal_events`: id, mission_id, seq, time, kind (tool.call, tool.result, agent.decision, mission.state, rejection), reason_code, summary, data (JSON text) | Optional, pending |
+| 23-J.2 | Write each journal event to the table from the same code path that writes the JSON line; a failed insert is logged, not raised | Optional, pending |
+| 23-J.3 | Secrets are never stored: fields named like secrets are dropped before insert, as the JSON journal already does | Optional, pending |
+| 23-J.4 | Filter the journal by mission, kind, and reason code on the mission page | Optional, pending |
+| 23-J.5 | Test: every rejection reason code in a mock run appears in the table; no secret value appears in any row | Optional, pending |
+
+### 23.2 Position view
+
+| Task | Work | Status |
+|---|---|---|
+| 23-P.1 | Draw the occupancy map (from the saved map used in the run) with the mission's stops, landmarks, and path | Optional, pending |
+| 23-P.2 | Path from the recorded robot poses at each event; poses are stored in the index as a list per mission | Optional, pending |
+| 23-P.3 | Click a stop or landmark to open its photo and its detections | Optional, pending |
+| 23-P.4 | Works on a phone width, with no horizontal scroll | Optional, pending |
+
+### 23.3 Done when
+For a mock run and a simulation run, the mission page shows the journal rows in order, the stop
+positions and path on the map, and each stop links to its photo and detections.
+
+### 23.4 Later option (not planned): meaning-based text search
+A text embedding index over VLM captions, mission text, and report summaries, so that a query such as
+"where did the robot see something blocking an aisle" returns matches by meaning. It needs a text
+embedding model to be approved and kept in sync with the index. Add it only if the query set in
+section 21 shows that plain label and caption search misses too many results.
+
+## 24. Single tabbed operator page (decided 2026-12-01)
+
+One page with tabs replaces the separate navigator (port 8000) and mission (port 8443) pages for
+the operator. Decided: the gateway proxies the navigator through the PIN (option 1), and Mission is
+the default tab.
+
+### Decisions
+- Mission is the default tab. Navigator, Reports, and Photos are the other tabs.
+- The navigator is reached through the gateway with the PIN session and rate limit. Port 8000 stays on localhost, unchanged.
+- Stage order: 1 first, then 2 to 5. Items 24-M.2 and 24-M.3 also wait for sections 22 and 21.
+
+### Stage 1: Shell and status bar (decided, not started)
+
+| Task | Work | Status |
+|---|---|---|
+| 24-S.1 | Tab shell with Mission (default), Navigator, Reports, and Photos; tab state kept in the URL hash | Pending |
+| 24-S.2 | Persistent status bar on every tab: mode (mock or simulation), robot readiness, mission state, from `/api/status` | Pending |
+| 24-S.3 | "Last event" in the status bar: newest journal event for the open mission, from `/api/journal/<id>` | Pending |
+| 24-S.4 | Mission tab keeps every current control: new mission, push-to-talk, agent flow, proposed route, Approve, Deny, Run, STOP, Resume, rejected inputs, timeline, Read latest aloud | Pending |
+| 24-S.5 | Navigator tab keeps the camera, instruction, Cancel, and "What the VLM sees", moved into the shell | Pending |
+| 24-S.6 | Test: every feature in 24-S.4 and 24-S.5 still works; phone width has no horizontal scroll; switching tabs does not stop a running mission | Pending |
+
+### Stage 2: Navigator proxy and readiness checklist
+
+| Task | Work | Status |
+|---|---|---|
+| 24-N.1 | Gateway routes under `/api/navigator/*` for camera stream, status, instruction, and Cancel, behind the PIN session and rate limit | Pending |
+| 24-N.2 | Readiness checklist: model, camera, depth, transforms, clock, Nav2, stationary | Pending |
+| 24-N.3 | Port 8000 page keeps its current behaviour, on localhost only | Pending |
+
+### Stage 3: Navigator detail
+
+| Task | Work | Status |
+|---|---|---|
+| 24-D.1 | Detection history strip: last frames with boxes and verdicts | Pending |
+| 24-D.2 | Depth overlay toggle, with invalid depth marked | Pending |
+
+### Stage 4: Mission, report, and photo views
+
+| Task | Work | Status |
+|---|---|---|
+| 24-M.1 | Map with stops and robot pose, from the position view (section 23) | Optional, pending |
+| 24-M.2 | Mid-run correction card with Approve and Deny (section 22) | Pending, after section 22 |
+| 24-M.3 | Photo search tab, with verdict and evidence per result (section 21) | Pending, after section 21 |
+| 24-M.4 | Report preview before the send button, showing recipient and PDF contents | Pending |
+
+### Stage 5: Keyboard
+
+| Task | Work | Status |
+|---|---|---|
+| 24-K.1 | Space for push-to-talk and Escape for STOP, with the rules of section 5 | Pending |
+
+### Done when
+Stage 1 is done when every feature of the two current pages works on the single tabbed page at
+desktop and phone width, and the status bar shows mode, readiness, and the last event on every tab.
+
+## 25. Nav2 map view in the Mission tab (decided 2026-12-01)
+
+A read-only 2D view of the map, planned path, robot pose, stops, and landmarks, inside the Mission
+tab (section 24). Decided: the view is read-only, nothing on it sends a robot command, and RViz
+stays a developer tool in the GUI container. Foxglove is an optional later task.
+
+### Layers
+
+| Layer | Source | Notes |
+|---|---|---|
+| Occupancy map | `/map` (OccupancyGrid) | Sent as a PNG with origin and resolution, not raw cells |
+| Planned path | Nav2 plan of the current goal | Shown only while a goal is active |
+| Robot pose | `/amcl_pose` or TF pose | Updated about once per second |
+| Stops and landmarks | Mission record and landmark store | From sections 20 and 23 |
+| Costmap | Local or global costmap | Off by default; toggled on the page |
+
+### Tasks
+
+| Task | Work | Status |
+|---|---|---|
+| 25-V.1 | Read-only gateway route `GET /api/map` returning the map as PNG with origin and resolution | Pending |
+| 25-V.2 | Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Pending |
+| 25-V.3 | Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Pending |
+| 25-V.4 | Layer toggles: path, stops, landmarks, costmap | Pending |
+| 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Pending |
+| 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Pending |
+| 25-V.7 | Foxglove bridge for reviewers: moved to section 26 | Moved |
+
+### Dependencies
+- The tabbed page (section 24, phase 1) for the Mission tab.
+- Position data (section 23, task 23-P.2) for the recorded path.
+- `ros_executor.py` already holds a ROS connection to the map and planner. The view adds read-only subscriptions.
+
+### Done when
+In a simulation run, the Mission tab shows the warehouse map, the robot moving along the planned path
+to each stop, and each stop linking to its photo, on a phone and on a desktop.
+
+### Not in this plan
+- RViz inside the browser. It is not recommended; RViz stays in the GUI container for developers.
+- Foxglove: see section 26.
+
+## 26. Foxglove reviewer layout (decided 2026-12-01)
+
+A saved Foxglove layout that lets a reviewer open the robot in a standard tool. Decided: use
+`foxglove_bridge`, keep it off by default, bind it to localhost, and reach it only through the
+gateway with the PIN. Teleop from Foxglove is off by default and is never used during a mission.
+Mission motion still goes through the approval rule (section 5) and section 22.
+
+### Tasks
+
+| Task | Work | Status |
+|---|---|---|
+| 26-F.1 | Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Pending |
+| 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending |
+| 26-F.3 | Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Pending |
+| 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending |
+| 26-F.5 | Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
+| 26-F.6 | README: link the layout file and explain how to open it | Pending |
+
+### Done when
+The bridge is off by default and reachable only on localhost, the layout file loads in Foxglove and shows
+live topics in a simulation run, and the demo recording exists.
+
+## 27. Web-for-robotics practices (decided 2026-12-01)
+
+Industry-facing practices for the web side: roles and audit, tracing, safety documentation, signed
+updates, privacy for camera data, and accessibility. Scope is one robot, simulation only. No
+safety certification is claimed. Fleet management (item 1) and digital twin replay (item 5) are later options.
+
+### Decisions
+- Two roles only: operator (approve, stop, correct) and reviewer (read-only).
+- Tracing goes to the journal first; OpenTelemetry export is optional.
+- Safety documentation states what the project does and does not meet. It is not a certification.
+
+### 27.1 Roles and audit log
+
+| Task | Work | Status |
+|---|---|---|
+| 27-R.1 | Two roles: operator (approve and stop) and reviewer (read-only: missions, photos, reports) | Pending |
+| 27-R.2 | Role check on every route listed in section 13 | Pending |
+| 27-R.3 | Audit record: who approved, who stopped, who corrected, when, with the mission id | Pending |
+| 27-R.4 | Test: a reviewer session gets 403 on the approve, stop, and correction routes | Pending |
+
+### 27.2 Tracing
+
+| Task | Work | Status |
+|---|---|---|
+| 27-T.1 | A span for each agent step, each VLM call, and each gateway request, with the mission id | Pending |
+| 27-T.2 | Spans are written to the journal first; OpenTelemetry export is optional | Pending |
+| 27-T.3 | No prompt text or secret in span attributes | Pending |
+| 27-T.4 | Test: a mock mission produces one span per step, in the correct order | Pending |
+
+### 27.3 Safety documentation
+
+| Task | Work | Status |
+|---|---|---|
+| 27-S.1 | Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Pending |
+| 27-S.2 | State clearly: not certified, simulation only | Pending |
+| 27-S.3 | Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Pending |
+
+### 27.4 Signed updates
+
+| Task | Work | Status |
+|---|---|---|
+| 27-U.1 | Document the update path: build, sign the image, deploy, roll back | Pending |
+| 27-U.2 | Sign the container image; check the signature before start | Pending |
+| 27-U.3 | Log every config change with its old and new value (not secrets) | Pending |
+
+### 27.5 Privacy for camera data
+
+| Task | Work | Status |
+|---|---|---|
+| 27-P.1 | Apply `RETENTION_DAYS` to photos and reports, with a delete job | Pending |
+| 27-P.2 | Blur faces in reports and on the photo page by default | Pending |
+| 27-P.3 | Document who can see photos (operator and reviewer roles) | Pending |
+
+### 27.6 Accessibility
+
+| Task | Work | Status |
+|---|---|---|
+| 27-A.1 | WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Pending |
+| 27-A.2 | Keyboard-only run of a full mission | Pending |
+
+### Later options (not planned)
+- Fleet and traffic management (item 1), for a multi-robot project.
+- Digital twin replay (item 5), after the map view in section 25 exists.
+
+### Done when
+Roles and the audit record work on every route in section 13, tracing gives one span per step, signed
+images are checked at start, photos are deleted after retention, and the accessibility check passes
+with its results recorded.
+
+## 28. Agent path hardening (decided 2026-12-01)
+
+Hardens the agent path found in the 2026-12-01 review. Decided: goal-only approval stays the default,
+per-action approval is an option, and the operating envelope is enforced at start, not only documented.
+
+### Decisions
+- Goal-only approval is the default for agent missions. Per-action approval is available per mission.
+- The operating envelope is checked when the agent starts. If it is missing or invalid, the agent does not run.
+- The per-search limit (3 minutes) is enforced in code, not only documented.
+
+### Tasks
+
+| Task | Work | Status |
+|---|---|---|
+| 28-G.1 | Enforce the 3-minute per-search limit in code, with a test | Pending |
+| 28-G.2 | Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Pending |
+| 28-G.3 | One operating-envelope file: zones, speed limits, allowed actions, step and time limits. Checked at start; the agent refuses to run if it is missing or invalid | Pending |
+| 28-G.4 | Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Pending |
+| 28-G.5 | Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
+| 28-G.6 | Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Pending |
+| 28-G.7 | Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Pending |
+
+### Done when
+The envelope file is checked at start and refuses an invalid config, the per-search limit stops a search
+at 3 minutes, the stop latency is recorded, and per-action approval blocks an action until the operator answers.
+
+## 29. Persistent semantic map, recorded runs, and sim-to-hardware record (approved 2026-12-01)
+
+Three approved items from the 2027–2030 review: a landmark map that keeps moved objects, a standard
+MCAP recording per run, and a record of what was tested in simulation and on hardware. Edge inference
+(29-E.1 and 29-E.2) is approved as measurement only.
+
+### Decisions
+- Moved objects are kept with both positions, not overwritten.
+- MCAP is written per run and referenced from the run index (section 20).
+- Edge inference is measured, not built.
+
+### 29.1 Persistent semantic map (item 3)
+
+| Task | Work | Status |
+|---|---|---|
+| 29-M.1 | Store each landmark with `last_seen`, a sighting count, and a moved flag | Pending |
+| 29-M.2 | A sighting far from a stored landmark of the same label adds a "moved" record instead of overwriting | Pending |
+| 29-M.3 | Test: a landmark that moves is kept with both positions and marked moved | Pending |
+
+### 29.2 Recorded runs in MCAP (item 5)
+
+| Task | Work | Status |
+|---|---|---|
+| 29-B.1 | Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Pending |
+| 29-B.2 | Store the MCAP path and its SHA-256 in the run index | Pending |
+| 29-B.3 | Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Pending |
+
+### 29.3 Simulation-to-hardware test record (item 7)
+
+| Task | Work | Status |
+|---|---|---|
+| 29-V.1 | "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Pending |
+| 29-V.2 | Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending |
+
+### 29.4 Edge inference (item 4, measurement only)
+
+| Task | Work | Status |
+|---|---|---|
+| 29-E.1 | Record model latency and memory on the project's machine (partly in validation) | Pending |
+| 29-E.2 | Decide later whether an on-robot computer is worth testing | Later option |
+
+### Out of scope for now
+- Mobile manipulation (item 1): needs an arm and grasp planning.
+- Multi-robot coordination (item 2): needs a second robot and a traffic model.
+- Safety certification (item 6): covered by documentation in section 27.3.
+
+### Done when
+The landmark store keeps moved objects with both positions; each run has an MCAP file with a checked
+hash that opens in Foxglove; the validation doc has a test record with simulation and hardware entries;
+and edge inference has measured latency and memory for this machine.
+
+## 30. Navigation practices (approved 2026-12-01)
+
+Navigation items for industrial use that are not yet in the plan. Items 1 to 4 are planned now.
+Items 5 and 6 are later options because they depend on simulator or hardware features that may not exist.
+
+### 30.1 Keep-out and speed zones (item 1)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-Z.1 | Keep-out filter from the no-go areas in `zones.yaml`, applied to the Nav2 costmap | Pending |
+| 30-Z.2 | Speed filter for slow lanes, from the same zone file | Pending |
+| 30-Z.3 | Test: a goal inside a keep-out zone is refused before it is sent; the robot slows in a slow lane | Pending |
+
+### 30.2 Localization health and recovery (item 2)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-L.1 | Monitor localization quality (AMCL particle spread and pose jumps) and publish a health flag | Pending |
+| 30-L.2 | On a bad flag, stop and run a recovery (spin, re-localize, or stop and ask the operator) | Pending |
+| 30-L.3 | Link the open SLAM issue (section 17) to this monitor; record the cause if the monitor shows it | Pending |
+| 30-L.4 | Test: a forced localization fault stops the robot and records the reason | Pending |
+
+### 30.3 Dynamic and people-aware navigation (item 3)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-D.1 | Simulated moving obstacle (a person or forklift) crosses the planned path | Pending |
+| 30-D.2 | Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Pending |
+
+### 30.4 Custom behaviour tree (item 4)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-B.1 | Project behaviour tree: look for the target before moving, and back out when blocked | Pending |
+| 30-B.2 | Test: the tree runs the recovery branch when a path is blocked | Pending |
+
+### 30.5 Docking and battery (item 5, later option)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-X.1 | Check whether the simulator models the battery; if not, add a simple battery model | Later option |
+| 30-X.2 | Return home to charge below a set level | Later option |
+
+### 30.6 Multi-floor and elevators (item 6, later option)
+
+Not planned. Needs a multi-floor map and an elevator interface.
+
+### 30.7 Navigation parameter benchmark (item 7)
+
+| Task | Work | Status |
+|---|---|---|
+| 30-P.1 | Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Pending |
+
+### Done when
+Keep-out and speed zones are enforced; a localization fault stops the robot and records a reason; a
+moving obstacle is handled and recorded; a custom behaviour tree runs its recovery branch; and a
+parameter sweep is in the benchmark results.
+
+## 31. Path planning practices (approved 2026-12-01)
+
+Path planning items for industrial use that are not yet in the plan. Items 1, 2, and 5 are planned now.
+Items 3, 4, 6, and 7 are later options.
+
+### 31.1 Comparing global planners (item 1)
+
+| Task | Work | Status |
+|---|---|---|
+| 31-G.1 | Compare the Nav2 global planners (NavFn, Smac, Theta*) on path length, planning time, and failure rate on the warehouse map | Pending |
+| 31-G.2 | Record the comparison in the benchmark (epic 11) and state which planner the project uses and why | Pending |
+
+### 31.2 Multi-stop route optimization (item 2)
+
+| Task | Work | Status |
+|---|---|---|
+| 31-R.1 | Order stops to minimize travel, with optional time windows, instead of distance alone | Pending |
+| 31-R.2 | Show the chosen order and the total length in the route approval step (section 4) | Pending |
+| 31-R.3 | Test: the optimized order is never longer than the distance order on the same stops | Pending |
+
+### 31.3 Replanning when a corridor is blocked (item 5)
+
+| Task | Work | Status |
+|---|---|---|
+| 31-RP.1 | Simulated blocked corridor on the planned path | Pending |
+| 31-RP.2 | Test: the robot replans around the block, or stops and asks the operator if no route exists | Pending |
+
+### 31.4 Coverage planning for inventory (item 3, later option)
+
+Not planned now. Needs a coverage metric and a scan route for every aisle.
+
+### 31.5 Path smoothing and speed profiles (item 4, later option)
+
+Not planned now. Depends on the speed filter in section 30.1 and the Nav2 velocity settings.
+
+### 31.6 Cost-aware routing with zones (item 6, later option)
+
+Not planned now. Depends on the zone costs in section 30.1.
+
+### 31.7 Explaining a route to the operator (item 7, later option)
+
+Not planned now. Would add a short reason per leg to the agent flow view (section 12).
+
+### Done when
+The global planner choice is recorded in the benchmark, route optimization is shown in the approval step and
+never longer than distance ordering, and a blocked corridor is replanned or reported to the operator.
+
+## 32. Robot control practices (approved 2026-12-01)
+
+Control items for industrial use that are not yet in the plan. Items 1, 5, and 6 are planned now.
+Items 2, 3, 4, and 7 are later options.
+
+### 32.1 Command watchdog (item 1)
+
+| Task | Work | Status |
+|---|---|---|
+| 32-W.1 | Stop the robot when no velocity command arrives within a set timeout | Pending |
+| 32-W.2 | Test: cutting the command stream in simulation stops the robot within the timeout and records the reason | Pending |
+
+### 32.2 Robot model identification (item 5)
+
+| Task | Work | Status |
+|---|---|---|
+| 32-I.1 | Short identification run in simulation to measure speed and acceleration limits | Pending |
+| 32-I.2 | Use the measured limits as the values in the operating envelope (section 28, task 28-G.3) | Pending |
+| 32-I.3 | Repeat on hardware when task 10.5 or section 19 hardware work exists | Later, after hardware |
+
+### 32.3 Deadman switch for manual drive (item 6)
+
+The project has no browser manual-drive feature today. The only planned manual drive is the Foxglove
+teleop panel (task 26-F.3), which is off by default. These tasks apply to that panel and to any manual
+drive added later.
+
+| Task | Work | Status |
+|---|---|---|
+| 32-D.1 | Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Pending |
+| 32-D.2 | Test: a manual drive command stops when the release event is missed or the page is closed | Pending |
+
+### 32.4 Safety-rated speed by distance (item 2, later option)
+
+Not planned now. Would limit speed by the distance to a person, using the lidar.
+
+### 32.5 Controller comparison (item 3, later option)
+
+Not planned now. Would compare Nav2 local controllers on tracking error and smoothness, with section 31.1.
+
+### 32.6 Real-time timing (item 4, later option)
+
+Not planned now. Would measure control-loop jitter in the containers.
+
+### 32.7 Learned controllers (item 7, later option)
+
+Not planned. Classical control stays for this project.
+
+### Done when
+The watchdog stops the robot within its timeout, the operating envelope uses measured limits, and manual drive
+stops on release or page close, each with a recorded test.
+
+## 33. Localization practices (approved 2026-12-01)
+
+Localization items for industrial use that are not yet in the plan. Items 1, 3, and 6 are planned now.
+Items 2, 4, 5, and 7 are later options.
+
+### 33.1 Sensor fusion with an EKF (item 1)
+
+| Task | Work | Status |
+|---|---|---|
+| 33-F.1 | Fuse wheel odometry, IMU, and lidar match into one pose with an extended Kalman filter | Pending |
+| 33-F.2 | Compare the fused pose with the current AMCL pose on the same runs; record the error in the benchmark | Pending |
+| 33-F.3 | Test: a short loss of lidar matching keeps a usable pose from odometry and IMU | Pending |
+
+### 33.2 Fiducial markers at known spots (item 3)
+
+| Task | Work | Status |
+|---|---|---|
+| 33-K.1 | Place AprilTag markers at known poses in the simulated warehouse | Pending |
+| 33-K.2 | Correct the pose when a marker is seen; record each correction | Pending |
+| 33-K.3 | Test: a drifted pose is corrected at a marker to within the goal tolerance | Pending |
+
+### 33.3 Uncertainty reporting (item 6)
+
+| Task | Work | Status |
+|---|---|---|
+| 33-U.1 | Publish a localization uncertainty value (from the filter or from AMCL particle spread) | Pending |
+| 33-U.2 | Feed this value into the localization health monitor (section 30.2, task 30-L.1) in place of the particle spread alone | Pending |
+| 33-U.3 | Test: a rise in uncertainty triggers the health flag before the pose is wrong | Pending |
+
+### 33.4 Visual localization against stored photos (item 2, later option)
+
+Not planned now. Would match a live image to the photo index (section 21) for a second position estimate.
+
+### 33.5 Loop closure and drift correction (item 4, later option)
+
+Not planned now. Needed for the longest missions in section 28.
+
+### 33.6 Map maintenance over time (item 5, later option)
+
+Not planned now. Builds on the moved-object record in section 29.1.
+
+### 33.7 Indoor and outdoor handoff (item 7, later option)
+
+Not planned. Needs GNSS and a site with outdoor areas.
+
+### Done when
+The fused pose is compared with AMCL in the benchmark, a fiducial correction brings a drifted pose back within
+tolerance, and the health monitor uses the uncertainty value; each with a recorded test.
+
+## 34. Perception practices (approved 2026-12-01)
+
+Perception items for industrial use that are not yet in the plan. Items 1, 3, 5, and 7 are planned now.
+Items 2, 4, 6, and 8 are later options.
+
+### 34.1 Camera calibration and extrinsics check (item 1)
+
+| Task | Work | Status |
+|---|---|---|
+| 34-C.1 | Check the camera calibration and the camera-to-base transform at start; refuse to run the depth pipeline if they fail a set tolerance | Pending |
+| 34-C.2 | Record the check result in the run index | Pending |
+| 34-C.3 | Test: a perturbed transform in simulation is refused at start with a reason code | Pending |
+
+### 34.2 Calibrated confidence (item 3)
+
+| Task | Work | Status |
+|---|---|---|
+| 34-CC.1 | Measure how the detector's confidence matches accuracy on the labelled frames | Pending |
+| 34-CC.2 | Report whether the 0.75 confirmation threshold corresponds to the intended accuracy; change it only with the measurement | Pending |
+
+### 34.3 Open-vocabulary detector comparison (item 5)
+
+| Task | Work | Status |
+|---|---|---|
+| 34-OV.1 | Test a fast open-vocabulary detector on the same labelled frames as the VLM | Pending |
+| 34-OV.2 | Compare accuracy and latency; record the result in validation | Pending |
+| 34-OV.3 | Decide whether the fast detector screens frames and the VLM confirms only candidates. Decision is recorded, not assumed. | Pending |
+
+### 34.4 Synthetic data for hard cases (item 7)
+
+| Task | Work | Status |
+|---|---|---|
+| 34-SD.1 | Generate labelled simulator images of partly hidden chairs | Pending |
+| 34-SD.2 | Measure recall on real labelled frames before and after adding the synthetic set | Pending |
+| 34-SD.3 | Keep synthetic and real results separate in the report | Pending |
+
+### 34.5 Tracking across frames (item 2, later option)
+
+Not planned now. Would let an agent confirm a sighting over time with an ID.
+
+### 34.6 Robustness to lighting (item 4, later option)
+
+Not planned now. Would test detection under simulated lighting changes.
+
+### 34.7 Lidar and camera fusion (item 6, later option)
+
+Not planned now. Would combine lidar and depth for range where depth is invalid.
+
+### 34.8 Perception monitoring (item 8, later option)
+
+Not planned now. Would track detection and depth-validity rates over runs and flag drift.
+
+### Done when
+The camera check refuses a bad transform at start, the confidence threshold is backed by a measurement, the fast detector
+decision is recorded with its numbers, and synthetic-data recall is reported separately from real-frame recall.
+
+## 35. Delivery order (decided 2026-12-01)
+
+The order in which the work is done. Earlier sections say what; this section says when. The benchmark
+(epic 11) is second, so every later change is measured against it.
+
+| Order | Work | Section | Why this position |
+|---|---|---|---|
+| 1 | Reliability fixes: SLAM in simulation (open), second chair layout, decoy case, default model tag | 17 | The benchmark would measure known failures |
+| 2 | Benchmark and CI: scenarios, headless trials, smoke test in CI, full run on the local GPU machine | 18 (epic 11) | Gives the baseline every later change is measured against |
+| 3 | Run index and journal in SQLite; rebuild command; position view | 20, 23 | Stores the benchmark results and the history |
+| 4 | Tabbed page, stage 1 (shell and status bar) | 24 | The single operator screen |
+| 5 | Photo and mission search | 21 | Needs the index from step 3 |
+| 6 | Agent path hardening: envelope at start, per-search limit, stop latency, per-action approval | 28 | Safety before wider use |
+| 7 | Mid-run correction with approval | 22 | Needs the hardening in step 6 |
+| 8 | Depth upgrade: costmap plugin, depth accuracy study, OAK-D recording | 10 (epic 10) | Largest change; measured against the benchmark |
+| 9 | Navigation, localization, perception, control, and path planning items | 30–34 | Each measured against the benchmark |
+| 10 | Web-for-robotics practices | 27 | Roles, tracing, privacy, accessibility |
+| 11 | Map view and Foxglove layout | 25, 26 | Presentation; needs the tabbed page |
+| 12 | Demo video, showcase post, README | 18 (epic 15) | Last, so it shows the measured result |
+
+Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–33.7, 34.5–34.8, 31.4–31.7,
+32.4–32.7, 30.5–30.6) are done only if time remains after step 12.

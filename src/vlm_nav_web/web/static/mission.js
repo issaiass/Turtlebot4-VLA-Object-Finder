@@ -1,0 +1,425 @@
+// Mission assistant page. Text from the robot or the model is always set with textContent.
+(() => {
+  'use strict';
+  const NODES = [
+    { id: 'intake', label: 'Intake', glyph: 'I' },
+    { id: 'plan', label: 'Plan', glyph: 'P' },
+    { id: 'approve', label: 'Approve', glyph: 'A' },
+    { id: 'checks', label: 'Checks', glyph: 'C' },
+    { id: 'report', label: 'Report', glyph: 'R' },
+    { id: 'email', label: 'Email', glyph: '@' },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const state = { mission: null, seq: 0, timer: null, events: [], sent: false };
+
+  function toast(message, bad = false) {
+    const node = document.createElement('div');
+    node.className = 'toast' + (bad ? ' bad' : '');
+    node.textContent = message;
+    $('toasts').appendChild(node);
+    setTimeout(() => node.remove(), 5000);
+  }
+
+  async function api(method, path, body) {
+    const response = await fetch(path, {
+      method, credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = data.error || { message: 'Request failed (' + response.status + ').' };
+      throw Object.assign(new Error(err.message), { code: err.code, status: response.status });
+    }
+    return data;
+  }
+
+  function setPill(text, kind) {
+    const pill = $('pill');
+    pill.textContent = text;
+    pill.className = 'pill ' + (kind || '');
+  }
+
+  function showApp(signedIn) {
+    $('login').hidden = signedIn;
+    $('app').hidden = !signedIn;
+    $('logout').hidden = !signedIn;
+    setPill(signedIn ? 'connected' : 'locked', signedIn ? 'ok' : '');
+    if (signedIn) loadSettings();
+  }
+
+  // ---- flow graph -------------------------------------------------------
+  function nodeStatus(m) {
+    const s = m ? m.state : 'none';
+    const checksDone = m && m.stops.length && m.stops.every((x) => x.status === 'done' || x.status === 'unreachable');
+    const emailed = state.sent;
+    const map = {
+      none: ['', '', '', '', '', ''],
+      pending: ['done', 'current', '', '', '', ''],
+      planning: ['done', 'current', '', '', '', ''],
+      approving: ['done', 'done', 'wait', '', '', ''],
+      running: ['done', 'done', 'done', 'current', '', ''],
+      paused: ['done', 'done', 'done', 'wait', '', ''],
+      reporting: ['done', 'done', 'done', checksDone ? 'done' : 'current', 'current', ''],
+      done: ['done', 'done', 'done', 'done', 'done', emailed ? 'done' : 'current'],
+      failed: ['done', 'bad', '', '', '', ''],
+      cancelled: ['done', 'bad', '', '', '', ''],
+    };
+    return map[s] || map.none;
+  }
+
+  function drawFlow() {
+    const svg = $('flow');
+    const statuses = nodeStatus(state.mission);
+    svg.querySelectorAll('g, line').forEach((n) => n.remove());
+    const step = 720 / NODES.length;
+    const ns = 'http://www.w3.org/2000/svg';
+    NODES.forEach((node, i) => {
+      const cx = step * i + step / 2;
+      if (i > 0) {
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('class', 'link');
+        line.setAttribute('x1', step * i - 6); line.setAttribute('x2', cx - 26);
+        line.setAttribute('y1', 50); line.setAttribute('y2', 50);
+        svg.appendChild(line);
+      }
+      const g = document.createElementNS(ns, 'g');
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', cx); circle.setAttribute('cy', 50); circle.setAttribute('r', 22);
+      circle.setAttribute('class', 'node ' + statuses[i]);
+      const glyph = document.createElementNS(ns, 'text');
+      glyph.setAttribute('x', cx); glyph.setAttribute('y', 56); glyph.setAttribute('class', 'glyph');
+      glyph.textContent = statuses[i] === 'done' ? '✓' : node.glyph;
+      const label = document.createElementNS(ns, 'text');
+      label.setAttribute('x', cx); label.setAttribute('y', 98);
+      label.textContent = node.label;
+      g.append(circle, glyph, label);
+      svg.appendChild(g);
+    });
+    const list = $('flow-text');
+    list.replaceChildren();
+    NODES.forEach((node, i) => {
+      const li = document.createElement('li');
+      li.textContent = node.label + ': ' + (statuses[i] || 'waiting');
+      list.appendChild(li);
+    });
+  }
+
+  // ---- rendering ---------------------------------------------------------
+  function renderStops(m) {
+    const card = $('route-card');
+    const list = $('stops');
+    list.replaceChildren();
+    card.hidden = !(m && m.state === 'approving');
+    if (!m) return;
+    m.stops.forEach((stop) => {
+      const li = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = 'Stop ' + stop.id + ': ' + (stop.reason || 'no reason');
+      const meta = document.createElement('div');
+      meta.className = 'muted';
+      meta.textContent = 'x ' + stop.x.toFixed(2) + ', y ' + stop.y.toFixed(2);
+      li.append(title, meta);
+      list.appendChild(li);
+    });
+  }
+
+  function renderState(m) {
+    const pill = $('mission-state');
+    pill.textContent = m ? m.state : 'no mission';
+    pill.className = 'pill ' + (m && m.state === 'done' ? 'ok' : m && m.state === 'paused' ? 'warn' : '');
+    $('run').disabled = !(m && m.state === 'running');
+    $('resume').hidden = !(m && m.state === 'paused');
+    $('stop').disabled = !(m && ['planning', 'approving', 'running', 'paused'].includes(m.state));
+    $('report-card').hidden = !(m && (m.state === 'reporting' || m.state === 'done'));
+    $('report').disabled = !(m && m.state === 'reporting');
+    $('send').hidden = !(m && m.state === 'done');
+  }
+
+  function describe(event) {
+    const p = event.payload || {};
+    switch (event.type) {
+      case 'mission.created': return 'Mission created.';
+      case 'mission.state': return 'State: ' + p.from + ' → ' + p.to + (p.cause ? ' (' + p.cause + ')' : '');
+      case 'agent.decision': return p.text || 'Decision.';
+      case 'handoff.request': return 'Waiting for your approval of the route.';
+      case 'tool.call': return 'Calling ' + p.tool + '.';
+      case 'tool.result':
+        if (p.tool === 'classify') return 'Stop ' + p.stop_id + ' classified: ' + (p.findings || []).length + ' finding(s).';
+        if (p.tool === 'report') return 'Report written (SHA-256 ' + String(p.sha256 || '').slice(0, 12) + '…).';
+        if (p.tool === 'send') return p.ok ? 'Report sent.' : 'Send failed; see the journal.';
+        return p.tool + (p.ok === false ? ' failed.' : ' done.');
+      default: return event.type;
+    }
+  }
+
+  function addTimeline(event) {
+    const li = document.createElement('li');
+    const time = document.createElement('time');
+    time.textContent = new Date(event.ts * 1000).toLocaleTimeString();
+    li.appendChild(time);
+    if (event.type === 'agent.decision') {
+      // Agent step card: the decision kind as a label, then the text.
+      li.className = 'agent-step';
+      const kind = document.createElement('span');
+      kind.className = 'step-kind';
+      kind.textContent = (event.payload.kind || 'step') + ' ';
+      li.appendChild(kind);
+    }
+    li.appendChild(document.createTextNode(describe(event)));
+    $('timeline').appendChild(li);
+    li.scrollIntoView({ block: 'nearest' });
+  }
+
+  function refresh() {
+    renderState(state.mission);
+    renderStops(state.mission);
+    drawFlow();
+  }
+
+  // ---- mission lifecycle ---------------------------------------------------
+  async function pollEvents() {
+    if (!state.mission) return;
+    try {
+      const response = await fetch('/api/missions/' + state.mission.id + '/events?since=' + state.seq,
+        { credentials: 'same-origin' });
+      if (!response.ok) return;
+      const lines = (await response.text()).split('\n').filter(Boolean);
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        state.seq = Math.max(state.seq, event.seq);
+        state.events.push(event);
+        addTimeline(event);
+        if (event.type === 'tool.result' && event.payload.tool === 'send' && event.payload.ok) state.sent = true;
+      }
+      if (lines.length) await refreshMission();
+    } catch (err) {
+      setPill('reconnecting…', 'warn');
+    }
+  }
+
+  async function refreshMission() {
+    const m = await api('GET', '/api/missions/' + state.mission.id).catch(() => null);
+    if (m) state.mission = Object.assign(state.mission, m);
+    refresh();
+    await refreshRejections();
+  }
+
+  async function refreshRejections() {
+    const list = $('rejections');
+    const data = await api('GET', '/api/missions/' + state.mission.id + '/rejections').catch(() => null);
+    list.replaceChildren();
+    const entries = data ? Object.entries(data.counts) : [];
+    if (!entries.length) {
+      const item = document.createElement('li');
+      item.textContent = 'No rejected inputs.';
+      list.appendChild(item);
+      return;
+    }
+    for (const [reason, count] of entries) {
+      const item = document.createElement('li');
+      item.textContent = reason + ' × ' + count;
+      list.appendChild(item);
+    }
+  }
+
+  function startPolling() {
+    clearInterval(state.timer);
+    state.timer = setInterval(pollEvents, 1000);
+  }
+
+  async function act(label, fn) {
+    try {
+      const result = await fn();
+      if (result) state.mission = Object.assign(state.mission || {}, result);
+      refresh();
+      await pollEvents();
+    } catch (err) {
+      toast(label + ': ' + err.message, true);
+    }
+  }
+
+  // ---- wiring ---------------------------------------------------------------
+  $('login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await api('POST', '/api/login', { pin: $('pin').value });
+      $('pin').value = '';
+      showApp(true);
+      refresh();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  $('logout').addEventListener('click', async () => {
+    await api('POST', '/api/logout').catch(() => {});
+    clearInterval(state.timer);
+    showApp(false);
+  });
+
+  // Push to talk: hold the button to record, release to send the recording to the gateway for transcription.
+  // The transcript goes into the mission box; the operator still presses Create (nothing runs from speech alone).
+  async function transcribe(blob) {
+    try {
+      const response = await fetch('/api/voice/transcribe?languages=' + encodeURIComponent($('language').value), {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        toast((data.error && data.error.message) || 'Voice input failed.', true);
+      } else {
+        $('text').value = data.text || '';
+        toast(data.text ? 'Heard: ' + data.text : 'Nothing was heard.');
+      }
+    } finally {
+      $('mic').textContent = 'Hold to talk';
+    }
+  }
+
+  (function setupPushToTalk() {
+    const mic = $('mic');
+    const canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    if (!canRecord) {
+      mic.disabled = true;
+      mic.textContent = 'Voice unavailable';
+      mic.title = 'This browser cannot record audio here (needs HTTPS and a microphone).';
+      return;
+    }
+    let recorder = null;
+    let chunks = [];
+    let stream = null;
+    const start = async () => {
+      if (recorder) return;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        toast('Microphone access was refused.', true);
+        return;
+      }
+      chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (event) => { if (event.data && event.data.size) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        recorder = null;
+        await transcribe(blob);
+      };
+      recorder.start();
+      mic.textContent = 'Listening… release to stop';
+    };
+    const stop = () => {
+      if (recorder && recorder.state === 'recording') {
+        mic.textContent = 'Transcribing…';
+        recorder.stop();
+      }
+    };
+    mic.addEventListener('pointerdown', start);
+    mic.addEventListener('pointerup', stop);
+    mic.addEventListener('pointerleave', stop);
+    mic.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); start(); }
+    });
+    mic.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') stop();
+    });
+  })();
+
+  $('compose').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = $('text').value.trim();
+    if (!text) { toast('Type a mission first.', true); return; }
+    await act('Create mission', async () => {
+      state.events = []; state.seq = 0; state.sent = false;
+      $('timeline').replaceChildren();
+      const created = await api('POST', '/api/missions', { text, language: $('language').value });
+      state.mission = created;
+      startPolling();
+      const planned = await api('POST', '/api/missions/' + created.id + '/plan');
+      return planned;
+    });
+  });
+
+  $('approve').addEventListener('click', () => act('Approve', () =>
+    api('POST', '/api/missions/' + state.mission.id + '/approve')));
+  $('deny').addEventListener('click', () => act('Deny', async () => {
+    await api('POST', '/api/missions/' + state.mission.id + '/stop');
+    return null;
+  }));
+  $('run').addEventListener('click', () => act('Run', () =>
+    api('POST', '/api/missions/' + state.mission.id + '/run')));
+  $('stop').addEventListener('click', () => act('Stop', () =>
+    api('POST', '/api/missions/' + state.mission.id + '/stop')));
+  $('resume').addEventListener('click', () => act('Resume', () =>
+    api('POST', '/api/missions/' + state.mission.id + '/resume', { confirmed: true })));
+  $('report').addEventListener('click', () => act('Report', async () => {
+    const out = await api('POST', '/api/missions/' + state.mission.id + '/report');
+    const settings = await api('GET', '/api/settings').catch(() => ({}));
+    if (settings.report_recipient) $('recipient').value = settings.report_recipient;
+    return out.mission;
+  }));
+  // ---- speech output ------------------------------------------------------
+  // Reads the latest timeline entry aloud in the selected language. Only the text is sent to the gateway.
+  $('speak').addEventListener('click', async () => {
+    const items = $('timeline').querySelectorAll('li');
+    const last = items.length ? items[items.length - 1].textContent.trim() : '';
+    if (!last) { toast('Nothing to read yet.', true); return; }
+    const button = $('speak');
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/voice/speak', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: last.replace(/^\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i, '').trim(), language: $('language').value }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        toast((data.error && data.error.message) || 'Speech output failed.', true);
+        return;
+      }
+      const audio = $('speech-audio');
+      audio.src = URL.createObjectURL(await response.blob());
+      await audio.play();
+    } catch (error) {
+      toast('Speech output failed.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // ---- settings -----------------------------------------------------------
+  async function loadSettings() {
+    const data = await api('GET', '/api/settings').catch(() => null);
+    if (!data) return;
+    $('report-recipient').value = data.report_recipient || '';
+    $('sender-address').value = data.sender_address || '';
+  }
+
+  $('settings').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const status = $('settings-status');
+    status.textContent = 'Saving…';
+    try {
+      const saved = await api('PUT', '/api/settings', {
+        report_recipient: $('report-recipient').value.trim(),
+        sender_address: $('sender-address').value.trim(),
+      });
+      status.textContent = 'Saved: reports go to ' + saved.report_recipient + '.';
+    } catch (error) {
+      status.textContent = error.message || 'Settings were not saved.';
+    }
+  });
+
+  $('send').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!$('confirm').checked) { toast('Tick the confirmation first.', true); return; }
+    await act('Send', () => api('POST', '/api/missions/' + state.mission.id + '/send',
+      { recipient: $('recipient').value, confirmed: true }));
+  });
+
+  // Start: check whether a session cookie is already valid.
+  api('GET', '/api/status').then(() => showApp(true)).catch(() => showApp(false));
+  refresh();
+})();

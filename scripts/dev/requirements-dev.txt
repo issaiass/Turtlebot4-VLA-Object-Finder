@@ -1,0 +1,16 @@
+# Development and test environment (installed into .venv by scripts/dev/setup_venv.sh).
+pytest
+numpy
+opencv-python-headless
+reportlab
+pypdf
+flask
+pyyaml
+qdrant-client
+fastembed
+mem0ai
+ollama
+playwright
+pyflakes
+pycodestyle
+black

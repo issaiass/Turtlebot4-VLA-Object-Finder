@@ -1,0 +1,23 @@
+build/
+install/
+log/
+models/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Run outputs stay local, except the published benchmark results (plan task 11.5): JSON and Markdown only.
+# Debug zips and logs hold mission data and are never committed.
+artifacts/*
+!artifacts/benchmark/
+artifacts/benchmark/*
+!artifacts/benchmark/full-v2-1/
+!artifacts/benchmark/full-live-4-final/
+artifacts/benchmark/full-v2-1/*
+artifacts/benchmark/full-live-4-final/*
+!artifacts/benchmark/full-v2-1/*.json
+!artifacts/benchmark/full-v2-1/*.md
+!artifacts/benchmark/full-live-4-final/*.json
+!artifacts/benchmark/full-live-4-final/*.md
+.venv/
+certs/

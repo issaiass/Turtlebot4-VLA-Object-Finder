@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Entry point `ros2 run vlm_nav_demo mock_inference`: calls vlm_nav_demo.mock_inference.main."""
+
+import sys
+
+from vlm_nav_demo.mock_inference import main
+
+if __name__ == "__main__":
+    sys.exit(main())

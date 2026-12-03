@@ -1,0 +1,20 @@
+# Use with compose.yaml. scripts/runtime/run_demo.sh selects this when --device gpu is set.
+services:
+  inference:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  audio:
+    environment:
+      AUDIO_DEVICE: cuda  # falls back to cpu, and says so in /health, if the CUDA libraries cannot load
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

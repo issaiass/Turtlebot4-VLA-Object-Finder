@@ -1,0 +1,11 @@
+# What CI installs: enough for the unit tests (they need no ROS) and the lint gate.
+pytest
+numpy
+opencv-python-headless
+pyyaml
+flask
+reportlab
+pypdf
+qdrant-client
+pyflakes
+pycodestyle

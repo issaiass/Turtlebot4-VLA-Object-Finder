@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Entry point `ros2 run vlm_nav_demo fixture`: calls vlm_nav_demo.fixture.main."""
+
+import sys
+
+from vlm_nav_demo.fixture import main
+
+if __name__ == "__main__":
+    sys.exit(main())

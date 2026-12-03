@@ -1,0 +1,31 @@
+// Mission state machine and the per-stop checks (docs/plan.md section 4).
+// Render: dot -Tsvg mission_flow.dot -o mission_flow.svg
+digraph mission {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, bgcolor="white", nodesep=0.3, ranksep=0.5, pad=0.3];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef3fb", color="#4a6fa5"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  pending [shape=ellipse, label="pending"];
+  planning [label="planning\nLLM proposes stops\nparse · map · reachability"];
+  approving [label="approving\noperator approves or denies\n(handoff.request)", fillcolor="#fff7e6", color="#b07d2b"];
+  running [label="running\nfor each stop:\nnavigate → stop → detect → photo → classify"];
+  paused [label="paused\nSTOP at any active state", fillcolor="#fdf0f0", color="#bb3333"];
+  reporting [label="reporting\nPDF + summary"];
+  done [shape=doublecircle, label="done\nemail only after click", fillcolor="#eef7ee", color="#3c7a3c"];
+  failed [shape=doublecircle, label="failed", fillcolor="#fdf0f0", color="#bb3333"];
+  cancelled [shape=doublecircle, label="cancelled", fillcolor="#fdf0f0", color="#bb3333"];
+
+  pending -> planning [label="create"];
+  planning -> approving [label="valid route"];
+  planning -> failed [label="invalid plan\nor waypoint"];
+  approving -> running [label="approve"];
+  approving -> planning [label="deny → re-plan"];
+  running -> reporting [label="all stops done"];
+  running -> paused [label="STOP", style=dashed];
+  approving -> paused [label="STOP", style=dashed];
+  paused -> running [label="resume (confirmed)"];
+  paused -> cancelled [label="cancel"];
+  reporting -> done [label="PDF written"];
+  reporting -> failed [label="PDF error"];
+  pending -> cancelled [label="cancel", style=dashed];
+}

@@ -1,0 +1,66 @@
+"""Launch the required Nav2 servers with complete child-costmap YAML scopes."""
+from pathlib import Path
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+
+
+def launch_navigation(context):
+    share = Path(get_package_share_directory('vlm_nav_bringup'))
+    sim = Path(get_package_share_directory('vlm_nav_sim'))
+    params = str(share/'config/nav2.yaml')
+    mapping = LaunchConfiguration('mapping').perform(context) == 'true'
+    nodes = []
+    names = []
+    # Separate processes preserve the params-file for the costmap nodes created
+    # internally by planner/controller. ComposableNode extracts only parent params.
+    servers = [
+        ('map_server', 'nav2_map_server', 'map_server', []),
+        ('amcl', 'nav2_amcl', 'amcl', []),
+    ]
+    if mapping:
+        # Exploration test: no fixed map and no AMCL; slam_toolbox builds /map and provides map -> odom.
+        servers = []
+    for name, package, executable, remap in servers + [
+        ('controller_server', 'nav2_controller', 'controller_server', [('cmd_vel','cmd_vel_nav')]),
+        ('planner_server', 'nav2_planner', 'planner_server', []),
+        ('behavior_server', 'nav2_behaviors', 'behavior_server', [('cmd_vel','cmd_vel_nav')]),
+        ('bt_navigator', 'nav2_bt_navigator', 'bt_navigator', []),
+        ('velocity_smoother', 'nav2_velocity_smoother', 'velocity_smoother', [('cmd_vel','cmd_vel_nav')]),
+        ('collision_monitor', 'nav2_collision_monitor', 'collision_monitor', []),
+    ]:
+        extra = {'use_sim_time': True}
+        if name == 'map_server' and not mapping:
+            extra['yaml_filename'] = str(sim/'maps'/'warehouse.yaml')
+        if name == 'amcl':
+            extra.update({'initial_pose.x': -3.0, 'initial_pose.y': -1.0})
+        nodes.append(Node(package=package, executable=executable, name=name,
+                          parameters=[params, extra], remappings=remap, output='screen'))
+        names.append(name)
+    slam = []
+    if mapping:
+        # slam_toolbox activates itself (its own launch file); Nav2's manager cannot bond with it.
+        slam = [IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                str(Path(get_package_share_directory('slam_toolbox'))/'launch/online_async_launch.py')),
+            launch_arguments={'slam_params_file': str(share/'config/slam.yaml'), 'use_sim_time': 'true',
+                              'autostart': 'true', 'use_lifecycle_manager': 'false'}.items())]
+    nodes.append(Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
+                      name='lifecycle_manager_navigation', output='screen',
+                      parameters=[{'use_sim_time': True,'autostart': True,'node_names': names}]))
+    # The agent bridge is a separate node in this container: the gateway calls it over 127.0.0.1 with the token.
+    nodes.append(Node(package='vlm_nav', executable='agent_bridge', name='vlm_agent_bridge', output='screen',
+                      arguments=['--zones', str(share/'config/zones.yaml')]))
+    return slam + nodes + [IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(str(share/'launch/app.launch.py')),
+        launch_arguments={'params_file': str(share/'config'/('warehouse_mapping.yaml' if mapping else 'warehouse.yaml'))}.items())]
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
+        OpaqueFunction(function=launch_navigation),
+    ])

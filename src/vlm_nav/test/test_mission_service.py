@@ -1,0 +1,164 @@
+import json
+
+import pytest
+from pypdf import PdfReader
+
+from vlm_nav.mission import State
+from vlm_nav.mission_service import MissionService, MockExecutor
+from vlm_nav.reasons import RejectedInput
+
+ZONES = {"aisle A": (1.0, 0.0, 0.0), "dock": (-3.0, -1.0, 0.0)}
+
+
+class FakeSMTP:
+    sent = []
+
+    def __init__(self, host, port, timeout=None):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def starttls(self):
+        pass
+
+    def login(self, user, password):
+        pass
+
+    def send_message(self, message):
+        FakeSMTP.sent.append(message)
+
+
+@pytest.fixture
+def service(tmp_path):
+    executor = MockExecutor(list(ZONES), scene={"aisle A": ["red chair"]}, photo_dir=tmp_path / "photos")
+    return MissionService(tmp_path, executor)
+
+
+def run_to_report(service, tmp_path, text="check aisle A and the dock"):
+    mission = service.create(text)
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    service.report(mission.id, tmp_path / "reports")
+    return mission
+
+
+def test_full_mission_produces_a_pdf_with_one_page_per_photographed_stop(service, tmp_path):
+    (tmp_path / "reports").mkdir()
+    mission = run_to_report(service, tmp_path)
+    assert mission.state is State.DONE
+    pages = PdfReader(mission.report_path).pages
+    assert len(pages) == 2 + 2  # title, two stops, summary
+    kinds = {event.type for event in mission.log.since()}
+    assert {
+        "mission.created",
+        "mission.state",
+        "agent.decision",
+        "handoff.request",
+        "tool.call",
+        "tool.result",
+    } <= kinds
+    classify = [e for e in mission.log.since() if e.type == "tool.result" and e.payload.get("tool") == "classify"]
+    assert classify[0].payload["findings"][0]["verdict"] == "confirmed"
+
+
+def test_plan_outside_the_known_zones_is_rejected_before_any_motion(service):
+    class BadPlanner(MockExecutor):
+        def plan(self, prompt):
+            return json.dumps({"stops": [{"zone": "mars"}]})
+
+    service.executor = BadPlanner(list(ZONES))
+    mission = service.create("go to mars")
+    with pytest.raises(RejectedInput):
+        service.plan(mission.id, list(ZONES), ZONES)
+    assert mission.state is State.FAILED
+    assert all(e.type != "tool.call" for e in mission.log.since())
+
+
+def test_operator_stop_pauses_mid_route_and_resume_needs_confirmation(service, tmp_path):
+    class StopAfterFirst(MockExecutor):
+        def navigate(self, stop):
+            if stop.id == 1:
+                service_ref.stop(mission.id)
+            return True
+
+    service_ref = service
+    service.executor = StopAfterFirst(list(ZONES), scene={"aisle A": ["red chair"]}, photo_dir=tmp_path / "photos")
+    mission = service.create("check aisle A and the dock")
+    mission_id = mission.id
+    service.plan(mission_id, list(ZONES), ZONES)
+    service.approve(mission_id)
+    service.run(mission_id)
+    assert mission.state is State.PAUSED
+    assert mission.stops[1].status == "pending"  # second stop was not visited
+    with pytest.raises(RejectedInput):
+        service.resume(mission_id, confirmed=False)
+    service.resume(mission_id, confirmed=True)
+    assert mission.state is State.RUNNING
+
+
+def test_unreachable_stop_is_recorded_with_reason(service, tmp_path):
+    class Unreachable(MockExecutor):
+        def navigate(self, stop):
+            return stop.id != 2
+
+    service.executor = Unreachable(list(ZONES), scene={}, photo_dir=tmp_path / "photos")
+    mission = service.create("check aisle A and the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    assert mission.stops[1].status == "unreachable"
+    assert mission.state is State.REPORTING
+
+
+def test_second_mission_cannot_start_while_one_is_running(service):
+    first = service.create("check aisle A")
+    service.plan(first.id, list(ZONES), ZONES)
+    service.approve(first.id)
+    second = service.create("check the dock")
+    service.plan(second.id, list(ZONES), ZONES)
+    with pytest.raises(RejectedInput):
+        service.approve(second.id)
+
+
+def test_report_needs_a_finished_route(service):
+    mission = service.create("check aisle A")
+    with pytest.raises(RejectedInput):
+        service.report(mission.id, "/tmp")
+
+
+def test_send_is_refused_without_confirmation_and_logged(service, tmp_path):
+    (tmp_path / "reports").mkdir()
+    mission = run_to_report(service, tmp_path)
+    log = tmp_path / "send.log"
+    with pytest.raises(RejectedInput):
+        service.send(mission.id, "client@example.com", False, "me@gmail.com", "pw", log, smtp_factory=FakeSMTP)
+    assert FakeSMTP.sent == []
+    assert (
+        service.send(mission.id, "client@example.com", True, "me@gmail.com", "pw", log, smtp_factory=FakeSMTP) is True
+    )
+    assert len(FakeSMTP.sent) == 1
+
+
+def test_mission_naming_no_object_navigates_without_detection(tmp_path):
+    executor = MockExecutor(list(ZONES), scene={}, photo_dir=tmp_path / "photos", labels=())
+    service = MissionService(tmp_path, executor)
+    mission = service.create("check aisle A and the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    assert mission.labels == []
+    assert all(e.payload.get("tool") != "detect" for e in mission.log.since() if e.type == "tool.call")
+    assert all(s.status == "done" and s.findings == [] for s in mission.stops)
+
+
+def test_zone_names_are_never_treated_as_objects(tmp_path):
+    executor = MockExecutor(list(ZONES), scene={}, photo_dir=tmp_path / "photos", labels=("dock", "red chair"))
+    service = MissionService(tmp_path, executor)
+    mission = service.create("find the red chair and check the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    assert mission.labels == ["red chair"]

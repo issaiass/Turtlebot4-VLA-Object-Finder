@@ -1,0 +1,66 @@
+# CI smoke checks (plan section 18, tasks 11.3 and 11.5).
+# The full benchmark needs Gazebo, the inference service and a GPU, so it runs on the local machine
+# (task 11.5). This workflow runs only the checks that need no ROS and no GPU:
+#   - the lint gate (scripts/dev/lint.sh)
+#   - the unit tests of vlm_nav
+#   - the benchmark scenario file is valid and complete
+#   - the benchmark renderer produces its table from a fixture
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test and lint requirements
+        run: python -m pip install -r scripts/dev/requirements-ci.txt
+
+      - name: Lint gate
+        run: PYTHON=python bash scripts/dev/lint.sh
+
+      - name: Unit tests
+        run: PYTHONPATH=src/vlm_nav python -m pytest -q -p no:cacheprovider src/vlm_nav/test
+
+      - name: Check benchmark scenarios
+        run: |
+          python - <<'PY'
+          import sys
+          import yaml
+          spec = yaml.safe_load(open("benchmark/scenarios.yaml", encoding="utf-8"))
+          required = {"id", "instruction", "require", "truth", "max_steps", "note"}
+          ids = [s["id"] for s in spec["scenarios"]]
+          assert len(ids) == len(set(ids)), "duplicate scenario ids"
+          for s in spec["scenarios"]:
+              missing = required - set(s)
+              assert not missing, f"{s.get('id')}: missing {sorted(missing)}"
+              assert s["truth"]["name"] in s["require"], f"{s['id']}: truth name must be a required object"
+          print("scenarios ok:", len(ids))
+          PY
+
+      - name: Render a benchmark fixture
+        run: |
+          python - <<'PY'
+          import json
+          fixture = {
+              "meta": {"scenarios_file": "scenarios.yaml", "scenarios_sha256": "0" * 64,
+                       "spec_version": 1, "started_utc": "2026-01-01T00:00:00", "trials_per_scenario": 1, "seed": 0},
+              "scenarios": [{"id": "fixture", "trials_run": 1, "successes": 1, "success_rate": 1.0,
+                             "median_seconds": 10.0, "median_steps": 3, "position_error_m": [0.3],
+                             "statuses": ["done"], "reasons": []}],
+          }
+          json.dump(fixture, open("/tmp/fixture.json", "w"))
+          PY
+          python scripts/runtime/render_benchmark.py /tmp/fixture.json --out /tmp/fixture.md
+          grep -q "fixture" /tmp/fixture.md

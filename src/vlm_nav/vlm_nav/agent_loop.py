@@ -1,0 +1,406 @@
+"""Dynamic agent loop (epics 2 and 4): decide, validate, act, observe, correct, stop.
+
+Each step the model proposes one action from the current state. The loop validates it, acts,
+records what happened, and goes on until the goal is met, a budget ends, the operator stops,
+or the agent asks the operator. The model never moves the robot directly.
+
+The goal (agent_goal.MissionGoal) lists targets, each with optional attributes and a relation to
+an earlier target, and final actions done in order after every target is found. `finish` is
+accepted only when both are complete.
+"""
+
+import math
+import time
+from dataclasses import dataclass, field
+
+from vlm_nav.agent_actions import Action, action_prompt, parse_action
+from vlm_nav.agent_goal import MissionGoal, describe_end_action, end_action_done, relation_holds
+from vlm_nav.perception import PerceptionError
+from vlm_nav.reasons import RejectedInput
+
+MAX_STEPS = 40  # limit from docs/agent_limits.md (approved)
+MAX_SECONDS = 40 * 60  # raised from 20 to 40 minutes: a full-warehouse search with 8-heading looks (2026-11-27)
+REPEAT_LIMIT = 3  # approved: identical action repeats
+CORRECTIONS = 2  # approved: corrections per failed step
+DEFAULT_STUCK = "ask_user"  # approved: never guess silently
+CONFIRM_BASELINE_M = 1.5  # two confirming sightings must come from places at least this far apart
+CONFIRM_AGREE_M = 0.8  # and must place the object within this distance of each other
+MAX_LANDMARK_RANGE_M = 4.0  # a sighting farther than this cannot become a landmark (depth is unreliable)
+FAR_SIGHTING_M = 8.0  # a sighting out to here is approached and re-checked from closer (measured reliable at 4 to 6 m)
+CLOSE_RANGE_M = 2.0  # on the robot, a landmark is stored only from this close (a far object can be a false match)
+APPROACH_STANDOFF_M = 1.5  # the robot moves this far in front of a far sighting, then looks again
+
+
+def _sha256(path):
+    import hashlib
+
+    try:
+        with open(path, "rb") as stream:
+            return hashlib.sha256(stream.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+@dataclass
+class LoopReport:
+    """Result of one agent run: `status` is done, asked, budget, or stopped; `log` is the full decision log."""
+
+    status: str  # done | asked | budget | stopped
+    steps: int = 0
+    reason: str = ""
+    landmarks: dict = field(default_factory=dict)
+    log: list = field(default_factory=list)
+
+
+# Outcomes of a failed move, mapped to the reason codes the journal records.
+FAILURE_REASONS = {
+    "navigation failed": "TASK_NAVIGATION_FAILED",
+    "viewpoint unreachable": "TASK_NAVIGATION_FAILED",
+    "rotation failed": "TASK_ROTATION_FAILED",
+}
+
+
+class AgentLoop:
+    """Dynamic agent: decides one action per step, validates it, acts, observes, corrects, and stops.
+
+    The model never moves the robot directly. Each action passes through agent_actions.parse_action first.
+    Budgets: MAX_STEPS, MAX_SECONDS, REPEAT_LIMIT, CORRECTIONS (see docs/agent_limits.md).
+    """
+
+    def __init__(
+        self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None
+    ):
+        """`goal` is a MissionGoal, or a plain list of object names (targets with no relation)."""
+        self.executor = executor
+        self.goal = goal if isinstance(goal, MissionGoal) else MissionGoal.from_names(goal)
+        self.targets = {t.name: t for t in self.goal.targets}
+        self.required = [t.name for t in self.goal.targets]
+        self.max_steps = max_steps
+        self.max_seconds = max_seconds
+        self.clock = clock
+        self.landmarks = {}
+        self.landmark_store = landmark_store
+        if landmark_store is not None:
+            # Landmarks stored by an earlier mission are used directly: no need to search for them again.
+            for landmark in landmark_store.all():
+                self.landmarks[landmark.name] = {"label": landmark.label, "x": landmark.x, "y": landmark.y}
+        self.history = []
+        self.last_outcome = "start of mission"
+        self.zones = sorted(executor.world.zones)
+        self.log = []
+        self.views_seen = set()
+        self.pending = {}  # target name -> sighting not yet stored
+        self.candidates = {}  # target name -> (first sighting, pose) waiting for confirmation
+        self._closer_done = False  # True while a look that follows a move to confirm a far sighting
+        self.ambiguous = {}  # target name -> several sightings that all match
+        self.completed = []  # (action, value) of successful final-type actions after all targets
+
+    # --- bookkeeping --------------------------------------------------------------
+    def _log(self, kind, **details):
+        self.log.append({"kind": kind, **details})
+
+    def _missing(self):
+        return [name for name in self.required if name not in self.landmarks]
+
+    def _remaining_end_actions(self):
+        remaining = list(self.goal.end_actions)
+        index = 0
+        for done in self.completed:
+            if index < len(remaining) and end_action_done(remaining[index], done):
+                index += 1
+        return remaining[index:]
+
+    # --- main loop ------------------------------------------------------------------
+    def run(self, instruction):
+        """Run the mission from the current state until it is done, asked, out of budget, or stopped.
+
+        Each step: check stop and time, ask the model for one action (with corrections), refuse a repeated
+        action, and either finish (only when every target and end action is done) or act and record the result.
+        """
+        started = self.clock()
+        last = None
+        repeats = 0
+        if not self.views_seen and not self.executor.stop_requested():
+            # The start position is a viewpoint like any other: check it before the first search move.
+            outcome = self._act(Action("look"))
+            self.last_outcome = outcome
+            self.history.append(f"look : {outcome}")
+            self._log(
+                "act",
+                step=0,
+                action="look",
+                args={},
+                outcome=outcome,
+                pose=[round(v, 2) for v in self.executor.pose] if hasattr(self.executor, "pose") else None,
+            )
+        for step in range(1, self.max_steps + 1):
+            if self.executor.stop_requested():
+                self._log("stop", step=step)
+                return self._report("stopped", step - 1, "operator stop")
+            if self.clock() - started > self.max_seconds:
+                return self._report("budget", step - 1, "time budget reached")
+            action = self._decide(instruction, step)
+            if action is None:
+                self._log("ask", step=step, reason="no valid action after corrections")
+                return self._report("asked", step, "the agent could not choose a valid action")
+            # A loop is the same action with the same result. Moving to new places is progress.
+            key = (action.name, tuple(sorted(action.args.items())), self.last_outcome)
+            repeats = repeats + 1 if key == last else 1
+            last = key
+            if repeats > REPEAT_LIMIT:
+                self._log("ask", step=step, reason="repeated action")
+                return self._report("asked", step, f'"{action.name}" repeated {REPEAT_LIMIT} times')
+            if action.name == "finish":
+                missing, remaining = self._missing(), self._remaining_end_actions()
+                if missing or remaining:
+                    left = missing + [describe_end_action(e) for e in remaining]
+                    self._log("rejected", step=step, reason="finish before the goal was met", missing=left)
+                    self.last_outcome = "finish refused: still to do " + ", ".join(left)
+                    self.history.append(self.last_outcome)
+                    continue
+                self._log("finish", step=step)
+                return self._report("done", step, "goal met")
+            if action.name == "stop":
+                self.executor.request_stop()
+                continue
+            if action.name == "ask_user":
+                self._log("ask", step=step, reason=action.args["message"])
+                return self._report("asked", step, action.args["message"])
+            outcome = self._act(action)
+            self._record_completion(action, outcome)
+            self.last_outcome = outcome
+            self.history.append(f'{action.name} {action.args or ""}: {outcome}'.strip())
+            self._log(
+                "act",
+                step=step,
+                action=action.name,
+                args=action.args,
+                outcome=outcome,
+                pose=[round(v, 2) for v in self.executor.pose] if hasattr(self.executor, "pose") else None,
+            )
+        return self._report("budget", self.max_steps, "step budget reached")
+
+    def _record_completion(self, action, outcome):
+        """Final actions count only after every target is found, and only when they succeeded."""
+        if self._missing() or outcome not in ("arrived", "turned"):
+            return
+        value = {
+            "goto_landmark": action.args.get("landmark"),
+            "goto_zone": action.args.get("zone"),
+            "rotate": action.args.get("degrees"),
+        }.get(action.name)
+        if value is not None:
+            self.completed.append((action.name, value))
+
+    def _decide(self, instruction, step):
+        """Ask for one valid action. On a bad answer or a failed call, retry up to CORRECTIONS times."""
+        prompt = action_prompt(
+            instruction,
+            self.zones,
+            sorted(self.landmarks),
+            self.last_outcome,
+            self.history,
+            hint=self._next_step_hint(),
+        )
+        for attempt in range(CORRECTIONS + 1):
+            try:
+                answer = self.executor.decide(prompt)
+            except (OSError, TimeoutError) as error:
+                # The model server failed (HTTP 500, timeout, refused). Count it as a failed attempt.
+                self._log("tool_error", step=step, action="decide", message=str(error))
+                continue
+            try:
+                return parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+            except RejectedInput as error:
+                self._log("rejected", step=step, attempt=attempt, reason=error.code, message=error.message)
+                prompt = prompt + f"\nYour last answer was rejected: {error.code}. {error.message} Answer again."
+        return None
+
+    def _next_step_hint(self):
+        """A fact from the state, not a decision: what is still open, in the order it must be done."""
+        if self.ambiguous:
+            name = next(iter(self.ambiguous))
+            return (
+                f'{len(self.ambiguous[name])} candidates match "{name}": choose ask_user so the operator '
+                "can say which one."
+            )
+        if self.pending:
+            name = next(iter(self.pending))
+            return f'"{name}" is in view and not stored yet: choose remember with name "{name}".'
+        if not self._missing():
+            remaining = self._remaining_end_actions()
+            if remaining:
+                return f"Every target is stored. Next required step: {describe_end_action(remaining[0])}."
+            return "Every target is stored and every final step is done: choose finish."
+        if self.last_outcome.startswith(("moved to a new viewpoint", "arrived")):
+            return "You are at a position you have not checked yet: choose look."
+        if self.last_outcome.startswith("no unexplored viewpoints left"):
+            return "Every viewpoint has been searched: choose ask_user to report what was not found."
+        if self.last_outcome.startswith("no target in view"):
+            return "Nothing is in view here: choose search_step to reach a new position."
+        return ""
+
+    # --- actions --------------------------------------------------------------------
+    def _act(self, action):
+        # A failed sensor or action is an outcome the agent can react to, not the end of the mission.
+        try:
+            outcome = self._perform(action)
+        except (PerceptionError, TimeoutError, OSError) as error:
+            self._log("tool_error", action=action.name, message=str(error))
+            code = getattr(error, "code", None)  # a sensor reason from the robot, when it gave one
+            if code:
+                self._log("rejected", reason=code, message=str(error))
+            return f"{action.name} failed: {error}"
+        reason = FAILURE_REASONS.get(outcome)
+        if reason:
+            self._log("rejected", reason=reason, message=outcome)
+        return outcome
+
+    def _perform(self, action):
+        if action.name == "look":
+            # A failed look (depth or model) is retried once at the same viewpoint before it counts as a miss.
+            try:
+                return self._look()
+            except (PerceptionError, TimeoutError, OSError) as error:
+                self._log("tool_error", action="look", message=f"retry after: {error}")
+                return self._look()
+        if action.name == "search_step":
+            return self._search(action.args["strategy"])
+        if action.name == "goto_zone":
+            target = self.executor.zone(action.args["zone"])
+            return "arrived" if target and self.executor.navigate(target) else "navigation failed"
+        if action.name == "goto_landmark":
+            landmark = self.landmarks[action.args["landmark"]]
+            return "arrived" if self.executor.navigate((landmark["x"], landmark["y"])) else "navigation failed"
+        if action.name == "rotate":
+            return "turned" if self.executor.rotate(action.args["degrees"]) else "rotation failed"
+        if action.name == "remember":
+            return self._remember(action.args["name"])
+        return "done"
+
+    def _look(self):
+        """Check every target still missing whose anchor is known; keep all sightings for remember()."""
+        lookable = [
+            self.targets[name]
+            for name in self._missing()
+            if not self.targets[name].relation or self.targets[name].relation_to in self.landmarks
+        ]
+        if not lookable:
+            return "nothing left to look for"
+        queries = list(dict.fromkeys((spec.label, tuple(spec.attributes)) for spec in lookable))
+        if hasattr(self.executor, "scan"):
+            # The robot turns through all headings at this viewpoint: a camera sees only one direction.
+            sightings = self.executor.scan(queries)
+            for code in getattr(self.executor, "last_reasons", []):
+                self._log("rejected", reason=code, message="sensor view skipped")
+        else:
+            sightings = {query: self.executor.look(query[0], list(query[1])) for query in queries}
+        self.pending, self.ambiguous = {}, {}
+        stored = [(lm["label"], lm["x"], lm["y"]) for lm in self.landmarks.values()]
+        for spec in lookable:
+            # Skip sightings of an object already stored under the same label (a chair stored is not a second chair).
+            hits = [
+                h
+                for h in sightings.get((spec.label, tuple(spec.attributes)), [])
+                if not any(label == h["label"] and math.hypot(h["x"] - x, h["y"] - y) <= 0.3 for label, x, y in stored)
+            ]
+            if spec.relation:
+                anchor = self.landmarks[spec.relation_to]
+                hits = [h for h in hits if relation_holds(spec, h, anchor)]
+                if len(hits) > 1:
+                    self.ambiguous[spec.name] = hits
+                    self._log("rejected", reason="TASK_RELATION_AMBIGUOUS", message=spec.name)
+                    continue
+            # Only sightings close enough to read reliably can become a landmark (depth is unreliable far away).
+            pose = self.executor.pose if hasattr(self.executor, "pose") else (0.0, 0.0)
+            # On the robot (confirm_sightings) a landmark is stored only from close range; otherwise from the
+            # landmark range. A sighting farther than that is checked from closer by moving, then looked at again.
+            near_limit = CLOSE_RANGE_M if getattr(self.executor, "confirm_sightings", False) else MAX_LANDMARK_RANGE_M
+            near = [h for h in hits if math.hypot(h["x"] - pose[0], h["y"] - pose[1]) <= near_limit]
+            far = [
+                h for h in hits if near_limit < math.hypot(h["x"] - pose[0], h["y"] - pose[1]) <= FAR_SIGHTING_M
+            ]
+            if not near and far:
+                if self._closer_done:
+                    return "a far sighting stays unconfirmed after moving closer"
+                best_far = min(far, key=lambda h: (h["x"] - pose[0]) ** 2 + (h["y"] - pose[1]) ** 2)
+                return self._closer_look(best_far, pose)
+            hits = near
+            if hits:
+                best = min(hits, key=lambda h: (h["x"] - pose[0]) ** 2 + (h["y"] - pose[1]) ** 2)
+                # The robot's sightings are noisy: they need a second agreeing sighting. The mock world is exact.
+                if not getattr(self.executor, "confirm_sightings", False) or self._confirms(spec.name, best, pose):
+                    self.pending[spec.name] = best
+        parts = [self._in_view()] if self.pending else []
+        parts += [f"{len(hits)} candidates for {name}" for name, hits in self.ambiguous.items()]
+        return "; ".join(parts) if parts else "no target in view"
+
+    def _closer_look(self, sighting, pose):
+        """Move to a point APPROACH_STANDOFF_M in front of a far sighting, then look again from there (once)."""
+        dx, dy = pose[0] - sighting["x"], pose[1] - sighting["y"]
+        distance = math.hypot(dx, dy) or 1.0
+        target = (
+            sighting["x"] + dx / distance * APPROACH_STANDOFF_M,
+            sighting["y"] + dy / distance * APPROACH_STANDOFF_M,
+        )
+        self._closer_done = True
+        try:
+            if not self.executor.navigate(target):
+                return "moving closer to confirm failed"
+            return "moved closer to confirm; " + self._look()
+        finally:
+            self._closer_done = False
+
+    def _confirms(self, name, sighting, pose):
+        """A sighting becomes usable only after a second, agreeing sighting from a place far enough away.
+
+        A single detection can be a different object at the same distance (seen once, it looked like the
+        chair). Two sightings from different places that place the object at the same spot are much harder
+        to get by mistake.
+        """
+        earlier = self.candidates.get(name)
+        if earlier is None:
+            self.candidates[name] = (sighting, tuple(pose))
+            return False
+        first, first_pose = earlier
+        far_enough = math.hypot(pose[0] - first_pose[0], pose[1] - first_pose[1]) >= CONFIRM_BASELINE_M
+        agree = math.hypot(sighting["x"] - first["x"], sighting["y"] - first["y"]) <= CONFIRM_AGREE_M
+        if far_enough and agree:
+            del self.candidates[name]
+            return True
+        if not agree:
+            self.candidates[name] = (sighting, tuple(pose))  # a new candidate; restart the check
+        return False
+
+    def _in_view(self):
+        return "; ".join(f'{name} in view at ({hit["x"]:.1f}, {hit["y"]:.1f})' for name, hit in self.pending.items())
+
+    def _remember(self, name):
+        hit = self.pending.pop(name, None)
+        if hit is None:
+            return "nothing to remember"
+        photo = hit.get("photo", "") or ""
+        sha = _sha256(photo) if photo else ""
+        self.landmarks[name] = {"label": hit["label"], "x": hit["x"], "y": hit["y"], "photo": photo, "sha256": sha}
+        if self.landmark_store is not None:
+            from vlm_nav.memory import Landmark
+
+            self.landmark_store.add(
+                Landmark(
+                    name=name, label=hit["label"], x=hit["x"], y=hit["y"], photo=photo, sha256=sha, found_at=time.time()
+                )
+            )
+        rest = self._in_view()
+        return f"{name} stored" + (f"; {rest}" if rest else "")
+
+    def _search(self, strategy):
+        if not self.views_seen:
+            strategy = "greedy"  # the first move follows the planned route, not a random detour
+        target = self.executor.search_step(strategy, self.views_seen)
+        if target is None:
+            return "no unexplored viewpoints left"
+        self.views_seen.add(tuple(target))
+        return "moved to a new viewpoint" if self.executor.navigate(target) else "viewpoint unreachable"
+
+    def _report(self, status, steps, reason):
+        return LoopReport(status=status, steps=steps, reason=reason, landmarks=dict(self.landmarks), log=self.log)

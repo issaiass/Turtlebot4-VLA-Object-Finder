@@ -1,0 +1,187 @@
+"""HTTP bridge from the gateway to the robot agent (epic 2.3). Runs in the application container.
+
+The gateway is the only client. The bridge binds to 127.0.0.1, and every call except /health needs the
+shared token in the X-Agent-Token header. Motion calls share one lock, so two goals never drive at once.
+Stop does not take that lock: an operator stop reaches the robot while a navigation goal is running.
+"""
+
+import argparse
+import hmac
+import os
+import sys
+import threading
+from pathlib import Path
+
+from flask import Flask, jsonify, request
+
+from vlm_nav.perception import SensorReason
+
+TOKEN_HEADER = "X-Agent-Token"
+
+
+class BadRequest(ValueError):
+    """The caller sent a malformed request (HTTP 400). Robot errors are not BadRequest: they are HTTP 500."""
+
+
+def create_bridge(executor, token, zones=None):
+    """Flask app that exposes the executor methods the agent loop uses. `token` is required."""
+    if not token:
+        raise ValueError("AGENT_TOKEN is required for the agent bridge.")
+    app = Flask("vlm_agent_bridge")
+    motion = threading.Lock()
+    zone_poses = dict(zones or {})
+
+    @app.before_request
+    def require_token():
+        if request.path == "/health":
+            return None
+        supplied = request.headers.get(TOKEN_HEADER, "")
+        if not hmac.compare_digest(supplied.encode(), token.encode()):
+            return jsonify({"error": "unauthorized"}), 401
+        return None
+
+    def body():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise BadRequest("A JSON object is required.")
+        return data
+
+    @app.errorhandler(BadRequest)
+    def bad_request(error):
+        return jsonify({"error": str(error)}), 400
+
+    @app.errorhandler(Exception)
+    def robot_error(error):
+        # Perception and navigation errors are robot-side failures, not caller mistakes.
+        body_out = {"error": f"{type(error).__name__}: {error}"}
+        if isinstance(error, SensorReason):
+            body_out["code"] = error.code  # the reason code the journal records
+        return jsonify(body_out), 500
+
+    @app.get("/health")
+    def health():
+        return jsonify({"ok": True})
+
+    @app.get("/model_stats")
+    def model_stats():
+        return jsonify(executor.model_stats())
+
+    @app.post("/decide")
+    def decide():
+        return jsonify({"text": executor.decide(str(body()["prompt"]))})
+
+    @app.post("/look")
+    def look():
+        data = body()
+        with motion:
+            sightings = executor.look(str(data["label"]), [str(a) for a in data.get("attributes", [])])
+        return jsonify({"sightings": sightings})
+
+    @app.post("/scan")
+    def scan():
+        queries = [(str(q["label"]), tuple(str(a) for a in q.get("attributes", []))) for q in body()["queries"]]
+        with motion:
+            found = executor.scan(queries)
+            reasons = list(getattr(executor, "last_reasons", []))
+        return jsonify(
+            {
+                "reasons": reasons,
+                "results": [
+                    {"label": label, "attributes": list(attributes), "sightings": found.get((label, attributes), [])}
+                    for label, attributes in queries
+                ],
+            }
+        )
+
+    @app.post("/navigate")
+    def navigate():
+        data = body()
+        with motion:
+            ok = executor.navigate((float(data["x"]), float(data["y"])))
+        return jsonify({"ok": bool(ok)})
+
+    @app.post("/rotate")
+    def rotate():
+        with motion:
+            ok = executor.rotate(float(body()["degrees"]))
+        return jsonify({"ok": bool(ok)})
+
+    @app.post("/search_step")
+    def search_step():
+        data = body()
+        visited = [tuple(float(v) for v in point) for point in data.get("visited", [])]
+        with motion:
+            target = executor.search_step(str(data["strategy"]), visited)
+        return jsonify({"target": list(target) if target else None})
+
+    @app.get("/pose")
+    def pose():
+        x, y = executor.pose
+        return jsonify({"x": float(x), "y": float(y)})
+
+    @app.get("/zones")
+    def zones():
+        return jsonify({"zones": {name: [x, y] for name, (x, y) in zone_poses.items()}})
+
+    @app.get("/zone")
+    def zone():
+        name = request.args.get("name", "")
+        pose_xy = zone_poses.get(name)
+        return jsonify({"target": [pose_xy[0], pose_xy[1]] if pose_xy else None})
+
+    @app.post("/stop")
+    def stop():
+        executor.request_stop()  # not under the motion lock: stop must not wait for a goal
+        return jsonify({"stopped": True})
+
+    @app.post("/clear_stop")
+    def clear_stop():
+        executor.clear_stop()
+        return jsonify({"stopped": False})
+
+    @app.get("/stop_requested")
+    def stop_requested():
+        return jsonify({"stopped": bool(executor.stop_requested())})
+
+    return app
+
+
+def load_zone_poses(path):
+    """Zone name -> (x, y) from zones.yaml."""
+    import yaml
+
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return {name: (float(v["x"]), float(v["y"])) for name, v in data["zones"].items()}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--zones", required=True, help="zones.yaml of the bringup package")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("AGENT_PORT", "8090")))
+    parser.add_argument("--inference", default=os.environ.get("INFERENCE_URL", "http://127.0.0.1:8081"))
+    args, ros_args = parser.parse_known_args(argv)
+    token = os.environ.get("AGENT_TOKEN", "")
+    if not token:
+        parser.error("AGENT_TOKEN is not set (see .env.example).")
+
+    import rclpy
+    from werkzeug.serving import make_server
+
+    from vlm_nav.robot_agent import RobotExecutor
+
+    rclpy.init(args=ros_args)
+    executor = RobotExecutor(load_zone_poses(args.zones), args.inference)
+    try:
+        executor.wait_ready()
+        app = create_bridge(executor, token, zones=load_zone_poses(args.zones))
+        server = make_server("127.0.0.1", args.port, app, threaded=True)
+        print(f"Agent bridge listening on 127.0.0.1:{args.port}", flush=True)
+        server.serve_forever()
+    finally:
+        executor.shutdown()
+        rclpy.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

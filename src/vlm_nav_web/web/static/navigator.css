@@ -1,0 +1,110 @@
+/* Navigator page: layout on top of mission.css tokens. */
+.nav-main { max-width: 1040px; }
+.nav-main > p.muted { margin: 0; }
+
+.nav-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .nav-grid { grid-template-columns: 1fr; }
+}
+
+/* Camera: rounded frame, detection box overlay */
+.camera {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+  aspect-ratio: 4 / 3;
+}
+.camera img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border: 0;
+  background: #000;
+}
+.camera svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.camera rect {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.target { font-weight: 600; margin: 12px 0 4px; min-height: 1.4em; }
+#readiness { margin: 0; }
+
+.head { margin-bottom: 10px; }
+.head h2 { margin: 0; }
+.timing {
+  color: var(--ok);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.timing[hidden] { display: none; }
+
+#instruction textarea { height: 104px; resize: vertical; }
+#instruction .row { margin-top: 12px; }
+
+.progress {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--accent);
+  background: var(--bg);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.nav-main h3 {
+  margin: 20px 0 8px;
+  font-size: .95rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+#observations {
+  margin: 0;
+  padding: 10px 12px 10px 30px;
+  max-height: 200px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: .92rem;
+  line-height: 1.5;
+}
+#observations li { padding: 4px 0; }
+
+#response {
+  margin: 12px 0 0;
+  padding: 12px;
+  min-height: 72px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nav-footer {
+  font-size: .9rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 24px;
+}

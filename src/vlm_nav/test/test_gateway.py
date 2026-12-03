@@ -1,0 +1,274 @@
+import json
+
+import pytest
+
+from vlm_nav.auth import hash_pin
+from vlm_nav.gateway import create_app
+from vlm_nav.mission_service import MissionService, MockExecutor
+from vlm_nav.settings import Settings
+
+ZONES = [("aisle A", (1.0, 0.0, 0.0)), ("dock", (-3.0, -1.0, 0.0))]
+PIN = "482913"
+WEB = __import__("pathlib").Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
+
+
+@pytest.fixture
+def client(tmp_path):
+    executor = MockExecutor([z for z, _ in ZONES], scene={"aisle A": ["red chair"]}, photo_dir=tmp_path / "photos")
+    service = MissionService(tmp_path, executor)
+    app = create_app(
+        service,
+        Settings(tmp_path / "settings.json"),
+        hash_pin(PIN),
+        ZONES,
+        report_dir=tmp_path / "reports",
+        web_root=WEB,
+        enforce_lan=True,
+        background=False,
+    )
+    app.config["service"] = service
+    client = app.test_client()
+    client.environ_base["REMOTE_ADDR"] = "192.168.1.20"
+    return client
+
+
+def login(client, pin=PIN):
+    return client.post("/api/login", json={"pin": pin})
+
+
+def test_mission_page_is_served_without_login(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Mission assistant" in response.data
+    assert client.get("/static/mission.js").status_code == 200
+
+
+def test_api_requires_a_session(client):
+    assert client.get("/api/status").status_code == 401
+
+
+def test_wrong_pin_then_throttle(client):
+    for _ in range(5):
+        assert login(client, "000000").status_code == 401
+    response = login(client)
+    assert response.status_code == 429
+    assert response.get_json()["error"]["code"] == "PIN_RATE_LIMITED"
+
+
+def test_public_address_is_refused(client):
+    client.environ_base["REMOTE_ADDR"] = "8.8.8.8"
+    assert login(client).status_code == 403
+
+
+def test_session_cookie_is_set_on_login(client):
+    response = login(client)
+    cookie = response.headers["Set-Cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Strict" in cookie and "Secure" in cookie
+
+
+def test_full_mission_over_http(client, tmp_path):
+    assert login(client).status_code == 200
+    created = client.post("/api/missions", json={"text": "check aisle A and the dock"})
+    assert created.status_code == 201
+    mission_id = created.get_json()["id"]
+    planned = client.post(f"/api/missions/{mission_id}/plan").get_json()
+    assert planned["state"] == "approving" and len(planned["stops"]) == 2
+    assert client.post(f"/api/missions/{mission_id}/approve").get_json()["state"] == "running"
+    assert client.post(f"/api/missions/{mission_id}/run").status_code == 202
+    assert client.get(f"/api/missions/{mission_id}").get_json()["state"] == "done"
+    lines = client.get(f"/api/missions/{mission_id}/events?since=0").get_data(as_text=True).splitlines()
+    events = [json.loads(line) for line in lines]
+    assert [e["seq"] for e in events] == sorted(e["seq"] for e in events)
+    assert any(e["type"] == "tool.result" and e["payload"].get("tool") == "report" for e in events)
+    resumed = client.get(f'/api/missions/{mission_id}/events?since={events[-1]["seq"]}').get_data(as_text=True)
+    assert resumed == ""
+
+
+def test_rejected_transition_returns_reason_code(client):
+    login(client)
+    mission_id = client.post("/api/missions", json={"text": "x"}).get_json()["id"]
+    response = client.post(f"/api/missions/{mission_id}/approve")
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MISSION_STATE_INVALID"
+
+
+def test_send_requires_confirmation_and_recipient(client):
+    login(client)
+    mission_id = client.post("/api/missions", json={"text": "x"}).get_json()["id"]
+    response = client.post(f"/api/missions/{mission_id}/send", json={"recipient": "a@b.co"})
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "SEND_NOT_CONFIRMED"
+
+
+def test_settings_round_trip_and_reject_bad_address(client):
+    login(client)
+    assert client.put("/api/settings", json={"report_recipient": "client@example.com"}).status_code == 200
+    assert client.get("/api/settings").get_json()["report_recipient"] == "client@example.com"
+    bad = client.put("/api/settings", json={"report_recipient": "not-an-address"})
+    assert bad.status_code == 400
+    assert bad.get_json()["error"]["code"] == "SETTING_INVALID"
+
+
+def test_voice_route_forwards_audio_and_refuses_bad_input(tmp_path):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from pathlib import Path
+
+    from vlm_nav.auth import hash_pin
+    from vlm_nav.gateway import create_app
+    from vlm_nav.mission_service import MissionService, MockExecutor
+    from vlm_nav.settings import Settings
+
+    received = {}
+
+    class Speech(BaseHTTPRequestHandler):
+        def do_POST(self):
+            size = int(self.headers["Content-Length"])
+            received["body"] = self.rfile.read(size)
+            received["path"] = self.path
+            payload = b'{"text":"find the red chair","language":"en","confidence":0.99}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Speech)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    web = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
+
+    def make(voice_url):
+        service = MissionService(tmp_path, MockExecutor(["home dock"]))
+        return create_app(
+            service,
+            Settings(tmp_path / f"s{voice_url is None}.json"),
+            hash_pin("000111"),
+            [("home dock", (-3.0, -1.0, 0.0))],
+            report_dir=tmp_path / "r",
+            web_root=web,
+            enforce_lan=False,
+            voice_url=voice_url,
+        ).test_client()
+
+    try:
+        client = make(f"http://127.0.0.1:{server.server_port}")
+        assert client.post("/api/voice/transcribe", data=b"x", content_type="audio/wav").status_code == 401
+        client.post("/api/login", json={"pin": "000111"})
+        ok = client.post(
+            "/api/voice/transcribe?languages=en,es", data=b"RIFFfake", content_type="audio/webm;codecs=opus"
+        )
+        assert ok.status_code == 200 and ok.get_json()["text"] == "find the red chair"
+        assert received["body"] == b"RIFFfake" and received["path"] == "/transcribe?languages=en,es"
+        assert client.post("/api/voice/transcribe", data=b"x", content_type="text/plain").status_code == 415
+        big = client.post("/api/voice/transcribe", data=b"0" * (5 * 1024 * 1024 + 1), content_type="audio/wav")
+        assert big.status_code == 413
+    finally:
+        server.shutdown()
+    offline = make(None)
+    offline.post("/api/login", json={"pin": "000111"})
+    assert offline.post("/api/voice/transcribe", data=b"x", content_type="audio/wav").status_code == 503
+
+
+def test_settings_panel_saves_a_valid_recipient_and_refuses_a_bad_one(tmp_path):
+    from pathlib import Path
+
+    from vlm_nav.auth import hash_pin
+    from vlm_nav.gateway import create_app
+    from vlm_nav.mission_service import MissionService, MockExecutor
+    from vlm_nav.settings import Settings
+
+    web = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
+    client = create_app(
+        MissionService(tmp_path, MockExecutor(["home dock"])),
+        Settings(tmp_path / "s.json"),
+        hash_pin("000111"),
+        [("home dock", (-3.0, -1.0, 0.0))],
+        report_dir=tmp_path / "r",
+        web_root=web,
+        enforce_lan=False,
+    ).test_client()
+    assert b'id="settings-card"' in client.get("/").data
+    client.post("/api/login", json={"pin": "000111"})
+    ok = client.put(
+        "/api/settings", json={"report_recipient": "reports@example.com", "sender_address": "bot@example.com"}
+    )
+    assert ok.status_code == 200 and ok.get_json()["report_recipient"] == "reports@example.com"
+    assert client.get("/api/settings").get_json()["report_recipient"] == "reports@example.com"
+    bad = client.put("/api/settings", json={"report_recipient": "not-an-address", "sender_address": "bot@example.com"})
+    assert bad.status_code == 400
+    assert client.get("/api/settings").get_json()["report_recipient"] == "reports@example.com"
+
+
+def test_launcher_refuses_plain_http_on_a_lan_address(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    import pytest
+
+    script = Path(__file__).resolve().parents[3] / "scripts" / "runtime" / "run_gateway.py"
+    spec = importlib.util.spec_from_file_location("run_gateway", script)
+    run_gateway = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_gateway)
+    assert run_gateway.tls_context("127.0.0.1", "", "") is None  # loopback may stay plain
+    with pytest.raises(SystemExit) as refused:
+        run_gateway.tls_context("192.168.1.50", "", "")
+    assert "Refusing plain HTTP" in str(refused.value)
+    cert = tmp_path / "lan.pem"
+    key = tmp_path / "lan-key.pem"
+    cert.write_text("x")
+    key.write_text("x")
+    assert run_gateway.tls_context("192.168.1.50", str(cert), str(key)) == (str(cert), str(key))
+
+
+def test_speak_route_returns_wav_and_refuses_bad_input(tmp_path):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from pathlib import Path
+
+    from vlm_nav.auth import hash_pin
+    from vlm_nav.gateway import create_app
+    from vlm_nav.mission_service import MissionService, MockExecutor
+    from vlm_nav.settings import Settings
+
+    received = {}
+
+    class Speech(BaseHTTPRequestHandler):
+        def do_POST(self):
+            size = int(self.headers["Content-Length"])
+            received["body"] = json.loads(self.rfile.read(size))
+            payload = b"RIFF....WAVEfake"
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Speech)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    web = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
+    client = create_app(
+        MissionService(tmp_path, MockExecutor(["home dock"])),
+        Settings(tmp_path / "s.json"),
+        hash_pin("000111"),
+        [("home dock", (-3.0, -1.0, 0.0))],
+        report_dir=tmp_path / "r",
+        web_root=web,
+        enforce_lan=False,
+        voice_url=f"http://127.0.0.1:{server.server_port}",
+    ).test_client()
+    try:
+        assert client.post("/api/voice/speak", json={"text": "hola", "language": "es"}).status_code == 401
+        client.post("/api/login", json={"pin": "000111"})
+        ok = client.post("/api/voice/speak", json={"text": "Busca la silla roja.", "language": "es"})
+        assert ok.status_code == 200 and ok.mimetype == "audio/wav" and ok.data.startswith(b"RIFF")
+        assert received["body"] == {"text": "Busca la silla roja.", "language": "es"}
+        assert client.post("/api/voice/speak", json={"text": "", "language": "en"}).status_code == 400
+        assert client.post("/api/voice/speak", json={"text": "hi", "language": "fr"}).status_code == 400
+    finally:
+        server.shutdown()

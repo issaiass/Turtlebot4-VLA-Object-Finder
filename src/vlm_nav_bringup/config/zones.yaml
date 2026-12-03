@@ -1,0 +1,11 @@
+# Named stops for the mission planner, in the map frame of the warehouse map.
+# Positions were checked on warehouse.pgm (open floor, reachable with Nav2 ComputePathToPose, 2026-11-26).
+zones:
+  home dock:
+    x: -3.0
+    y: -1.0
+    yaw: 0.0
+  central crossing:
+    x: 1.0
+    y: 0.0
+    yaw: 0.0

@@ -1,0 +1,365 @@
+"""Mission service: runs one mission at a time through an executor (plan epics 1-3, 7).
+
+The service owns the mission state machine, the approval gate, the per-stop checks, the
+classification, the PDF, and the email gate. It reaches the robot only through an executor:
+`MockExecutor` for tests and mock mode, and a ROS-backed executor in the running system.
+"""
+
+import datetime
+import hashlib
+import json
+import uuid
+from pathlib import Path
+
+from vlm_nav.classify import parse_classification
+from vlm_nav.email_report import send_report
+from vlm_nav.mission import Mission, State, Stop, validate_tool_call
+from vlm_nav.observability import Journal
+from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
+from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID
+from vlm_nav.report import build_report, summary_prompt
+
+
+class MockExecutor:
+    """Deterministic stand-in for the robot and the model. Used by tests and mock mode."""
+
+    def __init__(self, zones, scene=None, photo_dir=None, labels=("red chair",)):
+        self.zones = zones  # name -> (x, y, yaw)
+        self.scene = scene or {}  # zone name -> labels visible there
+        self.labels = list(labels)  # what the mock model says the mission asks for
+        self.photo_dir = Path(photo_dir) if photo_dir else None
+        self.cancelled = False
+
+    def plan(self, prompt):
+        """Turn the mission text into an ordered route, check it with the executor, and wait for approval."""
+        if prompt.startswith("List the objects"):
+            return json.dumps({"labels": self.labels})
+        if prompt.startswith("Read this robot mission"):
+            return json.dumps({"targets": [{"label": label} for label in self.labels], "end_actions": []})
+        return json.dumps({"stops": [{"zone": zone, "reason": f"check {zone}"} for zone in self.zones]})
+
+    def check_route(self, proposed):
+        return proposed  # the mock map accepts every stop
+
+    def navigate(self, stop):
+        self.cancelled = False
+        return True
+
+    def classify(self, stop, labels):
+        visible = self.scene.get(stop.reason.replace("check ", ""), [])
+        return json.dumps({"objects": [{"label": label, "confidence": 0.9} for label in visible if label in labels]})
+
+    def photo(self, stop):
+        if self.photo_dir is None:
+            return None
+        import cv2
+        import numpy as np
+
+        self.photo_dir.mkdir(parents=True, exist_ok=True)
+        path = self.photo_dir / f"stop{stop.id}.png"
+        cv2.imwrite(str(path), np.full((120, 160, 3), 60 + 20 * stop.id, np.uint8))
+        return path
+
+    def summarize(self, prompt):
+        return "Mock summary: " + prompt.splitlines()[-1][:200]
+
+    def go_home(self):
+        return True
+
+    def cancel(self):
+        self.cancelled = True
+
+
+def _describe_entry(entry):
+    kind = entry["kind"]
+    if kind == "act":
+        return f"{entry['action']}: {entry.get('outcome', '')}"
+    if kind == "finish":
+        return "Goal met; finished."
+    if kind == "ask":
+        return f"Asking you: {entry.get('reason', '')}"
+    if kind == "tool_error":
+        return f"Tool error: {entry.get('message', '')}"
+    if kind == "rejected":
+        return f"Rejected: {entry.get('reason', '')}"
+    return kind
+
+
+class MissionService:
+    """Runs missions one at a time: intake, planning, approval, per-stop checks, report, and email.
+
+    The robot is reached only through an executor (MockExecutor in tests, the ROS executor in the container).
+    """
+
+    def __init__(self, store, executor, journal=None, clock=None):
+        self.store = Path(store)
+        self.executor = executor
+        self.journal = journal or Journal(self.store / "journal")
+        self.missions = {}
+        self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
+        self.active = None
+
+    # --- intake -------------------------------------------------------------
+    def create(self, text, language="en"):
+        """Create a mission from typed text. Empty text is rejected with TRANSCRIPT_EMPTY and journaled."""
+        text = (text or "").strip()
+        if not text:
+            self.journal.record("-", "typed", "rejected", input_text=text, reason="TRANSCRIPT_EMPTY")
+            raise RejectedInput("TRANSCRIPT_EMPTY", "Type or speak a mission first.")
+        mission = Mission(uuid.uuid4().hex[:12], text, language)
+        self.missions[mission.id] = mission
+        mission.log.append("mission.created", {"text": text, "language": language})
+        self.journal.record(mission.id, "typed", "accepted", input_text=text)
+        return mission
+
+    def get(self, mission_id):
+        """Return the mission with this id. Unknown ids raise MISSION_STATE_INVALID."""
+        if mission_id not in self.missions:
+            raise RejectedInput("MISSION_STATE_INVALID", "Unknown mission.")
+        return self.missions[mission_id]
+
+    # --- planning and approval ----------------------------------------------
+    def plan(self, mission_id, zones, zone_poses):
+        mission = self.get(mission_id)
+        mission.move(State.PLANNING)
+        zone_names = {name.lower() for name in zones}
+        # A zone is a place, not something to classify: drop any label the model takes from a zone name.
+        mission.labels = [
+            label for label in parse_labels(self.executor.plan(labels_prompt(mission.text))) if label not in zone_names
+        ]
+        if mission.labels:
+            mission.log.append("agent.decision", {"text": "Looking for: " + ", ".join(mission.labels) + "."})
+        else:
+            mission.log.append(
+                "agent.decision", {"text": "No object named in the mission; nothing will be classified."}
+            )
+        try:
+            text = self.executor.plan(planning_prompt(mission.text, zones, mission.language))
+            proposed = parse_plan(text, zone_poses)
+        except RejectedInput as error:
+            mission.move(State.FAILED)
+            self.journal.record(mission.id, "agent", "rejected", reason=error.code, detail={"message": error.message})
+            mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
+            raise
+        try:
+            proposed = self.executor.check_route(proposed)  # map and reachability checks (plan section 4)
+        except RejectedInput as error:
+            mission.move(State.FAILED)
+            self.journal.record(mission.id, "robot", "rejected", reason=error.code, detail={"message": error.message})
+            mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
+            raise
+        mission.stops = [Stop(i + 1, p.x, p.y, p.yaw, p.reason) for i, p in enumerate(proposed)]
+        mission.move(State.APPROVING)
+        mission.log.append(
+            "handoff.request",
+            {"kind": "approve_route", "stops": [s.__dict__ | {"checks": list(s.checks)} for s in mission.stops]},
+        )
+        return mission
+
+    def plan_agent(self, mission_id, zones):
+        """Agent mission: the model reads the instruction into a goal, which the operator approves."""
+        from vlm_nav.agent_goal import describe_end_action, goal_prompt, parse_goal
+
+        mission = self.get(mission_id)
+        mission.move(State.PLANNING)
+        try:
+            goal = parse_goal(self.executor.plan(goal_prompt(mission.text, zones)), zones)
+        except RejectedInput as error:
+            mission.move(State.FAILED)
+            mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
+            raise
+        mission.goal = goal
+        mission.move(State.APPROVING)
+        mission.log.append(
+            "handoff.request",
+            {
+                "kind": "approve_goal",
+                "targets": [t.name for t in goal.targets],
+                "end_actions": [describe_end_action(e) for e in goal.end_actions],
+            },
+        )
+        return mission
+
+    def run_agent(self, mission_id, agent_executor, report_dir=None):
+        """Run the approved agent goal; the agent's decisions are copied into the mission's event log.
+
+        A finished agent mission builds its PDF from the landmarks (one page each, with the photo) before it is done.
+        """
+        from vlm_nav.agent_loop import AgentLoop
+        from vlm_nav.report import build_report, landmark_stops
+
+        mission = self.get(mission_id)
+        if mission.state is not State.RUNNING or getattr(mission, "goal", None) is None:
+            raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
+        try:
+            # A new run starts clean: the robot side clears an earlier stop and resets its per-mission allowances
+            # (back-out, better looks, diagnostic frames) and the dashboard marks.
+            agent_executor.clear_stop()
+            if mission.state is not State.RUNNING:
+                agent_executor.request_stop()  # stopped while the allowances were being reset: keep the stop
+            loop = AgentLoop(agent_executor, mission.goal)
+            report = loop.run(mission.text)
+        except Exception as error:  # the agent runs in a background thread: never let it fail silently
+            mission.log.append("agent.decision", {"text": f"Agent stopped with an error: {error}", "kind": "error"})
+            mission.move(State.PAUSED)
+            return None
+        for entry in report.log:
+            mission.log.append("agent.decision", {"text": _describe_entry(entry), "kind": entry["kind"]})
+            if entry["kind"] == "rejected" and entry.get("reason") in ALL_CODES:
+                # Every rejected step with a known reason code goes to the journal, not only the final result.
+                self.journal.record(
+                    mission.id,
+                    "agent",
+                    "rejected",
+                    reason=entry["reason"],
+                    detail={"message": entry.get("message", "")},
+                )
+        self.journal.record(
+            mission.id,
+            "agent",
+            "accepted" if report.status == "done" else "rejected",
+            reason=None if report.status == "done" else "TASK_TARGET_NOT_FOUND",
+            detail={"status": report.status, "steps": report.steps},
+        )
+        mission.landmarks = report.landmarks
+        if report.status == "done":
+            mission.move(State.REPORTING)
+            if report_dir is None:
+                raise RejectedInput(MISSION_STATE_INVALID, "An agent mission needs a report folder.")
+            names = sorted(report.landmarks)
+            summary = (
+                "The agent confirmed "
+                + (", ".join(names) if names else "nothing")
+                + ". Positions are in the map frame."
+            )
+            Path(report_dir).mkdir(parents=True, exist_ok=True)
+            out = Path(report_dir) / f"{mission.id}.pdf"
+            build_report(out, mission.text, landmark_stops(report.landmarks), summary)
+            digest = hashlib.sha256(out.read_bytes()).hexdigest()
+            mission.report_path = str(out)
+            mission.log.append("tool.result", {"tool": "report", "pdf": out.name, "sha256": digest})
+            mission.move(State.DONE)
+            self.active = None  # a finished mission releases the one-mission-at-a-time lock
+        else:
+            mission.move(State.PAUSED)
+        return report
+
+    def approve(self, mission_id):
+        """Approve a proposed route or goal. Only one mission may run at a time."""
+        mission = self.get(mission_id)
+        if mission.state is not State.APPROVING:
+            raise RejectedInput(MISSION_STATE_INVALID, "Only a proposed route can be approved.")
+        if self.active is not None and self.active != mission.id:
+            raise RejectedInput(MISSION_STATE_INVALID, "Another mission is running; this one is queued.")
+        self.active = mission.id
+        mission.move(State.RUNNING)
+        mission.log.append("agent.decision", {"text": f"Route approved with {len(mission.stops)} stops."})
+        return mission
+
+    # --- execution ----------------------------------------------------------
+    def run(self, mission_id):
+        """Execute every stop: navigate, stop, detect, photo, classify. Stops on operator stop."""
+        mission = self.get(mission_id)
+        if mission.state is not State.RUNNING:
+            raise RejectedInput(MISSION_STATE_INVALID, "Mission is not running.")
+        for stop in mission.stops:
+            if mission.state is not State.RUNNING:
+                break  # paused by stop
+            self._check_stop(mission, stop)
+        if mission.state is State.RUNNING:
+            self.executor.go_home()
+            mission.move(State.REPORTING)
+        return mission
+
+    def _check_stop(self, mission, stop):
+        mission.log.append("tool.call", {"tool": "navigate_to", "args": {"stop_id": stop.id}})
+        if not self.executor.navigate(stop):
+            stop.status = "unreachable"
+            mission.log.append("tool.result", {"tool": "navigate_to", "ok": False, "stop_id": stop.id})
+            self.journal.record(
+                mission.id, "robot", "rejected", reason="WAYPOINT_UNREACHABLE", detail={"stop_id": stop.id}
+            )
+            return
+        mission.log.append("tool.result", {"tool": "navigate_to", "ok": True, "stop_id": stop.id})
+        photo = self.executor.photo(stop)
+        if not mission.labels:
+            stop.status = "done"
+            stop.findings = []
+            stop.photo = str(photo) if photo else None
+            stop.time = self.clock().strftime("%H:%M:%S")
+            return
+        validate_tool_call("detect", {"labels": mission.labels})
+        mission.log.append("tool.call", {"tool": "detect", "args": {"labels": mission.labels}})
+        mission.log.append(
+            "tool.result",
+            {"tool": "photo", "ok": photo is not None, "stop_id": stop.id, "photo": str(photo) if photo else None},
+        )
+        text = self.executor.classify(stop, mission.labels)
+        try:
+            findings = parse_classification(text, mission.labels)
+        except RejectedInput as error:
+            self.journal.record(
+                mission.id, "model", "rejected", input_text=text, reason=error.code, detail={"stop_id": stop.id}
+            )
+            mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
+            findings = []
+        stop.status = "done"
+        stop.findings = [f.to_dict() for f in findings]
+        stop.photo = str(photo) if photo else None
+        stop.time = self.clock().strftime("%H:%M:%S")
+        mission.log.append("tool.result", {"tool": "classify", "stop_id": stop.id, "findings": stop.findings})
+        for finding in findings:
+            if finding.verdict != "confirmed":
+                mission.log.append(
+                    "agent.decision",
+                    {"text": f"{finding.label} is {finding.verdict} at stop {stop.id} " f"({finding.confidence:.2f})."},
+                )
+
+    # --- control ------------------------------------------------------------
+    def stop(self, mission_id):
+        """Pause the mission and cancel the current motion. The mission stays active for resume."""
+        mission = self.get(mission_id)
+        self.executor.cancel()
+        mission.stop()
+        return mission
+
+    def resume(self, mission_id, confirmed):
+        """Resume a paused mission. Needs operator confirmation."""
+        mission = self.get(mission_id)
+        if confirmed is not True:
+            raise RejectedInput(MISSION_STATE_INVALID, "Resuming needs operator confirmation.")
+        mission.move(State.RUNNING)
+        return mission
+
+    # --- report -------------------------------------------------------------
+    def report(self, mission_id, out_dir):
+        """Build the PDF report for a finished route and mark the mission done."""
+        mission = self.get(mission_id)
+        if mission.state is not State.REPORTING:
+            raise RejectedInput(MISSION_STATE_INVALID, "The report is built after the route is finished.")
+        findings = [
+            {"stop_id": s.id, "reason": s.reason, "findings": s.findings, "photo": s.photo, "time": s.time}
+            for s in mission.stops
+            if s.findings is not None
+        ]
+        summary = self.executor.summarize(summary_prompt(mission.text, findings))
+        photos = [s for s in findings if s["photo"]]
+        out = Path(out_dir) / f"{mission.id}.pdf"
+        build_report(out, mission.text, photos, summary)
+        digest = hashlib.sha256(out.read_bytes()).hexdigest()
+        mission.report_path = str(out)
+        mission.log.append("tool.result", {"tool": "report", "pdf": out.name, "sha256": digest})
+        mission.move(State.DONE)
+        self.active = None
+        return out
+
+    def send(self, mission_id, recipient, confirmed, sender, password, log_path, smtp_factory):
+        """Email the mission report. Refused unless `confirmed` is true; every attempt is logged."""
+        mission = self.get(mission_id)
+        if mission.state is not State.DONE or not mission.report_path:
+            raise RejectedInput(MISSION_STATE_INVALID, "Build the report before sending it.")
+        ok = send_report(
+            sender, password, recipient, mission.report_path, mission.id, confirmed, log_path, smtp_factory=smtp_factory
+        )
+        mission.log.append("tool.result", {"tool": "send", "ok": ok})
+        return ok

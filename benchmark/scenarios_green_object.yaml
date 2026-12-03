@@ -1,0 +1,11 @@
+# Extra scenario, added 2026-12-02: the green crate asked for with a generic name. Kept out of scenarios.yaml so
+# the six scenarios there stay comparable between runs. Same object and home as green-crate-remote.
+version: 1
+home: {x: -3.0, y: -1.0}
+scenarios:
+  - id: green-object-remote
+    instruction: "find the green object and come home"
+    require: ["green object"]
+    truth: {name: "green object", x: -5.0, y: -0.75}
+    max_steps: 40
+    note: "Generic name for the green crate: shows whether it is found more often, and what else gets accepted."

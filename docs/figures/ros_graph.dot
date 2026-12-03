@@ -1,0 +1,33 @@
+// ROS 2 graph: nodes, topics, services, and actions used by the mission layer.
+// Render: dot -Tsvg ros_graph.dot -o ros_graph.svg
+digraph ros {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, bgcolor="white", nodesep=0.3, ranksep=0.7, pad=0.3];
+  node  [fontname="Helvetica", fontsize=11];
+  edge  [fontname="Courier", fontsize=9, color="#555555"];
+
+  gz  [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", label="Gazebo + ros_gz bridge"];
+  nav2 [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", label="Nav2 (AMCL, planner,\ncontroller, bt_navigator)"];
+  exe [shape=box, style="rounded,filled", fillcolor="#fff7e6", color="#b07d2b", label="mission_executor\n(RosExecutor, planned node)"];
+  navn [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", label="vlm_navigator\n(existing)"];
+
+  cam  [shape=note, label="/camera/color/image_raw\nsensor_msgs/Image"];
+  dep  [shape=note, label="/camera/aligned_depth/image_raw\nsensor_msgs/Image"];
+  info [shape=note, label="/camera/color/camera_info"];
+  map  [shape=note, label="/map\nnav_msgs/OccupancyGrid"];
+  odom [shape=note, label="/odom, /scan, /tf, /clock"];
+  cmd  [shape=note, label="/cmd_vel (Nav2 output\nremapped to cmd_vel_nav)"];
+
+  gz -> cam; gz -> dep; gz -> info; gz -> odom;
+  nav2 -> map [label="map_server"];
+  nav2 -> cmd;
+  cmd -> gz [label="drive"];
+  cam -> exe [label="colour frames"];
+  map -> exe [label="occupancy view"];
+  cam -> navn; dep -> navn; info -> navn;
+  odom -> nav2;
+
+  exe -> nav2 [label="action /navigate_to_pose\nNavigateToPose", color="#1f6fb4", fontcolor="#1f6fb4"];
+  exe -> nav2 [label="action /compute_path_to_pose\nComputePathToPose", color="#1f6fb4", fontcolor="#1f6fb4"];
+  navn -> nav2 [label="action /navigate_to_pose", style=dotted];
+  navn -> exe [label="(none; separate paths)", style=invis];
+}

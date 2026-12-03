@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Robot navigation dashboard</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>TurtleBot 4 · Navigation dashboard</div>
+    <div class="chips">
+      <span class="chip" id="chip-system">System: checking</span>
+      <span class="chip" id="chip-loc">Localization: —</span>
+      <span class="chip" id="chip-motion">Motion: —</span>
+      <span class="chip" id="chip-mission">Mission: idle</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" aria-label="Robot telemetry">
+      <div class="kpi"><span>Position x, y</span><b id="k-pos">—</b><small>metres, map frame</small></div>
+      <div class="kpi"><span>Heading</span><b id="k-yaw">—</b><small>degrees</small></div>
+      <div class="kpi"><span>Speed</span><b id="k-speed">—</b><small id="k-turn">turn —</small></div>
+      <div class="kpi"><span>Goal distance</span><b id="k-goal">—</b><small>remaining</small></div>
+      <div class="kpi"><span>Pose uncertainty</span><b id="k-var">—</b><small>AMCL variance, m²</small></div>
+      <div class="kpi"><span>Battery</span><b id="k-batt">—</b><small id="k-volt">not reported</small></div>
+    </section>
+
+    <ul class="checks" aria-label="Readiness checks">
+      <li data-check="camera"><i aria-hidden="true"></i>Camera<b>checking</b></li>
+      <li data-check="calibration"><i aria-hidden="true"></i>Calibration<b>checking</b></li>
+      <li data-check="model"><i aria-hidden="true"></i>Model<b>checking</b></li>
+      <li data-check="nav2"><i aria-hidden="true"></i>Navigation<b>checking</b></li>
+      <li data-check="tf"><i aria-hidden="true"></i>Transforms<b>checking</b></li>
+      <li data-check="odometry"><i aria-hidden="true"></i>Odometry<b>checking</b></li>
+      <li data-check="pose"><i aria-hidden="true"></i>Pose<b>checking</b></li>
+      <li data-check="clock"><i aria-hidden="true"></i>Clock<b>checking</b></li>
+      <li data-check="service"><i aria-hidden="true"></i>Service<b>checking</b></li>
+    </ul>
+
+    <ol class="steps" aria-label="Agent pipeline">
+      <li data-step="seeing">Look</li><li data-step="thinking">Think</li><li data-step="confirming">Confirm</li>
+      <li data-step="searching">Search</li><li data-step="navigating">Navigate</li><li data-step="done">Done</li>
+    </ol>
+
+    <div class="grid">
+      <section class="panel map">
+        <div class="head"><h2>Nav2 view</h2>
+          <div class="views" role="group" aria-label="Map view">
+            <button type="button" data-view="follow" aria-pressed="true">Follow robot</button>
+            <button type="button" data-view="fit" aria-pressed="false">Whole map</button>
+            <button type="button" id="fullscreen" aria-pressed="false">Full screen</button>
+          </div></div>
+        <div class="mapwrap"><canvas id="map" aria-label="Nav2 view: map, costmaps, lidar scan, robot, path and target. Scroll to zoom, drag to move."></canvas>
+          <p id="map-empty">Waiting for the map…</p></div>
+        <div class="legend" role="group" aria-label="Map layers">
+          <label><input type="checkbox" data-layer="map" checked><i class="l-map"></i>Static map</label>
+          <label><input type="checkbox" data-layer="global" checked><i class="l-global"></i>Global costmap</label>
+          <label><input type="checkbox" data-layer="local" checked><i class="l-local"></i>Local costmap</label>
+          <label><input type="checkbox" data-layer="scan" checked><i class="l-scan"></i>Lidar scan</label>
+          <label><input type="checkbox" data-layer="footprint" checked><i class="l-footprint"></i>Footprint</label>
+          <label><input type="checkbox" data-layer="particles"><i class="l-particles"></i>Particles</label>
+          <label><input type="checkbox" data-layer="marks" checked><i class="l-marks"></i>Detections</label>
+          <label><input type="checkbox" data-layer="plan" checked><i class="l-plan"></i>Planned path</label>
+          <label><input type="checkbox" data-layer="trail" checked><i class="l-trail"></i>Travelled</label>
+          <span><i class="l-robot"></i>Robot</span><span><i class="l-target"></i>Target</span>
+        </div>
+        <p class="muted">Scroll to zoom, drag to move. Costmap: magenta is an obstacle, cyan is too close for the robot centre, red to blue is falling cost. Detections: dot colour is the class score; similarity compares the description with the target; a white ring means approved. <span id="map-info"></span></p>
+      </section>
+
+      <aside class="side">
+      <section class="panel cmd">
+        <div class="head"><h2>Mission command</h2><span id="timing" class="timing" role="timer" aria-live="off" hidden></span></div>
+        <form id="instruction">
+          <label for="prompt">Object to find, or home</label>
+          <textarea id="prompt" maxlength="512" required placeholder="Go to the standing person"></textarea>
+          <div class="row">
+            <button id="send" class="primary">Navigate</button>
+            <button type="button" id="cancel" class="danger">Cancel</button>
+          </div>
+        </form>
+        <p id="progress" class="progress" role="status">Waiting for an instruction.</p>
+      </section>
+
+      <section class="panel cam">
+        <h2>Robot camera</h2>
+        <div class="camera">
+          <img src="/video_feed" alt="Live RGB camera from the demo robot">
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Detected object">
+            <rect id="box" visibility="hidden"/>
+          </svg>
+        </div>
+        <p id="target" class="target"></p>
+        <p id="readiness" class="muted" role="status">Checking readiness…</p>
+        <label class="switch"><input type="checkbox" id="show-marks" checked> Show detections</label>
+        <div id="marks">
+          <div class="camera">
+            <img id="mark-image" alt="Last camera frame in which the model marked an object" hidden>
+            <svg id="mark-overlay" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <rect id="mark-box" visibility="hidden"/>
+            </svg>
+            <p id="mark-empty">No marked frame yet.</p>
+          </div>
+          <p id="mark-text" class="muted" role="status"></p>
+          <ol id="mark-list" aria-label="Recent detections, newest first"></ol>
+        </div>
+      </section>
+
+      <section class="panel log">
+        <h2>What the VLM sees</h2>
+        <ol id="observations" aria-live="polite">
+          <li>Submit an instruction to inspect the first camera frame.</li>
+        </ol>
+        <pre id="response" aria-label="Target detection and navigation result"></pre>
+      </section>
+      <p class="muted foot">Inference runs when you submit an instruction. The robot searches if the requested object is unseen. Mock mode uses deterministic fixtures.</p>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

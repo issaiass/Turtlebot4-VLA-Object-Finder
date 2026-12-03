@@ -1,0 +1,918 @@
+# VLM object finder for TurtleBot 4
+
+Type an instruction such as **"go to the standing person"** in a browser. The
+simulated TurtleBot 4 looks through its camera, a vision-language model
+(Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
+Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
+
+![Browser UI during a search: robot camera, instruction, progress and the VLM's scene description](docs/media/web_ui.jpg)
+
+*The browser during a search: camera view, instruction, progress, and the model's description of the scene.*
+
+![Architecture: browser, application container, simulation container, Ollama container](docs/figures/architecture.svg)
+
+For the design, interfaces, and the list of open items, read
+[ARCHITECTURE.md](ARCHITECTURE.md). For measured timings and memory, read
+[docs/validation.md](docs/validation.md).
+
+## At a glance
+
+| | |
+|---|---|
+| **What it does** | You type or speak a task. A simulated TurtleBot 4 searches a Gazebo warehouse, a local vision-language model finds the object, and Nav2 drives the robot to it. |
+| **Runs on** | Docker only. Host needs Linux, Docker Compose v2, and an NVIDIA GPU (or the CPU profile). |
+| **Models** | Qwen3-VL instruct (`qwen3-vl:4b-instruct`) served by Ollama. Local only, no cloud keys. |
+| **Interfaces** | Navigator page on port 8000 (localhost), mission gateway (PIN login) on port 8443 at your LAN address. |
+
+### Status of each part
+
+| Part | Status | Evidence |
+|---|---|---|
+| Single instruction to the robot (navigator and search) | Validated in simulation, recorded 2026-10-04 | [docs/validation.md](docs/validation.md) |
+| Detection box convention (0–1000 coordinates) | Measured on the pinned container, 2026-11-26 | [docs/validation.md](docs/validation.md) |
+| Mission assistant: HTTPS login, plan, approve, run in simulation, PDF | Verified in the container on 2026-11-26 (both stops reached, photos saved, PDF written). Label defaults are a known defect. | [section 7](#7-test-the-mission-assistant), [docs/validation.md](docs/validation.md) |
+| Email report (Gmail, port 465) | Test email delivered on 2026-11-26; a mission report was sent once after approval (plan section 17) | [section 7](#7-test-the-mission-assistant) |
+| Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-03 (scenarios version 2): 17 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
+| Voice input and spoken replies | Whisper model downloaded and the audio service is healthy. Spanish and English end-to-end tests and latency are not yet recorded. | [docs/plan.md](docs/plan.md) section 11 (phase 3) |
+| Agent memory (landmarks, photos, notes) | Decided; not built | [docs/spikes.md](docs/spikes.md) |
+| Run index (SQLite: missions, stops, photos, detections, landmarks) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20 |
+| Index rebuild command (regenerates the index from the mission files; never changes a file) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
+| `/photos` page (search past photos, behind the PIN, read-only) | Decided 2026-12-01; not started | [docs/plan.md](docs/plan.md) section 21, phase D |
+| Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
+| Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
+
+### Benchmark results
+
+Run of 2026-12-03 through the gateway, 3 trials per scenario (`benchmark/scenarios.yaml` version 2), one session:
+**17 of 18 trials passed.** A trial passes when the stored position is within 0.5 m of the truth. Times are medians
+of passed trials.
+
+| Scenario | Passed | Median time | Position error (m) | Model reply (mean) |
+|---|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 76 s | 0.27, 0.47, 0.34 | 0.27 s |
+| woman-sitting-on-chair | 3 of 3 | 1341 s | 0.40, 0.32, 0.32 | 0.31 s |
+| orange-cone-mid | 3 of 3 | 443 s | 0.36, 0.36, 0.28 | 0.32 s |
+| yellow-box-far | 3 of 3 | 633 s | 0.32, 0.36, 0.22 | 0.31 s |
+| green-crate-remote | 2 of 3 | 39 s | 0.40, 0.40 (failed: 0.56) | 0.29 s |
+| red-chair-second-layout | 3 of 3 | 407 s | 0.32, 0.45, 0.32 | 0.33 s |
+
+Limits of this run:
+
+- Three trials per scenario do not establish a success rate, and several passes are close to the 0.5 m limit.
+- No back-out was triggered, so the back-out lidar fix has unit tests only.
+- Version 1 of the scenarios (`benchmark/scenarios_v1.yaml`) had cardboard-box-centre, which passed 1 of 3 on
+  2026-12-02 (16 of 18 overall, from two sessions). The two totals are not comparable.
+
+## Quick start: run the simulation
+
+Run these from the repository root. Each command says what to expect.
+
+```bash
+# 1. Create your settings file once (never commit it)
+cp -n .env.example .env                       # then fill in PIN_HASH and LAN_HOST
+
+# 2. Build the images and download the model (first time only; slow)
+bash scripts/runtime/workshop.sh setup gpu            # or: cpu
+
+# 3. Start the simulation, the navigator, and the mission gateway
+bash scripts/runtime/workshop.sh start gpu
+
+# 4. Check that the robot is ready (wait for ready=true, idle, stationary)
+curl -fsS http://127.0.0.1:8000/status
+
+# 5. Open the pages
+#    Navigator (one instruction):  http://127.0.0.1:8000
+#    Mission gateway (PIN login):  http://<LAN_HOST>:8443   (LAN_HOST is set in .env, e.g. 192.168.1.50)
+
+# 6. Stop everything when finished
+bash scripts/runtime/workshop.sh stop
+```
+
+**Where each thing runs:**
+
+| Service | Container | Port | Purpose |
+|---|---|---|---|
+| `simulation` | Gazebo warehouse, TurtleBot 4 | none | Physics, camera, lidar, odometry |
+| `application` | ROS 2 navigator, Nav2, web bridge | 8000 | Single-instruction navigation |
+| `gateway` | ROS 2 image, Flask | 8443 (bound to `LAN_HOST`) | Missions, PIN login, reports |
+| `inference` | Ollama 0.40.18 | 8081 (localhost) | Vision model |
+
+**Before you start:** the gateway needs `PIN_HASH` in `.env`, and it exits with a message if it is
+missing. Create the hash with `python3 -m vlm_nav.auth` (type the PIN, copy the output). Use
+`scripts/runtime/check_placeholders.py` to see which settings are still empty.
+
+**Mock mode (no simulator, no model):** see [Other ways to run](#other-ways-to-run).
+
+## Contents
+
+- [At a glance](#at-a-glance)
+- [Quick start: run the simulation](#quick-start-run-the-simulation)
+- [What you will reproduce](#what-you-will-reproduce)
+- [Architecture diagrams](#architecture-diagrams)
+- [1. Prerequisites](#1-prerequisites)
+- [2. Set up once](#2-set-up-once)
+- [3. Start the simulation](#3-start-the-simulation)
+  - [Keep it running](#keep-it-running)
+- [4. Give the robot an instruction](#4-give-the-robot-an-instruction)
+- [5. Verify the result](#5-verify-the-result)
+- [6. Stop](#6-stop)
+- [Change the project](#change-the-project)
+- [Reproduce the measurements](#reproduce-the-measurements)
+- [Other ways to run](#other-ways-to-run)
+- [7. Test the mission assistant](#7-test-the-mission-assistant)
+- [Test the API (endpoints)](#test-the-api-endpoints)
+- [Troubleshooting](#troubleshooting)
+- [Repository layout](#repository-layout)
+- [Provenance and licence](#provenance-and-licence)
+
+## What you will reproduce
+
+After setup and start, the robot is at its home position (−3, −1) in a warehouse,
+facing the standing person near (1, −1).
+
+- **Direct detection.** `go to the standing person` makes the robot approach the
+  person and stop about 1 m away.
+- **Search.** Turn the robot away first (step 5), then the same instruction makes
+  it turn, look around, and move to other viewpoints until it finds the person.
+
+The model can misidentify objects. The software checks each detection before it
+sends a goal, which reduces false positives. It does not guarantee accuracy.
+
+## How the application works
+
+You type or speak a task, such as **"go to the standing person"**. A TurtleBot 4 in a Gazebo
+warehouse looks through its camera. A local vision-language model finds the object in the
+image. The navigator turns that finding into a map position, and Nav2 drives the robot there.
+The browser shows each step as it happens.
+
+> **Current caveat.** The default model tag in `compose.yaml` (`qwen3-vl:latest`) is a thinking
+> model. On 2026-11-26 it returned no answer, so detection does not work with that tag. The
+> instruct tag `qwen3-vl:4b-instruct` returns boxes on a 0–1000 scale. Detection needs that tag
+> and a parser for that scale. See [docs/plan.md](docs/plan.md) section 6 and
+> [docs/validation.md](docs/validation.md). The steps below describe the intended behaviour.
+
+### The parts
+
+| Part | Runs in | Role |
+|---|---|---|
+| Browser page | `application` (port 8000) | Navigation dashboard: telemetry, readiness lights, Nav2 view with costmaps, scan, path and scored detections, camera, instruction box, Cancel. |
+| Web bridge | `application` | Turns each browser request into one ROS action goal and streams progress back. |
+| Navigator (`vlm_nav`) | `application` | Checks readiness, captures a synchronised colour and depth frame, asks the model, checks the answer, places the goal, searches. |
+| Nav2 | `application` | Plans the route and drives the robot. |
+| Inference (`inference`) | Ollama container | Serves the vision model `qwen3-vl` on localhost port 8081. |
+| Simulation (`simulation`) | Gazebo container | Warehouse, TurtleBot 4 with camera and lidar, clock, odometry. |
+
+### What happens when you send an instruction
+
+1. The browser posts the instruction to the web bridge.
+2. The bridge sends one `VlmNavigate` goal to the navigator. A second goal is refused.
+3. The navigator checks that the model, camera, depth, transforms, clock, and Nav2 are ready,
+   and that the robot is stationary. Otherwise the request fails with the missing item named.
+4. It takes one synchronised colour and depth snapshot and asks the model for a box around the
+   target.
+5. If the target is absent, it turns to the next heading. After the local headings, it visits
+   up to three viewpoints on the known map. It repeats steps 3–4 until the search budget ends.
+6. If a box is found, the navigator checks that it lies fully inside the frame, confirms identity
+   with a second model call on a crop, reads the depth at the box to get a 3D point, and places
+   a goal about 1 m in front of it.
+7. Nav2 drives the robot to the goal. The browser shows progress and the result. Cancel stops the
+   motion and reports the outcome.
+
+The model's answer is a hypothesis. The checks in steps 3, 6, and 7 reduce false detections, but
+they do not prove the object is the right one.
+
+### Where to look in the code
+
+| You want to change | Start at |
+|---|---|
+| Which containers run and how they start | `compose.yaml`, `scripts/runtime/workshop.sh`, `scripts/runtime/run_demo.sh` |
+| The image contents and build | `docker/ros.Dockerfile`, `docker/entrypoint.sh` |
+| How the robot decides and moves | `src/vlm_nav/vlm_nav/navigator.py`, `search.py` |
+| How the model is asked and its answer read | `src/vlm_nav/vlm_nav/perception.py` |
+| The web page and its routes | `src/vlm_nav_web/vlm_nav_web/web_bridge.py`, `web/` |
+| Navigation and search settings | `src/vlm_nav_bringup/config/warehouse.yaml`, `nav2.yaml` |
+| The world, robot, and sensor bridge | `src/vlm_nav_sim/` |
+| Tests | `src/vlm_nav/test/` |
+
+## Architecture diagrams
+
+These diagrams show how the parts link together. Each block has a dropdown listing its
+**inputs**, **outputs**, and **internal variables**, so you can open only the parts you need.
+The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (`dot -Tsvg`).
+
+### System blocks
+
+![System block diagram: operator page, gateway, mission service, ROS executor, planner, classifier, report, email gate, Ollama, Nav2, and Gazebo](docs/figures/system_blocks.svg)
+
+<details>
+<summary><b>Mission page</b> (browser, LAN)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | PIN, mission text, language, approve / deny / run / stop / resume clicks, recipient, confirmation tick |
+| Outputs | HTTP requests to `/api/*`; reads NDJSON events from `/api/missions/<id>/events` |
+| Internal variables | `state.mission`, `state.seq` (last event number), `state.events`, `state.sent`, poll timer |
+
+</details>
+
+<details>
+<summary><b>Mission gateway</b> (<code>vlm_nav/gateway.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | HTTP requests and the `vlm_session` cookie; `PIN_HASH`, `MISSION_STORE`, zones (YAML), `GMAIL_APP_PASSWORD` (environment) |
+| Outputs | JSON responses with reason codes, NDJSON event stream, PDF file names, send results |
+| Internal variables | `Sessions` (token → expiry), `RateLimiter` (failures per client, 5 per 60 s), `zone_poses`, `report_dir`, `send.log` path |
+
+</details>
+
+<details>
+<summary><b>Mission service</b> (<code>vlm_nav/mission_service.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | Mission text, labels, executor results (plan text, photo, classification text, navigation success) |
+| Outputs | Mission state changes, events in the event log, PDF path, journal records |
+| Internal variables | `missions` (id → `Mission`), `active` (id of the running mission, kept while paused), `Journal` |
+
+</details>
+
+<details>
+<summary><b>Planner</b> (<code>vlm_nav/plan.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | LLM answer (JSON), zone table, occupancy grid (`/map`), clearance (`WAYPOINT_CLEARANCE_M`), start pose |
+| Outputs | Validated stops, or a rejection with a reason code (`PLAN_SCHEMA_INVALID`, `WAYPOINT_*`, `WAYPOINT_UNREACHABLE`) |
+| Internal variables | `OccupancyView` (grid, resolution, origin), `OCCUPIED_THRESHOLD` (65), `MAX_STOPS` (12) |
+
+</details>
+
+<details>
+<summary><b>Classifier</b> (<code>vlm_nav/classify.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | VLM answer (JSON), requested labels |
+| Outputs | `Finding` list with verdict `confirmed`, `unverified`, or `rejected` |
+| Internal variables | `CONFIRM_THRESHOLD` (0.75), `MAX_OBJECTS` (16); the confidence is self-reported by the model |
+
+</details>
+
+<details>
+<summary><b>Report</b> (<code>vlm_nav/report.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | Mission text, per-stop photo paths, findings, summary text |
+| Outputs | PDF file (title page, one page per stop, summary page); SHA-256 of each photo printed on its page |
+| Internal variables | Summary prompt text, generation timestamp |
+
+</details>
+
+<details>
+<summary><b>Email gate</b> (<code>vlm_nav/email_report.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | PDF path, recipient, `confirmed` flag, sender, app password (environment) |
+| Outputs | One message with the PDF attached; a line in `send.log` (`sent`, `failed`, or `refused`) |
+| Internal variables | SMTP host `smtp.gmail.com`, port 587, STARTTLS; the password is never logged |
+
+</details>
+
+<details>
+<summary><b>Settings and journal</b> (JSON files under <code>MISSION_STORE</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | Settings updates (`report_recipient`, `sender_address`); journal records (source, decision, reason code, hashed input) |
+| Outputs | `settings.json`; one `<mission>.jsonl` per mission |
+| Internal variables | Defaults; retention in days (`RETENTION_DAYS`) |
+
+</details>
+
+<details>
+<summary><b>ROS executor</b> (<code>vlm_nav/ros_executor.py</code>, unverified)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | `/camera/color/image_raw` (colour frames), `/map`; results of `/compute_path_to_pose` and `/navigate_to_pose` |
+| Outputs | `ComputePathToPose` and `NavigateToPose` goals; photo files; model requests to Ollama |
+| Internal variables | Last frame and its time (`FRESH_SECONDS` 2 s), `OccupancyView`, current goal handle, lock |
+
+</details>
+
+<details>
+<summary><b>Ollama</b> (inference container)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | `POST /v1/chat/completions` with text, or an image plus text |
+| Outputs | Text answer (`content`) |
+| Internal variables | Model tag from `VLM_MODEL` (instruct tag required for detection); one request slot (`OLLAMA_NUM_PARALLEL=1`) |
+
+</details>
+
+<details>
+<summary><b>Navigator</b> (existing, <code>vlm_nav/navigator.py</code>)</summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | Colour, depth, camera info, odometry, map; `VlmNavigate` action goals |
+| Outputs | `NavigateToPose` goals; action feedback and result; `/vlm_nav/target_pose` |
+| Internal variables | Synchronised snapshot, TF buffer, lifecycle states, search state; one goal at a time |
+
+</details>
+
+<details>
+<summary><b>Nav2 and simulation</b></summary>
+
+| Kind | Items |
+|---|---|
+| Inputs | Goals (`NavigateToPose`, `ComputePathToPose`), `/map`, `/scan`, `/odom` |
+| Outputs | `/cmd_vel` (remapped to `cmd_vel_nav` inside Nav2); simulated camera, depth, lidar, odometry, `/clock`, `/tf` |
+| Internal variables | AMCL pose, costmaps, Gazebo differential-drive plugin state |
+
+</details>
+
+### Mission flow
+
+The mission moves through these states. Stop can pause any active state; resume needs your confirmation.
+
+![Mission state machine: pending, planning, approving, running, paused, reporting, done, failed, cancelled](docs/figures/mission_flow.svg)
+
+### ROS graph
+
+![ROS graph: Gazebo, Nav2, the mission executor, and the navigator, with their topics and actions](docs/figures/ros_graph.svg)
+
+### Containers, profiles, and volumes
+
+![Container layout: simulation, mock and external profiles, ports, and the two named volumes](docs/figures/containers.svg)
+
+## 1. Prerequisites
+
+| Requirement | Notes |
+| --- | --- |
+| Linux PC with Docker Engine and Docker Compose v2 | You need permission to run `docker`. |
+| x86-64 CPU with AVX2 | Modern AMD Ryzen and recent Intel Core CPUs qualify. |
+| NVIDIA GPU (optional, recommended) | Needs the NVIDIA driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). AMD and Intel GPUs are not supported. Without one, use CPU mode. |
+| About 30 GB free disk space | For image builds, the warehouse assets, and the 3.2 GB model. |
+| Internet access | Needed for the first setup only. Runtime uses files stored on your PC. |
+| Ports 8000 and 8081 free | They bind to localhost. Change port 8000 with `WEB_PORT` in `.env`. |
+
+Use one mode at a time. The modes share localhost ports.
+
+**Tested environment** (GPU mode, run on 2026-10-25; see
+[docs/validation.md](docs/validation.md) for the measurements):
+
+| Component | Version |
+|---|---|
+| Host OS | Ubuntu 24.04.4 LTS, X11 desktop session |
+| Host hardware | Intel Core i7-13650HX, 23 GB RAM, NVIDIA GeForce RTX 4060 Laptop GPU (8 GB) |
+| NVIDIA | Driver 580.178.04, NVIDIA Container Toolkit 1.19.1 |
+| Docker | Docker Engine 29.6.2, Docker Compose v5.3.1 |
+| ROS 2 | Jazzy in `ros:jazzy-ros-base`, Fast DDS over UDP, `ROS_DOMAIN_ID` 77 |
+| Simulation | Gazebo Harmonic 8.15.0, ros_gz 1.0.24, TurtleBot 4 Standard 2.1.1, Nav2 1.3.13 |
+| VLM server | Ollama 0.40.18, model `qwen3-vl:latest` (3.2 GB) |
+
+The CPU path uses the same images and settings. Its timings are not measured yet.
+
+## 2. Set up once
+
+All commands in this README run from the repository root. Clone the repository,
+then change into it:
+
+```bash
+cd /path/to/turtlebot4_vla_object_finder
+```
+
+Run setup for your device. Choose one line:
+
+```bash
+bash scripts/runtime/workshop.sh setup gpu   # NVIDIA GPU (recommended)
+bash scripts/runtime/workshop.sh setup cpu   # no NVIDIA GPU
+```
+
+What setup does:
+
+1. Checks that `docker`, `curl`, and `python3` are installed, and that `nvidia-smi`
+   is available for GPU mode.
+2. Creates `.env` from `.env.example` if `.env` does not exist.
+3. Builds the ROS image `vlm-workshop-ros:local`. The build downloads the
+   warehouse assets and compiles the ROS workspace. This takes a while the first time.
+4. Starts the Ollama server and downloads `qwen3-vl:latest` (3.2 GB) into the
+   Docker volume `vlm-workshop-ollama`.
+
+**Check:** the command ends with `Setup complete for gpu mode` (or `cpu`). The
+model download can take several minutes. Follow it with
+`docker compose logs -f inference`.
+
+Setup is safe to repeat. It reuses the downloaded model.
+
+## 3. Start the simulation
+
+```bash
+bash scripts/runtime/workshop.sh start gpu   # or: bash scripts/runtime/workshop.sh start cpu
+```
+
+The command starts the Gazebo simulation and the application in the background,
+then prints the URL to open. Starting does not reset the robot's pose if the
+simulation is already running.
+
+Open **http://127.0.0.1:8000** in a browser on the same PC.
+
+**Wait until the status shows _ready_, _idle_, and _stationary_.** Initialisation
+can take a few minutes. You can also check from a terminal:
+
+```bash
+curl -fsS http://127.0.0.1:8000/status
+```
+
+If `ready` is `false`, the `reasons` field names what is missing, for example
+the camera, the transform, or Nav2.
+
+### Keep it running
+
+`start` runs the containers in the background. You can close the terminal; the
+demo keeps running. Each service has `restart: unless-stopped` in `compose.yaml`,
+so Docker restarts a service that crashes, and restarts the services after a
+Docker or PC reboot. Only `workshop.sh stop` shuts the demo down for good, because
+it removes the containers.
+
+Check that the services are up and healthy:
+
+```bash
+docker compose --profile simulation ps
+```
+
+The `inference`, `application`, and `simulation` services should show `Up`. The
+`inference` and `application` services should show `(healthy)` once ready.
+
+Follow the logs while it runs (Ctrl+C stops only the log view):
+
+```bash
+docker compose --profile simulation logs -f --tail 50 application inference
+```
+
+After a reboot, Docker restarts the containers. Confirm with the `ps` command
+above and the `/status` check. If the containers are not running (for example,
+after an explicit `stop`), run `bash scripts/runtime/workshop.sh start gpu` or `cpu` again.
+To run the demo after every boot without a manual start, make sure Docker itself
+starts at boot: `sudo systemctl enable docker`.
+
+Restarting a crashed service also resets the robot's localization. Wait for
+`ready`, `idle`, and `stationary` in `/status` before you submit an instruction.
+Restarting the whole demo (`stop`, then `start`) returns the robot to its home pose.
+Do not stop the demo while the robot is moving; cancel the request first.
+
+## 4. Give the robot an instruction
+
+1. Wait for the camera image and the ready status.
+2. Type `go to the standing person` and submit.
+3. Watch the progress: `searching`, `thinking`, `confirming`, then `navigating`.
+   The result appears when the robot stops.
+4. Type `home` and submit to return the robot to its start pose.
+5. Use **Cancel** to stop a request at any time.
+
+Submit one request at a time. The application rejects a second request while one
+is running.
+
+Each detection takes about 0.5 s on an RTX 4060 laptop. CPU timings for the 3B
+model are not yet measured. Expect tens of seconds per image on CPU.
+
+## 5. Verify the result
+
+**Direct detection.** With the robot at home and the person visible, run:
+
+```bash
+python3 scripts/runtime/verify_demo.py --mode simulation --prompt 'go to the standing person'
+```
+
+This sends the instruction through the browser's HTTP API, the model, the ROS
+action, and Nav2, and checks the result. The robot moves.
+
+**Search.** First send `home` in the browser and wait until the application is
+idle. Then turn the robot away from the person:
+
+```bash
+docker compose exec -T application /entrypoint.sh ros2 action send_goal \
+  /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  '{pose: {header: {frame_id: map}, pose: {position: {x: -3.0, y: -1.0}, orientation: {z: -0.70710678, w: 0.70710678}}}}'
+```
+
+Wait for `SUCCEEDED`. Then run the search check:
+
+```bash
+python3 scripts/runtime/verify_demo.py --mode simulation --expect-search
+```
+
+The browser shows `searching_navigation` between camera checks, then
+`navigating` once the person is found.
+
+**Live sensors without moving the robot:**
+
+```bash
+docker compose --profile simulation exec -T application /entrypoint.sh ros2 run vlm_nav_demo check_ros
+```
+
+**Inspect the ROS graph:**
+
+```bash
+docker compose --profile simulation exec application /entrypoint.sh bash
+# Inside the container:
+ros2 topic list
+exit
+```
+
+**Confirm the model backend:** `docker compose --profile simulation exec inference ollama ps`.
+The PROCESSOR column shows `GPU` or `CPU`. Ollama falls back to CPU without an error
+if it cannot reach the GPU, so check this column.
+
+Run only one of the browser, curl, or verifier requests at a time. Use Cancel
+to stop a long search.
+
+## 6. Stop
+
+```bash
+bash scripts/runtime/workshop.sh stop
+```
+
+This stops the containers and the optional Gazebo GUI. It keeps the built image
+and the model, so the next `start` needs no download.
+
+## Change the project
+
+This walkthrough changes the search settings. It is a small change you can
+verify.
+
+1. **Edit the file.** Open `src/vlm_nav_bringup/config/warehouse.yaml`. Under
+   `vlm_navigator.ros__parameters`, find `search_headings: 36` (10° steps) and
+   change it to `18` (20° steps).
+2. **Rebuild the image.** Configuration files are copied into the image, so a
+   restart alone does not apply the change:
+   ```bash
+   bash scripts/runtime/workshop.sh stop
+   bash scripts/runtime/workshop.sh setup gpu   # or cpu
+   ```
+3. **Start and check the change.** Run `bash scripts/runtime/workshop.sh start gpu`, then
+   `curl -fsS http://127.0.0.1:8000/status`. The search should turn in 20° steps.
+   Run the search check in step 5 and look at the turns in the browser.
+4. **Run the tests.** `docker run --rm vlm-workshop-ros:local python3 -m pytest -q /ws/src/vlm_nav/test`
+
+Other common edits:
+
+| To change | Edit | Then |
+| --- | --- | --- |
+| Search timeout, number of viewpoints | `warehouse.yaml`: `search_timeout`, `search_locations` | Rebuild (step 2 above) |
+| VLM model | `.env`: `VLM_MODEL=…` | `setup` again |
+| Browser port | `.env`: `WEB_PORT=…` | `stop`, then `start`. Use the new port in every URL. |
+| Nav2 speed, costmaps | `src/vlm_nav_bringup/config/nav2.yaml` | Rebuild |
+| Application code | `src/vlm_nav/vlm_nav/…`, `src/vlm_nav_web/…` | Rebuild |
+
+Run the unit tests after a code change:
+
+```bash
+docker run --rm vlm-workshop-ros:local python3 -m pytest -q /ws/src/vlm_nav/test
+```
+
+## Reproduce the measurements
+
+Record memory use while you submit several instructions, including a cancel:
+
+```bash
+python3 scripts/runtime/measure_resources.py --seconds 180 \
+  --containers $(docker compose --profile simulation ps -q) \
+  --output artifacts/resources.jsonl
+```
+
+The output file has host memory and swap snapshots, per-container usage, and
+peak cgroup memory. Measurements on a development PC include other programs
+running on it. To claim a result for a target PC, measure on that PC with its
+usual programs and browser open. The results and conditions are in
+[docs/validation.md](docs/validation.md).
+
+## Other ways to run
+
+**Mock mode.** Runs ROS and the web interface with synthetic images and a mock
+Nav2 action. It needs only the ROS image, not Gazebo or the model. Use it to test
+the wiring:
+
+```bash
+if [ ! -f .env ]; then cp .env.example .env; fi
+docker compose --profile mock --profile simulation --profile external down
+docker compose --profile mock build mock
+docker compose --profile mock up -d mock
+python3 scripts/runtime/verify_demo.py --mode mock
+docker compose --profile mock down
+```
+
+Then open http://127.0.0.1:8000 and try `go to the red chair` or
+`go to the missing object`. Mock mode does not test model accuracy or motion.
+
+**External stack.** Runs the application against a ROS stack you already have.
+It needs registered RGB-D topics, camera info, odometry, a camera transform, and
+active Nav2 lifecycle nodes, as listed in ARCHITECTURE.md Section 3.
+
+```bash
+docker compose --profile mock --profile simulation --profile external down
+docker compose --profile external up -d
+curl -fsS http://127.0.0.1:8000/status
+docker compose --profile external down   # when finished
+```
+
+Topic names, frames, and lifecycle names are parameters in
+`src/vlm_nav_bringup/config/low_memory.yaml`.
+
+**Gazebo 3D window (optional).** Run this in a second terminal on the Linux
+desktop while the simulation is running:
+
+```bash
+bash scripts/runtime/open_sim_gui.sh
+```
+
+Close the window or press Ctrl+C to stop the GUI. The simulation keeps running.
+The GUI needs an X11 or XWayland desktop session. It adds CPU and memory use.
+
+**Native ROS 2 Jazzy (development).** Docker is the supported path. For a native
+install, see the section "Native build" in ARCHITECTURE.md Section 8.1.
+
+## 7. Test the mission assistant
+
+The mission assistant adds a gateway with a PIN login, mission planning, per-stop photos and
+classification, PDF reports, and a confirmed email send. Test it in the order below. Each step
+says what to expect and what a failure means. Steps 1–3 need no robot and no model.
+
+**Status:** unit tests, compose validation, and the clean-checkout test pass (2026-11-29, see
+`docs/validation.md`). Each new end-to-end run should be recorded in `docs/validation.md`.
+
+### 0. Create the project virtualenv (once)
+
+All Python commands in this project run from `.venv`, never from your system or user packages:
+
+```bash
+python3 -m pip install --user virtualenv                 # tool used only to create the venv
+python3 -m virtualenv .venv
+./.venv/bin/python -m pip install pytest numpy opencv-python-headless reportlab pypdf flask qdrant-client fastembed pyyaml
+```
+
+Then use `./.venv/bin/python` in place of `python3` in every command below.
+
+### 1. Unit tests (no robot, no network)
+
+```bash
+PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
+```
+
+Expected: all tests pass (365 at the last run, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+with `-k` to see the reason.
+
+### 2. Configuration
+
+```bash
+bash scripts/dev/cleanup.sh --dry-run                     # lists cleanup items; deletes nothing
+python3 scripts/runtime/check_placeholders.py                  # names any missing .env value
+docker compose -f compose.yaml -f compose.gpu.yaml --profile simulation config -q && echo "config ok"
+```
+
+`check_placeholders.py` prints `All required placeholders are set.` when `.env` is complete.
+If it lists a name, set that value in `.env` (copy from `.env.example`).
+
+### 3. Create the operator PIN
+
+```bash
+python3 -m vlm_nav.auth      # type the PIN, press Enter; copy the printed line
+```
+
+Put the printed value in `.env` as `PIN_HASH=`, with each `$` written as `$$`. The PIN must be
+at least 6 characters. Never put the PIN itself in `.env`.
+
+### 3b. Create the HTTPS certificate
+
+The phone login needs HTTPS, because the session cookie is Secure. The certificate is self-signed
+and is made once from `LAN_HOST` in `.env`:
+
+```bash
+bash scripts/runtime/make_certs.sh            # creates certs/lan.pem and certs/lan-key.pem (kept if they exist)
+bash scripts/runtime/make_certs.sh --force    # replaces them; every phone must trust the new file again
+```
+
+- `certs/` is git-ignored. The private key `certs/lan-key.pem` must never be shared or committed.
+- The certificate is valid for 365 days and for the IP in `LAN_HOST`, `127.0.0.1`, and `localhost`.
+  Recreate it when the LAN IP changes or when it expires.
+- The browser warning is expected for a self-signed certificate. Accept it once on each device, or
+  import `certs/lan.pem` into the phone's trusted certificates.
+
+### 4. Build and start the gateway in the container
+
+```bash
+bash scripts/runtime/workshop.sh setup gpu        # builds the ROS image (includes the gateway code)
+bash scripts/runtime/workshop.sh start gpu
+docker compose --profile simulation ps    # gateway should show Up
+curl -fsS -o /dev/null -w "%{http_code}\n" http://$(grep ^LAN_HOST .env | cut -d= -f2):$(grep ^GATEWAY_PORT .env | cut -d= -f2)/
+```
+
+Expected: `200`. If the gateway exits, read its message with
+`docker compose --profile simulation logs --tail 50 gateway`. A missing `PIN_HASH` is the most
+common cause.
+
+The gateway listens on the LAN address in `LAN_HOST`. Until HTTPS is set up, use it only on a
+trusted network. Do not expose the port to the internet.
+
+### 5. Browser test on this PC
+
+Open `http://127.0.0.1:8443` (or the `LAN_HOST` address) and check each step:
+
+1. Enter the PIN. A wrong PIN is refused; six wrong attempts in a minute are throttled.
+2. Type `check aisle A and the dock`, press **Create**. Two stops appear under *Proposed route*.
+3. Press **Approve route**, then **Run mission**. The flow graph moves through *Checks*.
+4. At *Report*, press **Build PDF**. The PDF appears under `data/reports` in the volume.
+5. Enter a recipient but leave the confirmation box unticked. **Send** must be refused.
+6. Press **STOP** during a run. The mission pauses and **Resume** appears.
+
+A stop with no reachable route is recorded with its reason in the timeline.
+
+### 6. Email (only with your approval)
+
+Sending mail leaves the machine. Test it once, with the recipient you choose, after you have
+checked the PDF in step 5:
+
+1. Enter the recipient and tick the confirmation box.
+2. Press **Send by email**. The timeline shows `Report sent.` on success.
+3. Check the send log in the volume (`send.log`). It records the recipient and the outcome, never
+   the password.
+
+### 7. Voice (optional, after approval of the speech model)
+
+The audio container is tested with fake audio in the unit tests. The Whisper model is downloaded
+and the audio service reports healthy; the Spanish and English end-to-end tests are still to be
+recorded (plan section 11, phase 3). Run the audio contract tests alone with:
+
+```bash
+PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test/test_audio.py
+```
+
+### 8. Cleanup after the demo
+
+```bash
+bash scripts/dev/cleanup.sh          # asks about each item: y removes it, Enter keeps it
+```
+
+Mission reports may be deliverables; answer `N` to the mission data folder until you have copied
+them out.
+
+## Test the API (endpoints)
+
+The mission gateway serves a JSON API on the LAN address (`LAN_HOST`, port `GATEWAY_PORT`).
+Every route except login needs the session cookie from `/api/login`. Use `-k` with curl because
+the certificate is self-signed. Set the variables once:
+
+```bash
+H=https://192.168.1.50:8443                      # your LAN_HOST and GATEWAY_PORT
+JAR=/tmp/vlm_session.txt                           # cookie jar (keep it out of the repo)
+```
+
+### 1. Log in and check the session
+
+```bash
+curl -sk -c $JAR -H 'Content-Type: application/json' -d '{"pin":"YOUR_PIN"}' $H/api/login
+#  200 {"ok": true}            the session cookie is saved in $JAR
+#  401 {"error": {"code": "PIN_INVALID"}}      wrong PIN
+#  429 {"error": {"code": "PIN_RATE_LIMITED"}} too many wrong PINs in a minute
+
+curl -sk -b $JAR $H/api/status
+#  200 {"ok": true, "active_mission": null, "missions": [...]}
+#  401 without a valid cookie
+```
+
+### 2. Mission lifecycle (routes, in order)
+
+| Step | Request | Expected result |
+|---|---|---|
+| Create | `POST /api/missions` `{"text": "check the home dock", "language": "en"}` | 201, `state: "pending"` |
+| Plan | `POST /api/missions/<id>/plan` | `state: "approving"`, with `stops` and their checks |
+| Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
+| Run | `POST /api/missions/<id>/run` | 202; the run continues in the background and builds the PDF at the end (`state: "done"`) |
+| Read | `GET /api/missions/<id>` | current `state`, `stops`, `labels` |
+| Events | `GET /api/missions/<id>/events?since=0` | NDJSON, one event per line, with `seq` |
+| Stop | `POST /api/missions/<id>/stop` | `state: "paused"`; motion is cancelled |
+| Resume | `POST /api/missions/<id>/resume` `{"confirmed": true}` | `state: "running"` |
+| Report | `POST /api/missions/<id>/report` | Not needed after a run: the PDF is built when the run finishes. Once the mission is `done`, this returns 409 `MISSION_STATE_INVALID` |
+| Send | `POST /api/missions/<id>/send` `{"recipient": "...", "confirmed": true}` | `{"ok": true}`; without `confirmed` it is refused |
+| Journal | `GET /api/journal/<id>` | every accepted and rejected input, with its reason code |
+
+Example, creating and checking a mission:
+
+```bash
+ID=$(curl -sk -b $JAR -H 'Content-Type: application/json' \
+     -d '{"text":"check the home dock"}' $H/api/missions | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+curl -sk -b $JAR -X POST $H/api/missions/$ID/plan
+curl -sk -b $JAR -X POST $H/api/missions/$ID/approve
+curl -sk -b $JAR "$H/api/missions/$ID/events?since=0"
+```
+
+### 3. Agent missions (natural-language goal)
+
+| Step | Request | Expected result |
+|---|---|---|
+| Create and plan | `POST /api/agent/missions` `{"text": "find the red chair"}` | 201, `targets: ["red chair"]`, `state: "approving"`; 503 if the agent is not connected |
+| Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
+| Run | `POST /api/missions/<id>/agent/run` | 202; 409 if the goal is not approved yet |
+
+### 4. Settings
+
+```bash
+curl -sk -b $JAR $H/api/settings                                    # report_recipient, sender_address
+curl -sk -b $JAR -X PUT -H 'Content-Type: application/json' \
+     -d '{"report_recipient":"client@example.com"}' $H/api/settings  # 400 SETTING_INVALID for a bad address
+```
+
+### 5. Error format
+
+Every error has the same shape: `{"error": {"code": "<REASON_CODE>", "message": "..."}}`. The code is
+the reason from `src/vlm_nav/vlm_nav/reasons.py`, so a test can check the code and not the wording.
+
+### 6. Tests without a robot, a browser, or a network
+
+The API is tested in the unit suite with Flask's test client, so no server is needed:
+
+```bash
+PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test/test_gateway.py src/vlm_nav/test/test_agent_service.py
+```
+
+Expected: all pass. The sessions, PIN rate limit, mission routes, settings, and the agent routes are covered.
+
+Do not put the PIN, the cookie file, or the Gmail password in a command you share.
+
+## Troubleshooting
+
+| Symptom | Check | Fix |
+| --- | --- | --- |
+| `Missing prerequisite: docker` (or `curl`, `python3`) | `which docker` | Install the missing tool. |
+| `GPU setup requires NVIDIA drivers` | `nvidia-smi` | Install the NVIDIA driver and the Container Toolkit, or use `cpu`. |
+| Status stays `ready: false` | `curl -fsS http://127.0.0.1:8000/status` and the `reasons` list | Wait a few minutes after start. If a reason persists, restart: `stop`, then `start`. |
+| Model missing: `ollama show vlm` fails | `docker compose logs inference` | Run `bash scripts/runtime/workshop.sh setup gpu` (or `cpu`). |
+| Port 8000 or 8081 already in use | `ss -ltnp \| grep -E ':8000\|:8081'` | Stop the other program, or change `WEB_PORT` in `.env`. |
+| Start refused: another mode is running | the message names the mode | `bash scripts/runtime/workshop.sh stop`, then start again. |
+| `Cannot confirm application idle; backend switch aborted` | `curl -fsS http://127.0.0.1:8000/status` | Wait for the current request to finish or cancel it. |
+| `A demo operation is active or the robot is moving` | the browser status | Cancel in the browser, wait for `stationary`, then retry. |
+| Detection never returns a box, or the model answers with empty text | `docker compose --profile simulation exec inference ollama ps`, then `curl -s http://127.0.0.1:8081/v1/models` | The default tag `qwen3-vl:latest` is a thinking model and returns no answer. Use the instruct tag. See the caveat at the top of "How the application works". |
+| Inference is slow or GPU is not used | `docker compose --profile simulation exec inference ollama ps` | Check the PROCESSOR column. Use GPU mode on NVIDIA hardware, or accept CPU timings. |
+| Robot does not move, or sensors look stale | `docker compose --profile simulation logs --tail 100 simulation application` | Check the logs for errors. Then `stop` and `start`. |
+| Out of memory, containers killed | `docker inspect` the container, or `dmesg \| tail` | Close other programs, or raise `SIMULATION_MEMORY` or `INFERENCE_MEMORY` in `.env`. An OOM kill is a failed run. |
+| Robot agent stops with `HTTP Error 500` or `Connection refused` | `docker inspect -f '{{.State.OOMKilled}}' turtlebot4_vla_object_finder-inference-1` | The model server ran out of memory. Raise `INFERENCE_MEMORY` in `.env` (12g is the tested value), then `stop` and `start`. |
+| Robot agent or trials never reach a goal; the robot is far from home | `docker compose --profile simulation exec -T simulation` and the robot pose in Gazebo | Restart the whole stack (`stop`, then `start`). Restarting only the navigator resets localization to home while the robot is elsewhere. |
+| Changes do not take effect | Did you rebuild? | Configuration and code are copied into the image. Run `stop`, `setup`, `start`. |
+
+**Logs.** Recent logs from the demo services:
+
+```bash
+docker compose --profile simulation logs --tail 100 inference simulation application
+```
+
+Follow the logs live with `-f`. Press Ctrl+C to stop viewing; the containers keep running.
+
+**Cleanup.** `bash scripts/runtime/workshop.sh stop` removes the containers. Deleting the
+volume `vlm-workshop-ollama` removes the model for every project that uses it.
+Only do that when you want to free the disk space. To rebuild everything from
+scratch, remove the ROS image with `docker image rm vlm-workshop-ros:local` and
+run `setup` again.
+
+## Repository layout
+
+```text
+turtlebot4_vla_object_finder/
+├── README.md              # this guide
+├── ARCHITECTURE.md        # design, interfaces, open items
+├── compose.yaml           # services and profiles
+├── compose.gpu.yaml       # NVIDIA GPU overlay for inference
+├── .env.example           # settings; copied to .env by setup
+├── docker/                # ROS image and entrypoint
+├── docs/plan.md          # agreed plan and open decisions
+├── scripts/               # workshop.sh (entry point), run_demo.sh, verify_demo.py, measure_image_factor.py, ...
+├── docs/                  # architecture.md, validation.md, media/, figures/
+└── src/                   # ROS 2 packages (colcon workspace)
+    ├── vlm_nav_bringup/   # launch files and configuration (start here to tune)
+    ├── vlm_nav/           # navigator, VLM adapter, search logic
+    ├── vlm_nav_web/       # browser interface
+    ├── vlm_nav_sim/       # warehouse world, robot, bridge
+    ├── vlm_nav_msgs/      # action and service definitions
+    └── vlm_nav_demo/      # mock inference and check tools
+```
+
+## Provenance and licence
+
+The workflow and action interface are adapted from
+[metanav/VLM_ROS_2_Dragonwing_IQ-9075](https://github.com/metanav/VLM_ROS_2_Dragonwing_IQ-9075),
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The robot and warehouse come from the official
+[TurtleBot 4 Jazzy simulator](https://github.com/turtlebot/turtlebot4_simulator/tree/jazzy),
+[TurtleBot 4](https://github.com/turtlebot/turtlebot4/tree/jazzy), and
+[iRobot Create 3](https://github.com/iRobotEducation/create3_sim/tree/jazzy)
+packages. Warehouse asset versions and checksums are pinned in
+`scripts/runtime/warehouse_assets.lock.json`. The runtime does not fetch these files.
+
+The local CPU inference replaces the vendor runtime from the original project.
+The ROS nodes, web UI, scripts, and deployment files are
+written for this project.

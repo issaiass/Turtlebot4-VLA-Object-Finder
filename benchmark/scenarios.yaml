@@ -1,0 +1,59 @@
+# Benchmark scenarios (plan section 18, task 11.1). Version 2 (2026-12-02): woman-sitting-on-chair replaces
+# cardboard-box-centre. Version 1 (2026-12-01) is kept in scenarios_v1.yaml.
+#
+# Object positions are the spawn positions in src/vlm_nav_sim/launch/sim.launch.py (map frame, metres); the
+# sitting person's is its model pose in the generated warehouse.sdf.
+# Every trial starts at the home dock (-3.0, -1.0), which is the fair-start rule in docs/validation.md:
+# a trial that does not start at home is not counted as a miss.
+#
+# Fields:
+#   id           stable name used in results and reports
+#   instruction  the typed mission, as the operator would write it
+#   require      landmark names the agent must find (must match the label names it stores)
+#   truth        known position of the target, for the position error
+#   max_steps    step budget for the trial (the project default is 40)
+#   note         why the scenario is in the set
+version: 2
+home: {x: -3.0, y: -1.0}
+scenarios:
+  - id: blue-barrel-near
+    instruction: "find the blue barrel and come home"
+    require: ["blue barrel"]
+    truth: {name: "blue barrel", x: 0.4, y: -1.85}
+    max_steps: 40
+    note: "Near object, visible from the start area. Baseline case."
+
+  - id: woman-sitting-on-chair
+    instruction: "find the person sitting and come home"
+    require: ["person sitting"]
+    truth: {name: "person sitting", x: 14.3, y: -4.0}
+    max_steps: 40
+    note: "Only sitting person in the world (Person 0, on chair_1). Remote; an empty chair stands 1.5 m away."
+
+  - id: orange-cone-mid
+    instruction: "find the orange cone and come home"
+    require: ["orange cone"]
+    truth: {name: "orange cone", x: 3.0, y: -1.0}
+    max_steps: 40
+    note: "Mid-range object; needs a short search."
+
+  - id: yellow-box-far
+    instruction: "find the yellow box and come home"
+    require: ["yellow box"]
+    truth: {name: "yellow box", x: 6.0, y: -1.0}
+    max_steps: 40
+    note: "Far object; tests the viewpoint search."
+
+  - id: green-crate-remote
+    instruction: "find the green crate and come home"
+    require: ["green crate"]
+    truth: {name: "green crate", x: -5.0, y: -0.75}
+    max_steps: 40
+    note: "Remote object; tests the bounded map search."
+
+  - id: red-chair-second-layout
+    instruction: "find the red chair and come home"
+    require: ["red chair"]
+    truth: {name: "red chair", x: -1.0, y: 4.5}
+    max_steps: 40
+    note: "Second layout, behind the start. Known failure area (docs/validation.md, 2026-11-29 and 2026-11-30). Reliability step 1 in section 35."

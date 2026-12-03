@@ -1,0 +1,67 @@
+// System block diagram: containers, blocks, and the links between them.
+// Render: dot -Tsvg system_blocks.dot -o system_blocks.svg
+digraph system {
+  graph [rankdir=TB, newrank=true, fontname="Helvetica", fontsize=12, bgcolor="white", nodesep=0.4, ranksep=0.7, pad=0.3, labelloc=t];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef3fb", color="#4a6fa5"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  subgraph cluster_phone { label="Operator device (phone or PC browser, LAN)"; style="rounded,dashed"; color="#999999";
+    page [label="Mission page\n(PIN, composer, flow graph,\nroute approval, STOP, report, send)", fillcolor="#fff7e6", color="#b07d2b"];
+  }
+
+  subgraph cluster_app { label="container: application (ROS 2 Jazzy, host network)"; style="rounded"; color="#4a6fa5";
+    gw   [label="Mission gateway\nFlask · PIN · sessions · NDJSON events"];
+    svc  [label="Mission service\nstate machine · approval · per-stop checks"];
+    exe  [label="ROS executor\nNav2 goals · camera frames"];
+    plan [label="Planner\nparse · map and clearance checks"];
+    cls  [label="Classifier\nverdict per object"];
+    rep  [label="Report\nPDF · SHA-256 · summary"];
+    mail [label="Email gate\nconfirmed send · log"];
+    set  [label="Settings and journal\n(JSON files)"];
+    nav  [label="Navigator (existing)\nVlmNavigate action"];
+    nav2 [label="Nav2\nplanner · controller · AMCL"];
+  }
+
+  subgraph cluster_ai { label="container: inference (Ollama)"; style="rounded"; color="#4a6fa5";
+    llm [label="Ollama\nqwen3-vl:4b-instruct\n(vision, planning, summary)"];
+  }
+
+  subgraph cluster_audio { label="container: audio (planned, unverified)"; style="rounded,dashed"; color="#999999";
+    aud [label="Audio service (Flask)\nWhisper STT · Piper TTS (planned)"];
+  }
+
+  subgraph cluster_sim { label="container: simulation (Gazebo)"; style="rounded"; color="#4a6fa5";
+    sim [label="Gazebo warehouse\nTurtleBot 4: camera, depth, lidar, odom"];
+  }
+
+  subgraph cluster_store { label="named volumes"; style="rounded"; color="#888888";
+    mv [label="vlm-workshop-missions\nmissions · photos · reports · journal", shape=cylinder, fillcolor="#eef7ee", color="#3c7a3c"];
+    ov [label="vlm-workshop-ollama\nmodel weights (shared)", shape=cylinder, fillcolor="#eef7ee", color="#3c7a3c"];
+  }
+
+  mailsrv [label="Gmail SMTP\nsmtp.gmail.com:587 (TLS)", shape=box, style="rounded,dashed", fillcolor="#fdf0f0", color="#bb3333"];
+
+  page -> gw   [label="HTTPS/HTTP: /api/*  (NDJSON)"];
+  gw -> svc    [label="create · plan · approve · run"];
+  svc -> plan  [label="proposed stops"];
+  plan -> exe  [label="check_route()"];
+  svc -> exe   [label="navigate · photo · classify"];
+  exe -> nav2  [label="NavigateToPose\nComputePathToPose"];
+  exe -> llm   [label="HTTP /v1/chat/completions"];
+  cls -> svc   [label="findings"];
+  svc -> cls   [label="labels, text"];
+  svc -> rep   [label="PDF request"];
+  rep -> mail  [label="PDF path"];
+  mail -> mailsrv [label="STARTTLS, app password", style=dashed];
+  svc -> set   [label="journal events"];
+  gw -> set    [label="settings"];
+  set -> mv    [style=dotted, arrowhead=none];
+  rep -> mv    [style=dotted, arrowhead=none];
+  nav2 -> sim  [label="/cmd_vel (remapped)"];
+  sim -> nav2  [label="/scan, /odom, /clock, /tf"];
+  sim -> exe   [label="/camera/color/image_raw, /map"];
+  llm -> ov    [style=dotted, arrowhead=none];
+  page -> aud  [label="audio (planned)", style=dashed];
+  aud -> gw    [label="transcript (planned)", style=dashed];
+  nav -> nav2  [label="NavigateToPose (existing single-goal path)", style=dotted];
+}

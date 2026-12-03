@@ -1,0 +1,395 @@
+"""HTTP gateway for the mission assistant (plan epics 4, 6, and 7).
+
+Routes (all JSON; errors carry a reason code):
+  POST /api/login                     {pin}              -> session cookie
+  POST /api/logout
+  GET  /api/status
+  POST /api/missions                  {text, language}
+  POST /api/missions/<id>/plan
+  POST /api/missions/<id>/approve
+  POST /api/missions/<id>/run
+  POST /api/missions/<id>/stop        always allowed with a session
+  POST /api/missions/<id>/resume      {confirmed: true}
+  POST /api/missions/<id>/report
+  POST /api/missions/<id>/send        {recipient, confirmed: true}
+  GET  /api/missions/<id>/events?since=N   NDJSON, one event per line
+  GET  /api/journal/<id>
+  GET  /api/missions/<id>/debug   zip: mission, events, journal, photo hashes
+  GET  /api/settings   PUT /api/settings   {report_recipient, sender_address}
+  GET  /                              the phone-first page
+
+The app is created by a factory, so tests drive it with Flask's test client and no network.
+"""
+
+import json
+import threading
+import urllib.error
+import urllib.request
+from collections import Counter
+from pathlib import Path
+
+from flask import Flask, Response, jsonify, request, send_from_directory
+
+from vlm_nav.debug_bundle import build_bundle
+from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
+from vlm_nav.reasons import RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED
+from vlm_nav.settings import gmail_app_password
+
+DEFAULT_WEB = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
+ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 409}
+
+
+MAX_VOICE_BYTES = 5 * 1024 * 1024
+
+
+def create_app(
+    service,
+    settings,
+    pin_hash,
+    zones,
+    report_dir="reports",
+    smtp_factory=None,
+    sender=None,
+    journal_log=None,
+    session_ttl=1800,
+    enforce_lan=True,
+    web_root=DEFAULT_WEB,
+    background=True,
+    agent_executor=None,
+    voice_url=None,
+):
+    app = Flask(__name__, static_folder=None)
+    web_root = Path(web_root)
+    sessions = Sessions(ttl_seconds=session_ttl)
+    login = Login(pin_hash, sessions, RateLimiter(limit=5, window=60))
+    zone_poses = dict(zones)
+    report_dir = Path(report_dir)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    send_log = Path(journal_log or report_dir / "send.log")
+    app.config["sessions"] = sessions
+
+    def error(exc):
+        status = ERROR_STATUS.get(exc.code, 400)
+        return jsonify({"error": exc.to_dict()}), status
+
+    @app.errorhandler(RejectedInput)
+    def handle_rejected(exc):
+        return error(exc)
+
+    def require_session(handler):
+        def wrapper(*args, **kwargs):
+            if enforce_lan and not lan_only(request.remote_addr or ""):
+                return jsonify({"error": {"code": PIN_INVALID, "message": "Access is limited to the LAN."}}), 403
+            if not sessions.valid(request.cookies.get("vlm_session")):
+                return jsonify({"error": {"code": PIN_INVALID, "message": "Log in with your PIN first."}}), 401
+            return handler(*args, **kwargs)
+
+        wrapper.__name__ = handler.__name__
+        return wrapper
+
+    @app.get("/")
+    def index():
+        return send_from_directory(web_root / "templates", "mission.html")
+
+    @app.get("/static/<path:name>")
+    def static_files(name):
+        return send_from_directory(web_root / "static", name)
+
+    @app.post("/api/login")
+    def api_login():
+        if enforce_lan and not lan_only(request.remote_addr or ""):
+            return jsonify({"error": {"code": PIN_INVALID, "message": "Access is limited to the LAN."}}), 403
+        pin = (request.get_json(silent=True) or {}).get("pin", "")
+        token = login.attempt(request.remote_addr or "unknown", str(pin))
+        response = jsonify({"ok": True})
+        response.headers["Set-Cookie"] = session_cookie(token, session_ttl)
+        return response
+
+    @app.post("/api/logout")
+    def api_logout():
+        sessions.revoke(request.cookies.get("vlm_session"))
+        response = jsonify({"ok": True})
+        response.headers["Set-Cookie"] = session_cookie("", 0)
+        return response
+
+    @app.get("/api/status")
+    @require_session
+    def api_status():
+        return jsonify(
+            {"ok": True, "active_mission": service.active, "missions": [m.id for m in service.missions.values()][-20:]}
+        )
+
+    @app.post("/api/missions")
+    @require_session
+    def api_create():
+        body = request.get_json(silent=True) or {}
+        mission = service.create(body.get("text", ""), body.get("language", "en"))
+        return jsonify(_summary(mission)), 201
+
+    @app.post("/api/agent/missions")
+    @require_session
+    def api_agent_create():
+        """Create an agent mission from the instruction; the model proposes the goal, the operator approves it."""
+        if agent_executor is None:
+            return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": "The agent is not connected."}}), 503
+        body = request.get_json(silent=True) or {}
+        mission = service.create(body.get("text", ""), body.get("language", "en"))
+        service.plan_agent(mission.id, list(zone_poses))
+        return jsonify(_agent_summary(mission)), 201
+
+    @app.post("/api/missions/<mission_id>/agent/run")
+    @require_session
+    def api_agent_run(mission_id):
+        if agent_executor is None:
+            return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": "The agent is not connected."}}), 503
+        mission = service.get(mission_id)
+        if mission.state.value != "running":
+            raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
+        if background:
+            threading.Thread(
+                target=service.run_agent, args=(mission_id, agent_executor, report_dir), daemon=True
+            ).start()
+        else:
+            service.run_agent(mission_id, agent_executor, report_dir)
+        return jsonify(_agent_summary(mission)), 202
+
+    @app.get("/api/missions/<mission_id>")
+    @require_session
+    def api_get(mission_id):
+        return jsonify(_summary(service.get(mission_id)))
+
+    @app.post("/api/missions/<mission_id>/plan")
+    @require_session
+    def api_plan(mission_id):
+        mission = service.plan(mission_id, list(zone_poses), zone_poses)
+        return jsonify(_summary(mission))
+
+    @app.post("/api/missions/<mission_id>/approve")
+    @require_session
+    def api_approve(mission_id):
+        return jsonify(_summary(service.approve(mission_id)))
+
+    @app.post("/api/missions/<mission_id>/run")
+    @require_session
+    def api_run(mission_id):
+        mission = service.get(mission_id)
+        if mission.state.value != "running":
+            raise RejectedInput(MISSION_STATE_INVALID, "Approve the route before running it.")
+        if background:
+            threading.Thread(target=_run_safely, args=(service, mission_id, report_dir), daemon=True).start()
+        else:
+            _run_safely(service, mission_id, report_dir)
+        return jsonify(_summary(mission)), 202
+
+    @app.post("/api/missions/<mission_id>/stop")
+    @require_session
+    def api_stop(mission_id):
+        mission = service.stop(mission_id)
+        summary = _summary(mission)
+        if agent_executor is not None:
+            # The agent is stopped at once, even while a navigation goal runs. An unreachable bridge is reported.
+            try:
+                agent_executor.request_stop()
+                summary["agent_stop"] = "sent"
+            except OSError:
+                summary["agent_stop"] = "unreachable"
+        return jsonify(summary)
+
+    @app.post("/api/missions/<mission_id>/resume")
+    @require_session
+    def api_resume(mission_id):
+        body = request.get_json(silent=True) or {}
+        return jsonify(_summary(service.resume(mission_id, body.get("confirmed"))))
+
+    @app.post("/api/missions/<mission_id>/report")
+    @require_session
+    def api_report(mission_id):
+        out = service.report(mission_id, report_dir)
+        return jsonify({"ok": True, "pdf": out.name, "mission": _summary(service.get(mission_id))})
+
+    @app.post("/api/missions/<mission_id>/send")
+    @require_session
+    def api_send(mission_id):
+        body = request.get_json(silent=True) or {}
+        recipient = body.get("recipient") or settings.load()["report_recipient"]
+        if body.get("confirmed") is not True:
+            raise RejectedInput(SEND_NOT_CONFIRMED, "Confirm the recipient before sending.")
+        ok = service.send(
+            mission_id,
+            recipient,
+            True,
+            sender or settings.load()["sender_address"],
+            gmail_app_password(),
+            send_log,
+            smtp_factory=smtp_factory or _smtp(),
+        )
+        return jsonify({"ok": ok})
+
+    @app.get("/api/missions/<mission_id>/events")
+    @require_session
+    def api_events(mission_id):
+        since = int(request.args.get("since", 0))
+        mission = service.get(mission_id)
+        lines = (json.dumps(e.to_dict()) + "\n" for e in mission.log.since(since))
+        return Response(lines, mimetype="application/x-ndjson")
+
+    @app.get("/api/missions/<mission_id>/rejections")
+    @require_session
+    def api_rejections(mission_id):
+        """Rejected inputs of a mission, counted by reason code, with the source and time of each."""
+        service.get(mission_id)
+        rejected = [e for e in service.journal.read(mission_id) if e.get("decision") == "rejected"]
+        counts = Counter(entry["reason"] for entry in rejected)
+        rows = [{"ts": e["ts"], "source": e["source"], "reason": e["reason"]} for e in rejected]
+        return jsonify({"counts": dict(counts), "rejections": rows})
+
+    @app.get("/api/missions/<mission_id>/debug")
+    @require_session
+    def api_debug_bundle(mission_id):
+        """Zip with the mission, its event log, its journal, and each photo's current SHA-256."""
+        mission = service.get(mission_id)
+        payload = build_bundle(
+            mission=mission,
+            summary=_summary(mission),
+            events=mission.log.since(0),
+            journal=service.journal.read(mission_id),
+        )
+        return Response(
+            payload,
+            mimetype="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{mission_id}-debug.zip"'},
+        )
+
+    @app.get("/api/journal/<mission_id>")
+    @require_session
+    def api_journal(mission_id):
+        return jsonify({"entries": service.journal.read(mission_id)})
+
+    @app.post("/api/voice/speak")
+    @require_session
+    def api_speak():
+        """Text to speech for the page: returns WAV audio from the speech service. Nothing is stored here."""
+        if voice_url is None:
+            return jsonify({"error": {"code": "VOICE_NOT_CONNECTED", "message": "Voice output is not connected."}}), 503
+        body = request.get_json(silent=True) or {}
+        text, language = body.get("text"), body.get("language", "en")
+        if not isinstance(text, str) or not text.strip() or len(text) > 1000:
+            return (
+                jsonify({"error": {"code": "TOOL_ARG_INVALID", "message": "Text must be 1 to 1000 characters."}}),
+                400,
+            )
+        if language not in ("en", "es"):
+            return jsonify({"error": {"code": "TOOL_ARG_INVALID", "message": "Language must be en or es."}}), 400
+        upstream = urllib.request.Request(
+            f"{voice_url.rstrip('/')}/speak",
+            data=json.dumps({"text": text, "language": language}).encode(),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(upstream, timeout=120) as response:
+                return Response(response.read(), mimetype="audio/wav")
+        except urllib.error.HTTPError as error:
+            return (
+                jsonify({"error": {"code": "VOICE_FAILED", "message": f"Speech service refused ({error.code})."}}),
+                502,
+            )
+        except OSError:
+            return (
+                jsonify({"error": {"code": "VOICE_NOT_CONNECTED", "message": "Speech service is not reachable."}}),
+                503,
+            )
+
+    @app.post("/api/voice/transcribe")
+    @require_session
+    def api_voice():
+        """Speech to text for the mission box. The audio is sent to the audio service and not stored here."""
+        if voice_url is None:
+            return jsonify({"error": {"code": "VOICE_NOT_CONNECTED", "message": "Voice input is not connected."}}), 503
+        content_type = request.headers.get("Content-Type", "")
+        if not content_type.startswith("audio/"):
+            return jsonify({"error": {"code": "AUDIO_TYPE", "message": "Send audio/* content."}}), 415
+        audio = request.get_data(cache=False)
+        if not audio or len(audio) > MAX_VOICE_BYTES:
+            return jsonify({"error": {"code": "AUDIO_SIZE", "message": "Recording is empty or longer than 5 MB."}}), 413
+        languages = [lang for lang in request.args.get("languages", "en,es").split(",") if lang in ("en", "es")]
+        url = f"{voice_url.rstrip('/')}/transcribe?languages={','.join(languages or ['en'])}"
+        upstream = urllib.request.Request(url, data=audio, method="POST", headers={"Content-Type": content_type})
+        try:
+            with urllib.request.urlopen(upstream, timeout=120) as response:
+                return jsonify(json.loads(response.read()))
+        except urllib.error.HTTPError as error:
+            return (
+                jsonify(
+                    {"error": {"code": "VOICE_FAILED", "message": f"Speech service refused the audio ({error.code})."}}
+                ),
+                502,
+            )
+        except OSError:
+            return (
+                jsonify({"error": {"code": "VOICE_NOT_CONNECTED", "message": "Speech service is not reachable."}}),
+                503,
+            )
+
+    @app.get("/api/settings")
+    @require_session
+    def api_settings_get():
+        return jsonify(settings.load())
+
+    @app.put("/api/settings")
+    @require_session
+    def api_settings_put():
+        return jsonify(settings.save(**(request.get_json(silent=True) or {})))
+
+    return app
+
+
+def _summary(mission):
+    return {
+        "id": mission.id,
+        "state": mission.state.value,
+        "text": mission.text,
+        "stops": [
+            {
+                "id": s.id,
+                "reason": s.reason,
+                "x": s.x,
+                "y": s.y,
+                "status": s.status,
+                "findings": s.findings or [],
+                "photo": bool(s.photo),
+                "time": s.time,
+            }
+            for s in mission.stops
+        ],
+        "labels": mission.labels,
+        "last_seq": len(mission.log),
+    }
+
+
+def _agent_summary(mission):
+    goal = mission.goal
+    return {
+        "id": mission.id,
+        "state": mission.state.value,
+        "text": mission.text,
+        "targets": [t.name for t in goal.targets] if goal else [],
+        "end_actions": [e.action for e in goal.end_actions] if goal else [],
+        "landmarks": mission.landmarks,
+        "last_seq": len(mission.log),
+    }
+
+
+def _run_safely(service, mission_id, report_dir):
+    try:
+        mission = service.run(mission_id)
+        if mission.state.value == "reporting":
+            service.report(mission_id, report_dir)
+    except RejectedInput:
+        pass
+
+
+def _smtp():
+    import smtplib
+
+    return smtplib.SMTP

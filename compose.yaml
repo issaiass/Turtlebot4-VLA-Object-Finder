@@ -1,0 +1,163 @@
+x-ros: &ros
+  image: vlm-workshop-ros:local
+  build:
+    context: .
+    dockerfile: docker/ros.Dockerfile
+  network_mode: host
+  init: true
+  environment: &ros-env
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
+    RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+    FASTDDS_BUILTIN_TRANSPORTS: UDPv4
+  shm_size: 64m
+  stop_grace_period: 20s
+services:
+  mock:
+    <<: *ros
+    profiles: [mock]
+    restart: unless-stopped
+    mem_limit: 768m
+    command: [ros2, launch, vlm_nav_bringup, mock.launch.py, 'web_port:=${WEB_PORT:-8000}']
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:${WEB_PORT:-8000}/status']
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
+  inference:
+    image: ollama/ollama:0.40.18
+    profiles: [simulation, external]
+    restart: unless-stopped
+    network_mode: host
+    init: true
+    mem_limit: ${INFERENCE_MEMORY:-6g}
+    memswap_limit: ${INFERENCE_MEMORY:-6g}
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      # Host networking: bind to localhost only, on the port the application expects.
+      OLLAMA_HOST: 127.0.0.1:8081
+      OLLAMA_KEEP_ALIVE: '-1'
+      OLLAMA_NUM_PARALLEL: '1'
+      # With the default f16 K/V cache, qwen3-vl on CUDA (Ollama 0.40.10/0.40.11) degenerated
+      # into "GGGG..." answers and stayed broken until restart; a q8_0 cache (needs flash attention) did not.
+      OLLAMA_FLASH_ATTENTION: '1'
+      OLLAMA_KV_CACHE_TYPE: q8_0
+    # First start pulls the model (3.2 GB) and names it "vlm", the name the code asks for.
+    # Loading it before reporting healthy: the first request to a cold model took minutes.
+    entrypoint: [/bin/sh, -c]
+    command:
+      - (until ollama list >/dev/null 2>&1; do sleep 1; done;
+         ollama pull ${VLM_MODEL:-qwen3-vl:4b-instruct} && { ollama rm vlm >/dev/null 2>&1 || true; ollama cp ${VLM_MODEL:-qwen3-vl:4b-instruct} vlm; };
+         ollama run vlm 'Say ok.' >/dev/null) &
+        exec ollama serve
+    healthcheck:
+      test: [CMD-SHELL, ollama ps | grep -q '^vlm']
+      interval: 10s
+      timeout: 5s
+      start_period: 30m
+      retries: 3
+  audio:
+    build:
+      context: .
+      dockerfile: audio/Dockerfile
+    image: vlm-workshop-audio:local
+    profiles: [simulation]
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: ${AUDIO_MEMORY:-2g}
+    memswap_limit: ${AUDIO_MEMORY:-2g}
+    environment:
+      STT_MODEL: ${STT_MODEL:-small}
+      AUDIO_DEVICE: ${AUDIO_DEVICE:-cpu}  # cpu by default; compose.gpu.yaml sets cuda (falls back to cpu if CUDA cannot load)
+    volumes:
+      - whisper:/root/.cache/huggingface  # speech model weights: downloaded once, kept across restarts
+      - piper-voices:/voices  # text-to-speech voices: downloaded on first use, kept across restarts
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 5
+  simulation:
+    <<: *ros
+    profiles: [simulation]
+    restart: unless-stopped
+    mem_limit: ${SIMULATION_MEMORY:-1536m}
+    memswap_limit: ${SIMULATION_MEMORY:-1536m}
+    environment:
+      <<: *ros-env
+      SOFTWARE_RENDERING: '1'
+    command: [ros2, launch, vlm_nav_sim, sim.launch.py]
+  application:
+    <<: *ros
+    profiles: [simulation]
+    restart: unless-stopped
+    mem_limit: ${APPLICATION_MEMORY:-768m}
+    memswap_limit: ${APPLICATION_MEMORY:-768m}
+    depends_on:
+      inference:
+        condition: service_healthy
+      simulation:
+        condition: service_started
+    volumes:
+      - agent-photos:/ws/agent_photos  # robot photos; the gateway reads the same folder for the report
+    environment:
+      <<: *ros-env
+      AGENT_TOKEN: ${AGENT_TOKEN:-}  # agent bridge: the gateway's shared secret; the bridge refuses to start without it
+      AGENT_PORT: "8091"  # not 8090: the audio service uses 8090 on the same host network
+    command: [ros2, launch, vlm_nav_bringup, navigation.launch.py, 'web_port:=${WEB_PORT:-8000}', 'mapping:=${MAPPING:-false}']
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:${WEB_PORT:-8000}/status']
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 12
+  gateway:
+    <<: *ros
+    profiles: [simulation]
+    restart: unless-stopped
+    mem_limit: ${GATEWAY_MEMORY:-768m}
+    memswap_limit: ${GATEWAY_MEMORY:-768m}
+    environment:
+      <<: *ros-env
+      MISSION_STORE: /data
+      MISSION_EXECUTOR: ros
+      INFERENCE_URL: http://127.0.0.1:8081
+      WAYPOINT_CLEARANCE_M: ${WAYPOINT_CLEARANCE_M:-0.45}
+      PIN_HASH: ${PIN_HASH:-}  # required by the gateway; it exits with a message if empty
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
+      AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      TLS_CERT: /run/certs/lan.pem
+      TLS_KEY: /run/certs/lan-key.pem
+    volumes:
+      - missions:/data
+      - agent-photos:/ws/agent_photos:ro  # read-only view of the robot photos
+      - ./certs:/run/certs:ro  # TLS certificate and key: read-only bind, never baked into the image
+    depends_on:
+      application:
+        condition: service_healthy
+    command: [python3, /ws/scripts/run_gateway.py, '--host', '${LAN_HOST:-127.0.0.1}', '--port', '${GATEWAY_PORT:-8443}', '--zones', /ws/src/vlm_nav_bringup/config/zones.yaml]
+  external:
+    <<: *ros
+    profiles: [external]
+    restart: unless-stopped
+    mem_limit: ${APPLICATION_MEMORY:-768m}
+    depends_on:
+      inference:
+        condition: service_healthy
+    command: [ros2, launch, vlm_nav_bringup, app.launch.py, 'use_sim_time:=false', 'web_port:=${WEB_PORT:-8000}']
+volumes:
+  missions:
+    name: vlm-workshop-missions  # mission records, photos, reports, journal, settings
+  agent-photos:
+    name: vlm-workshop-agent-photos  # robot photos shared by the application (writes) and the gateway (reads)
+  piper-voices:
+    name: vlm-workshop-piper-voices  # text-to-speech voice files (Piper)
+  whisper:
+    name: vlm-workshop-whisper  # speech-to-text model weights (faster-whisper)
+  ollama:
+    name: vlm-workshop-ollama  # shared by all four workshop projects
+    external: true

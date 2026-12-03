@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Mission assistant</title>
+  <link rel="stylesheet" href="/static/mission.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span> Mission assistant</div>
+    <div class="right">
+      <span id="pill" class="pill" role="status" aria-live="polite">offline</span>
+      <button id="logout" class="ghost" hidden>Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="login" class="card login" aria-labelledby="login-title">
+      <h1 id="login-title">Enter your PIN</h1>
+      <p class="muted">Access is for devices on this network.</p>
+      <form id="login-form">
+        <label for="pin">PIN</label>
+        <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="one-time-code"
+               minlength="6" maxlength="64" required>
+        <button type="submit" class="primary wide">Unlock</button>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <section class="card composer" aria-labelledby="compose-title">
+        <h2 id="compose-title">New mission</h2>
+        <form id="compose">
+          <label for="text">What should the robot check?</label>
+          <textarea id="text" rows="3" placeholder="e.g. check aisle A for the red chair, then come home"></textarea>
+          <div class="row">
+            <select id="language" aria-label="Language">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+            <button type="button" id="mic" class="ghost" title="Hold to speak, release to transcribe">Hold to talk</button>
+            <button type="submit" class="primary">Create</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="flow-title">
+        <div class="head">
+          <h2 id="flow-title">Agent flow</h2>
+          <span id="mission-state" class="pill">no mission</span>
+        </div>
+        <svg id="flow" role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 720 120">
+          <desc id="flow-desc">Steps of the mission: intake, plan, approve, checks, report, email.</desc>
+        </svg>
+        <ol id="flow-text" class="sr-only"></ol>
+      </section>
+
+      <section id="route-card" class="card" hidden aria-labelledby="route-title">
+        <h2 id="route-title">Proposed route</h2>
+        <ol id="stops" class="stops"></ol>
+        <div class="row">
+          <button id="approve" class="primary">Approve route</button>
+          <button id="deny" class="ghost">Deny</button>
+        </div>
+      </section>
+
+      <section class="card controls" aria-label="Robot controls">
+        <button id="run" class="primary wide" disabled>Run mission</button>
+        <button id="stop" class="danger wide">STOP</button>
+        <button id="resume" class="ghost wide" hidden>Resume after stop</button>
+      </section>
+
+      <section class="card" aria-labelledby="rejections-title">
+        <h2 id="rejections-title">Rejected inputs</h2>
+        <p class="hint">Inputs the system refused, with the reason code. Nothing here has moved the robot.</p>
+        <ul id="rejections" class="timeline"><li>No rejected inputs.</li></ul>
+      </section>
+
+      <section class="card" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Timeline</h2>
+        <ol id="timeline" class="timeline" aria-live="polite"></ol>
+        <div class="row">
+          <button type="button" id="speak" class="ghost">Read latest aloud</button>
+        </div>
+        <audio id="speech-audio" hidden></audio>
+      </section>
+
+      <section id="settings-card" class="card" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <p class="hint">Who receives reports, and the sender address. No password is stored here.</p>
+        <form id="settings">
+          <label for="report-recipient">Report recipient</label>
+          <input id="report-recipient" type="email" autocomplete="email" required>
+          <label for="sender-address">Sender address</label>
+          <input id="sender-address" type="email" autocomplete="email" required>
+          <div class="row">
+            <button type="submit" class="primary">Save settings</button>
+          </div>
+          <p id="settings-status" class="hint" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="report-card" class="card" hidden aria-labelledby="report-title">
+        <h2 id="report-title">Report</h2>
+        <div class="row">
+          <button id="report" class="primary">Build PDF</button>
+        </div>
+        <form id="send" hidden>
+          <label for="recipient">Send to</label>
+          <input id="recipient" type="email" autocomplete="email" required>
+          <label class="check"><input id="confirm" type="checkbox" required> I confirm this recipient and the attached report.</label>
+          <button type="submit" class="primary wide">Send by email</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="toasts" class="toasts" role="alert" aria-live="assertive"></div>
+  <script src="/static/mission.js" defer></script>
+</body>
+</html>
