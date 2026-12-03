@@ -10,3 +10,6 @@ artifacts
 .venv
 certs
 data
+.env.*
+**/.pytest_cache
+.github

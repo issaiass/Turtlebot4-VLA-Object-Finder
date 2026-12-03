@@ -6,6 +6,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
+.env.*
+!.env.example
 # Run outputs stay local, except the published benchmark results (plan task 11.5): JSON and Markdown only.
 # Debug zips and logs hold mission data and are never committed.
 artifacts/*
@@ -21,3 +23,6 @@ artifacts/benchmark/full-live-4-final/*
 !artifacts/benchmark/full-live-4-final/*.md
 .venv/
 certs/
+# Keys and certificates saved anywhere, not only in certs/
+*.pem
+*.key

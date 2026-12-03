@@ -71,6 +71,9 @@ Run these from the repository root. Each command says what to expect.
 # 1. Create your settings file once (never commit it)
 cp -n .env.example .env                       # then fill in PIN_HASH and LAN_HOST
 
+#    Create the HTTPS certificate in certs/ (needs openssl and LAN_HOST; the gateway refuses to start without it)
+bash scripts/runtime/make_certs.sh
+
 # 2. Build the images and download the model (first time only; slow)
 bash scripts/runtime/workshop.sh setup gpu            # or: cpu
 
@@ -82,7 +85,8 @@ curl -fsS http://127.0.0.1:8000/status
 
 # 5. Open the pages
 #    Navigator (one instruction):  http://127.0.0.1:8000
-#    Mission gateway (PIN login):  http://<LAN_HOST>:8443   (LAN_HOST is set in .env, e.g. 192.168.1.50)
+#    Mission gateway (PIN login):  https://<LAN_HOST>:8443  (LAN_HOST is set in .env, e.g. 192.168.1.50;
+#                                  accept the warning for the self-signed certificate)
 
 # 6. Stop everything when finished
 bash scripts/runtime/workshop.sh stop
@@ -98,7 +102,7 @@ bash scripts/runtime/workshop.sh stop
 | `inference` | Ollama 0.40.18 | 8081 (localhost) | Vision model |
 
 **Before you start:** the gateway needs `PIN_HASH` in `.env`, and it exits with a message if it is
-missing. Create the hash with `python3 -m vlm_nav.auth` (type the PIN, copy the output). Use
+missing. Create the hash with `PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth` (type the PIN, copy the output). Use
 `scripts/runtime/check_placeholders.py` to see which settings are still empty.
 
 **Mock mode (no simulator, no model):** see [Other ways to run](#other-ways-to-run).
@@ -664,7 +668,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (365 at the last run, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (502 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -681,7 +685,7 @@ If it lists a name, set that value in `.env` (copy from `.env.example`).
 ### 3. Create the operator PIN
 
 ```bash
-python3 -m vlm_nav.auth      # type the PIN, press Enter; copy the printed line
+PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth      # type the PIN, press Enter; copy the printed line
 ```
 
 Put the printed value in `.env` as `PIN_HASH=`, with each `$` written as `$$`. The PIN must be
@@ -690,7 +694,7 @@ at least 6 characters. Never put the PIN itself in `.env`.
 ### 3b. Create the HTTPS certificate
 
 The phone login needs HTTPS, because the session cookie is Secure. The certificate is self-signed
-and is made once from `LAN_HOST` in `.env`:
+and is made once with `openssl` from `LAN_HOST` in `.env` (an IPv4 address):
 
 ```bash
 bash scripts/runtime/make_certs.sh            # creates certs/lan.pem and certs/lan-key.pem (kept if they exist)
@@ -709,19 +713,19 @@ bash scripts/runtime/make_certs.sh --force    # replaces them; every phone must 
 bash scripts/runtime/workshop.sh setup gpu        # builds the ROS image (includes the gateway code)
 bash scripts/runtime/workshop.sh start gpu
 docker compose --profile simulation ps    # gateway should show Up
-curl -fsS -o /dev/null -w "%{http_code}\n" http://$(grep ^LAN_HOST .env | cut -d= -f2):$(grep ^GATEWAY_PORT .env | cut -d= -f2)/
+curl -fsS --cacert certs/lan.pem -o /dev/null -w "%{http_code}\n" https://$(grep ^LAN_HOST .env | cut -d= -f2):$(grep ^GATEWAY_PORT .env | cut -d= -f2)/
 ```
 
 Expected: `200`. If the gateway exits, read its message with
 `docker compose --profile simulation logs --tail 50 gateway`. A missing `PIN_HASH` is the most
 common cause.
 
-The gateway listens on the LAN address in `LAN_HOST`. Until HTTPS is set up, use it only on a
-trusted network. Do not expose the port to the internet.
+The gateway listens on the LAN address in `LAN_HOST`, over HTTPS only. Use it on a trusted network
+and do not expose the port to the internet.
 
 ### 5. Browser test on this PC
 
-Open `http://127.0.0.1:8443` (or the `LAN_HOST` address) and check each step:
+Open `https://<LAN_HOST>:8443`, accept the certificate warning, and check each step:
 
 1. Enter the PIN. A wrong PIN is refused; six wrong attempts in a minute are throttled.
 2. Type `check aisle A and the dock`, press **Create**. Two stops appear under *Proposed route*.
