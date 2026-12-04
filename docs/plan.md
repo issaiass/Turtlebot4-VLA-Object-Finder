@@ -455,7 +455,7 @@ These two epics are committed. They appear in section 11 as phases 10 and 11.
 
 | Task | Work | Status |
 |---|---|---|
-| 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Mostly done ([depth_layer_design.md](depth_layer_design.md)): `vlm_nav_costmap` core and plugin, 18 gtests, in both costmaps, checked in simulation without motion (2026-12-04). Open: driving tests near the cone, and the benchmark |
+| 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Mostly done ([depth_layer_design.md](depth_layer_design.md)): `vlm_nav_costmap` core and plugin, 18 gtests, in both costmaps, checked in simulation without motion (2026-12-04). Driven near the cone 2026-12-04. Open: marks lost when recoveries clear the costmaps, and the benchmark |
 | 10.2 | Store VLM detections as 3D objects in the map frame, using the depth point and TF | Pending |
 | 10.3 | Measure depth error against known distances in simulation and publish the table | Pending |
 | 10.4 | Depth as an agent tool (`measure_distance`, `check_clearance`, `query_3d_map`), next-best-view from depth, and depth-based check before "found" | Pending |
@@ -1229,3 +1229,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: CI runs two mock-world missions through the gateway, bridge, and agent loop (task 11.5).
 - 2026-12-04: depth layer step 1: `vlm_nav_costmap` core and gtests, with a CI job. Benchmark postponed.
 - 2026-12-04: depth layer steps 2 and 3: plugin in both costmaps, `DEPTH_LAYER` switch, application memory 1 GiB.
+- 2026-12-04: depth layer step 4: goals driven beside the cone with the layer on and off.

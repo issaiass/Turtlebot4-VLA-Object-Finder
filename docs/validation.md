@@ -1271,3 +1271,30 @@ One trial per row through the gateway; the last column is the approved full-v2-1
   memory about 580 MiB either way.
 - Not verified: anything while driving, including the cone itself (6 m from home, beyond the 3 m range), planning
   near targets, CPU under motion, and the effect on the benchmark. The CI job with the plugin has not run on GitHub.
+
+## 2026-12-04 depth layer, step 4: driving beside the cone
+
+Five Nav2 goals around the orange cone from home and back, one at a time, distance measured from the Gazebo pose
+(not odometry). Contact is taken as centre distance under 0.49 m (base radius 0.32 plus about 0.17 for the robot).
+
+| Closest centre distance to the cone (m) | past | back | beside | behind | home |
+|---|---|---|---|---|---|
+| Layer on, first run | not driven | not driven | 0.96 | 0.81 | 0.74 |
+| Layer on, second run | 0.88 | 0.84 | 0.86 | 0.85 | 0.77 |
+| Layer on, third run | 0.88 | 0.89 | 0.81 | 0.81 | 0.80 |
+| Layer off, one run | 0.76 | 0.74 | 0.73 | 0.69 | 0.62 |
+
+- No contact in any run, so these goals did not reproduce the benchmark jam: they show a wider berth with the layer
+  (smallest 0.74 against 0.62), not that it prevents the jam.
+- Cone cells in the global layer reached 0.39 to 0.50 m from its centre (base radius 0.32).
+- Test error: the "back" goal (1.2, -1.0) is 0.2 m from the standing person at (1.0, -1.0). With the layer on it
+  once stalled and aborted after 21 recoveries (collision ahead; spin and backup refused), once succeeded without
+  recoveries; with the layer off it succeeded after 5. These runs cannot say whether the layer makes it worse.
+- After that stalled leg the cone had no marks left: recoveries cleared the costmaps and the cone was behind the
+  robot. The layer's memory does not survive Nav2 recoveries (`clearable`).
+- First run only: two goals aborted before motion, because the behaviour tree waited only 20 ms
+  (`default_server_timeout`) for the planner and controller to acknowledge. Not seen in the three later runs.
+- Application container: CPU mean 174 to 178% in the three compared runs, on or off. Memory peak about 620 to 630 MiB
+  in two runs and 875 MiB in the second layer-on run (732 in the first); the difference is not explained. Limit 1 GiB.
+- Marks away from the map and the cone (about 250 to 300 cells) were not checked one by one.
+- The stack was restored with the layer on.
