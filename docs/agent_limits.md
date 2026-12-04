@@ -13,6 +13,19 @@ enforced in code once approved. The agent stops at the first limit it reaches.
 | Action on a stuck state | `ask_user` | Never guess silently |
 | Stop | Always allowed | Cancels motion, keeps the state, needs no model call |
 
+## Operating envelope (task 28-G.3, 2026-12-04)
+
+The limits are read from `src/vlm_nav_bringup/config/envelope.yaml` when the agent starts: allowed zones, the area
+drive goals must lie in, speed limits, allowed actions, and the step, time, search, repeat, and correction limits.
+
+- The agent bridge does not start if the file is missing or invalid, if a zone is missing or outside the area, or if
+  `nav2.yaml` allows a higher speed than the envelope. It prints `AGENT REFUSES TO RUN` and the reason. The navigator
+  page and its single instructions are not the agent and keep working.
+- The file can tighten the approved limits below but not raise them. Unknown keys are refused.
+- While running, the agent loop refuses an action outside the list, and the robot refuses a drive goal outside the
+  area. Speeds are checked at start only: a Nav2 parameter changed on a running system is not detected.
+- Fixed-route missions do not use the agent and are not covered by this file.
+
 ## Success criteria per mission type
 
 - **find X:** a validated detection of X is stored as a landmark (pose, label, photo).

@@ -16,13 +16,13 @@ from dataclasses import dataclass, field
 from vlm_nav.agent_actions import Action, action_prompt, parse_action
 from vlm_nav.agent_goal import MissionGoal, describe_end_action, end_action_done, relation_holds
 from vlm_nav.perception import PerceptionError
-from vlm_nav.reasons import RejectedInput
+from vlm_nav.reasons import RejectedInput, TOOL_UNKNOWN
 from vlm_nav.search_limit import SEARCH_SECONDS
 
 MAX_STEPS = 40  # limit from docs/agent_limits.md (approved)
 MAX_SECONDS = 40 * 60  # raised from 20 to 40 minutes: a full-warehouse search with 8-heading looks (2026-11-27)
 SEARCH_ACTIONS = ("look", "search_step")  # each one is limited to SEARCH_SECONDS
-SEARCH_TIMED_OUT = f"search stopped at the {SEARCH_SECONDS / 60:.0f}-minute limit"
+SEARCH_TIMED_OUT = "search stopped at the"  # the start of the outcome of a search that ran out of time
 REPEAT_LIMIT = 3  # approved: identical action repeats
 CORRECTIONS = 2  # approved: corrections per failed step
 DEFAULT_STUCK = "ask_user"  # approved: never guess silently
@@ -87,6 +87,20 @@ class AgentLoop:
         self.required = [t.name for t in self.goal.targets]
         self.max_steps = max_steps
         self.max_seconds = max_seconds
+        self.search_seconds = SEARCH_SECONDS
+        self.repeat_limit = REPEAT_LIMIT
+        self.corrections = CORRECTIONS
+        self.actions = None  # every action of agent_actions, unless the envelope allows fewer
+        # The robot's operating envelope (envelope.py) can only tighten these. A robot that cannot give its
+        # envelope raises here, so the agent does not run. The mock world has none.
+        envelope = executor.envelope() if hasattr(executor, "envelope") else None
+        if envelope is not None:
+            self.max_steps = min(max_steps, envelope.max_steps)
+            self.max_seconds = min(max_seconds, envelope.max_seconds)
+            self.search_seconds = envelope.search_seconds
+            self.repeat_limit = envelope.repeat_limit
+            self.corrections = envelope.corrections
+            self.actions = frozenset(envelope.actions)
         self.clock = clock
         self._search_until = None  # the deadline of the running search action
         self.landmarks = {}
@@ -97,7 +111,7 @@ class AgentLoop:
                 self.landmarks[landmark.name] = {"label": landmark.label, "x": landmark.x, "y": landmark.y}
         self.history = []
         self.last_outcome = "start of mission"
-        self.zones = sorted(executor.world.zones)
+        self.zones = sorted(z for z in executor.world.zones if envelope is None or z in envelope.zones)
         self.log = []
         self.views_seen = set()
         self.pending = {}  # target name -> sighting not yet stored
@@ -163,9 +177,9 @@ class AgentLoop:
             key = (action.name, tuple(sorted(action.args.items())), self.last_outcome)
             repeats = repeats + 1 if key == last else 1
             last = key
-            if repeats > REPEAT_LIMIT:
+            if repeats > self.repeat_limit:
                 self._log("ask", step=step, reason="repeated action")
-                return self._report("asked", step, f'"{action.name}" repeated {REPEAT_LIMIT} times')
+                return self._report("asked", step, f'"{action.name}" repeated {self.repeat_limit} times')
             if action.name == "finish":
                 missing, remaining = self._missing(), self._remaining_end_actions()
                 if missing or remaining:
@@ -209,7 +223,7 @@ class AgentLoop:
             self.completed.append((action.name, value))
 
     def _decide(self, instruction, step):
-        """Ask for one valid action. On a bad answer or a failed call, retry up to CORRECTIONS times."""
+        """Ask for one valid action. On a bad answer or a failed call, retry up to `corrections` times."""
         prompt = action_prompt(
             instruction,
             self.zones,
@@ -218,7 +232,7 @@ class AgentLoop:
             self.history,
             hint=self._next_step_hint(),
         )
-        for attempt in range(CORRECTIONS + 1):
+        for attempt in range(self.corrections + 1):
             try:
                 answer = self.executor.decide(prompt)
             except (OSError, TimeoutError) as error:
@@ -226,7 +240,10 @@ class AgentLoop:
                 self._log("tool_error", step=step, action="decide", message=str(error))
                 continue
             try:
-                return parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+                action = parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+                if self.actions is not None and action.name not in self.actions:
+                    raise RejectedInput(TOOL_UNKNOWN, f'Action "{action.name}" is outside the operating envelope.')
+                return action
             except RejectedInput as error:
                 self._log("rejected", step=step, attempt=attempt, reason=error.code, message=error.message)
                 prompt = prompt + f"\nYour last answer was rejected: {error.code}. {error.message} Answer again."
@@ -252,7 +269,7 @@ class AgentLoop:
             return "You are at a position you have not checked yet: choose look."
         if self.last_outcome.startswith("no unexplored viewpoints left"):
             return "Every viewpoint has been searched: choose ask_user to report what was not found."
-        if self.last_outcome == SEARCH_TIMED_OUT:
+        if self.last_outcome.startswith(SEARCH_TIMED_OUT):
             return "The last search ran out of time: choose search_step to reach a new position."
         if self.last_outcome.startswith("no target in view"):
             return "Nothing is in view here: choose search_step to reach a new position."
@@ -276,8 +293,8 @@ class AgentLoop:
             timed_out = self._end_search() if searching else False
         # What a late search still achieved is kept: a sighting to store, or the arrival at the viewpoint.
         if timed_out and not (self.pending or self.ambiguous or outcome == "moved to a new viewpoint"):
-            self._log("rejected", reason="TASK_SEARCH_TIMEOUT", message=SEARCH_TIMED_OUT)
-            return SEARCH_TIMED_OUT
+            self._log("rejected", reason="TASK_SEARCH_TIMEOUT", message=self._timed_out_outcome())
+            return self._timed_out_outcome()
         if failure:
             return failure
         reason = FAILURE_REASONS.get(outcome)
@@ -292,9 +309,12 @@ class AgentLoop:
             if hasattr(self.executor, "end_search"):
                 self.executor.end_search()
             return
-        self._search_until = self.clock() + SEARCH_SECONDS
+        self._search_until = self.clock() + self.search_seconds
         if hasattr(self.executor, "start_search"):
-            self.executor.start_search(SEARCH_SECONDS)
+            self.executor.start_search(self.search_seconds)
+
+    def _timed_out_outcome(self):
+        return f"{SEARCH_TIMED_OUT} {self.search_seconds / 60:g}-minute limit"
 
     def _search_expired(self):
         return self._search_until is not None and self.clock() >= self._search_until
@@ -407,7 +427,7 @@ class AgentLoop:
             sighting["y"] + dy / distance * APPROACH_STANDOFF_M,
         )
         if self._search_expired():
-            return SEARCH_TIMED_OUT
+            return self._timed_out_outcome()
         self._closer_done = True
         try:
             if not self.executor.navigate(target):

@@ -68,7 +68,8 @@ def launch_navigation(context):
                       parameters=[{'use_sim_time': True,'autostart': True,'node_names': names}]))
     # The agent bridge is a separate node in this container: the gateway calls it over 127.0.0.1 with the token.
     nodes.append(Node(package='vlm_nav', executable='agent_bridge', name='vlm_agent_bridge', output='screen',
-                      arguments=['--zones', str(share/'config/zones.yaml')]))
+                      arguments=['--zones', str(share/'config/zones.yaml'),
+                                 '--envelope', str(share/'config/envelope.yaml'), '--nav2', params]))
     return slam + nodes + [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(str(share/'launch/app.launch.py')),
         launch_arguments={'params_file': str(share/'config'/('warehouse_mapping.yaml' if mapping else 'warehouse.yaml'))}.items())]

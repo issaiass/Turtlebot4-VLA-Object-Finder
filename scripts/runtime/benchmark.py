@@ -103,6 +103,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scenarios", default=str(DEFAULT_SCENARIOS))
     parser.add_argument("--zones", required=True, help="zones.yaml of the bringup package")
+    parser.add_argument("--envelope", required=True, help="envelope.yaml of the bringup package")
     parser.add_argument("--url", default="http://127.0.0.1:8081")
     parser.add_argument("--trials", type=int, default=3, help="trials per scenario")
     parser.add_argument("--only", action="append", default=[], help="run only this scenario id (repeatable)")
@@ -119,6 +120,7 @@ def main(argv=None):
 
     # Imported here so that the lint and the tests can read this file without ROS installed.
     import rclpy
+    from vlm_nav.envelope import load_checked
     from vlm_nav.robot_agent import RobotExecutor, load_zones, run_trials
 
     rclpy.init()
@@ -132,7 +134,8 @@ def main(argv=None):
         rclpy.shutdown()
         return 3
     print(f"BENCHMARK_PREFLIGHT ok: active goals {active}, AMCL variance {variance}", flush=True)
-    executor = RobotExecutor(load_zones(args.zones), args.url, seed=args.seed)
+    zones = load_zones(args.zones)
+    executor = RobotExecutor(zones, args.url, seed=args.seed, envelope=load_checked(args.envelope, zones))
     results = []
     logs = {}  # scenario id -> the agent decision log of each trial, saved beside the result
     started = datetime.datetime.now(datetime.timezone.utc)

@@ -40,6 +40,7 @@ from tf2_ros import Buffer, TransformListener
 
 from vlm_nav import detection_marks
 from vlm_nav.agent_loop import AgentLoop
+from vlm_nav.envelope import EnvelopeError, load_checked
 from vlm_nav.escape import (
     FORWARD,
     LOW_START_M,
@@ -110,8 +111,11 @@ def load_zones(path):
 class RobotExecutor(Node):
     confirm_sightings = True  # noisy real sightings need a second agreeing one (agent_loop._confirms)
 
-    def __init__(self, zones, inference_url, seed=0, search_clearance=0.45, photo_dir="/ws/agent_photos"):
+    def __init__(
+        self, zones, inference_url, seed=0, search_clearance=0.45, photo_dir="/ws/agent_photos", envelope=None
+    ):
         super().__init__("agent_executor")
+        self._envelope = envelope
         self.photo_dir = Path(photo_dir)
         self.photo_dir.mkdir(parents=True, exist_ok=True)
         self._photo_count = 0
@@ -238,6 +242,12 @@ class RobotExecutor(Node):
             handle = self._goal
         if handle is not None:
             self._wait_for(handle.cancel_goal_async(), timeout=10.0)
+
+    def envelope(self):
+        """The operating envelope. Without one this robot gives the agent loop nothing to run with."""
+        if self._envelope is None:
+            raise EnvelopeError("this robot executor was started without an operating envelope")
+        return self._envelope
 
     def start_search(self, seconds):
         self._search_limit.start(seconds)
@@ -406,6 +416,8 @@ class RobotExecutor(Node):
         the lidar sees no movement (something below the lidar holds the robot); then the other side is tried
         once. Returns the distance moved (0.0 when neither side is clear, no odometry, or the wheels only slipped).
         """
+        if self._envelope is not None:
+            speed = speed if speed < self._envelope.back_out_mps else self._envelope.back_out_mps
         if self._odom_xy is None:
             self.get_logger().info("back_out: no odometry yet; not moving")
             return 0.0
@@ -494,6 +506,9 @@ class RobotExecutor(Node):
         which the robot did not move. A canceled drive (operator stop, or another Nav2 client's goal) never
         backs out.
         """
+        if self._envelope is not None and not self._envelope.inside(float(target[0]), float(target[1])):
+            self.get_logger().warning(f"navigate: ({target[0]:.2f}, {target[1]:.2f}) is outside the envelope; refused")
+            return False
         start = self._odom_xy
         outcome = self._navigate_once(target)
         if outcome == "succeeded":
@@ -915,6 +930,8 @@ def run_trials(executor, instruction, required, truth, trials, home, max_steps):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--zones", required=True, help="zones.yaml of the bringup package")
+    parser.add_argument("--envelope", required=True, help="envelope.yaml of the bringup package")
+    parser.add_argument("--nav2", help="the Nav2 parameter file, checked against the envelope speeds")
     parser.add_argument("--url", default="http://127.0.0.1:8081")
     parser.add_argument("--instruction", required=True)
     parser.add_argument("--require", nargs="+", required=True, help="object names that must be found")
@@ -923,8 +940,10 @@ def main(argv=None):
     parser.add_argument("--trials", type=int, default=0, help="repeat the mission this many times from home")
     parser.add_argument("--truth", nargs=3, metavar=("NAME", "X", "Y"), help="known object position for the error")
     args = parser.parse_args(argv)
+    zones = load_zones(args.zones)
+    envelope = load_checked(args.envelope, zones, nav2_path=args.nav2)
     rclpy.init()
-    executor = RobotExecutor(load_zones(args.zones), args.url, seed=args.seed)
+    executor = RobotExecutor(zones, args.url, seed=args.seed, envelope=envelope)
     try:
         executor.wait_ready()
         if args.trials:

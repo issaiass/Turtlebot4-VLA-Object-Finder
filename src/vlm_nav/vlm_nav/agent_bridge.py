@@ -14,6 +14,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
+from vlm_nav.envelope import EnvelopeError, load_checked
 from vlm_nav.perception import SensorReason
 
 TOKEN_HEADER = "X-Agent-Token"
@@ -61,6 +62,11 @@ def create_bridge(executor, token, zones=None):
     @app.get("/health")
     def health():
         return jsonify({"ok": True})
+
+    @app.get("/envelope")
+    def envelope():
+        held = executor.envelope() if hasattr(executor, "envelope") else None
+        return jsonify({"envelope": held.to_dict() if held else None})
 
     @app.get("/model_stats")
     def model_stats():
@@ -191,6 +197,8 @@ def load_zone_poses(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--zones", required=True, help="zones.yaml of the bringup package")
+    parser.add_argument("--envelope", required=True, help="envelope.yaml: the agent does not run without a valid one")
+    parser.add_argument("--nav2", required=True, help="the Nav2 parameter file, checked against the envelope speeds")
     parser.add_argument("--port", type=int, default=int(os.environ.get("AGENT_PORT", "8090")))
     parser.add_argument("--inference", default=os.environ.get("INFERENCE_URL", "http://127.0.0.1:8081"))
     args, ros_args = parser.parse_known_args(argv)
@@ -198,16 +206,23 @@ def main(argv=None):
     if not token:
         parser.error("AGENT_TOKEN is not set (see .env.example).")
 
+    zones = load_zone_poses(args.zones)
+    try:
+        envelope = load_checked(args.envelope, zones, nav2_path=args.nav2)
+    except EnvelopeError as error:
+        print(f"AGENT REFUSES TO RUN: {error}", flush=True)
+        return 2
+
     import rclpy
     from werkzeug.serving import make_server
 
     from vlm_nav.robot_agent import RobotExecutor
 
     rclpy.init(args=ros_args)
-    executor = RobotExecutor(load_zone_poses(args.zones), args.inference)
+    executor = RobotExecutor(zones, args.inference, envelope=envelope)
     try:
         executor.wait_ready()
-        app = create_bridge(executor, token, zones=load_zone_poses(args.zones))
+        app = create_bridge(executor, token, zones={name: zones[name] for name in envelope.zones})
         server = make_server("127.0.0.1", args.port, app, threaded=True)
         print(f"Agent bridge listening on 127.0.0.1:{args.port}", flush=True)
         server.serve_forever()

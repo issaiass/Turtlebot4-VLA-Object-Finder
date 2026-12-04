@@ -10,6 +10,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from vlm_nav.envelope import parse as parse_envelope
+
 
 class AgentBridgeError(OSError):
     """The agent bridge is unreachable, or refused the call. `code` is a reason code when the robot gave one."""
@@ -69,6 +71,11 @@ class RemoteAgentExecutor:
 
     def gpu_share(self):
         return self._call("GET", "/model_device")["gpu_share"]
+
+    def envelope(self):
+        """The robot's operating envelope. None only from a robot without one (the mock world)."""
+        data = self._call("GET", "/envelope")["envelope"]
+        return parse_envelope(data) if data else None
 
     def start_search(self, seconds):
         self._call("POST", "/search_limit/start", {"seconds": float(seconds)})

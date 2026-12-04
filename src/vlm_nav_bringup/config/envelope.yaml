@@ -1,0 +1,32 @@
+# The operating envelope of the agent (docs/agent_limits.md, plan task 28-G.3). The agent reads it when it starts
+# and does not run if it is missing or invalid. Values may be tightened here, never raised above the approved
+# limits. Unknown keys are refused, so a misspelled limit is not silently ignored.
+version: 1
+zones:  # the named stops of zones.yaml the agent may be sent to
+  - home dock
+  - central crossing
+area:  # metres in the map frame: no agent drive goes outside it (these are the edges of the warehouse map)
+  x_min: -15.1
+  x_max: 15.1
+  y_min: -25.0
+  y_max: 25.2
+speed:  # checked against nav2.yaml at start: the agent does not run if Nav2 is allowed to move faster
+  max_linear_mps: 0.25
+  max_angular_rps: 1.0
+  back_out_mps: 0.05
+actions:
+  - look
+  - search_step
+  - goto_zone
+  - goto_landmark
+  - rotate
+  - remember
+  - ask_user
+  - finish
+  - stop
+limits:
+  max_steps: 40
+  max_seconds: 2400
+  search_seconds: 180
+  repeat_limit: 3
+  corrections: 2

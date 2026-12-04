@@ -1392,3 +1392,16 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
   nearest person or obstacle checked.
 - Memory in use on the host fell from 14 to 4.9 GiB with the restart. The inference container went from 9.4 GiB
   (after a long session including the benchmark) to 3.5 GiB; why it grows was not investigated.
+
+## 2026-12-04 operating envelope of the agent (task 28-G.3)
+
+- `config/envelope.yaml` holds the allowed zones, drive area, speed limits, actions, and mission limits. The agent
+  bridge checks it, the zones, and the Nav2 speeds before it starts; the gateway's agent loop gets it from the bridge.
+- 612 Python tests (30 new) and lint pass; both mock missions pass. One test checks that the shipped envelope, zones,
+  and `nav2.yaml` fit each other.
+- Parked in simulation: a second bridge refused to start with a missing file, a step limit of 400, and a linear limit
+  below the Nav2 smoother's 0.25 m/s (exit code 2 each). The running bridge served the envelope, and the gateway's
+  loop took it. A drive goal at (40, 0) was refused; no Nav2 goal was started and the Gazebo pose did not change.
+- Not run: a mission with the robot moving on this build, and a benchmark.
+- Limits: speeds are checked at start only; fixed-route missions are not covered; the gateway still offers every zone
+  of its own zones file when reading a goal, and the loop then limits the agent to the envelope's zones.
