@@ -1298,3 +1298,33 @@ Five Nav2 goals around the orange cone from home and back, one at a time, distan
   in two runs and 875 MiB in the second layer-on run (732 in the first); the difference is not explained. Limit 1 GiB.
 - Marks away from the map and the cone (about 250 to 300 cells) were not checked one by one.
 - The stack was restored with the layer on.
+
+## 2026-12-04 depth layer: marks kept through recoveries, longer Nav2 acknowledgement wait
+
+- `clearable: false` alone was not enough by design: a full costmap clear resets every layer. The layer's `reset()`
+  now keeps its marks when not clearable and asks for the whole area again. `default_server_timeout` 20 to 1000 ms.
+- 19 gtests (one new) and 557 Python tests pass.
+- Parked at home: test disc marked (268 global cells), hidden behind a test screen, both costmaps cleared through
+  their services: all 268 cells remained. Screen and disc removed: cells back to the 247 on the shelf. Not driven.
+
+## 2026-12-04 full benchmark with the depth layer: 18 of 18
+
+- Scenarios version 2, 6 scenarios, 3 trials each, one session through the gateway, depth layer on. Build: commit
+  3a18aea plus the then uncommitted recovery and acknowledgement fixes. Results (not published):
+  `artifacts/benchmark/depth-1/`. No simulation reset; no acknowledgement timeout in the application log.
+
+| Scenario | Passed, before | Passed, now | Median s, before | Median s, now |
+|---|---|---|---|---|
+| blue-barrel-near | 3/3 | 3/3 | 91 | 63 |
+| woman-sitting-on-chair | 2/3 | 3/3 | 1424 | 648 |
+| orange-cone-mid | 2/3 | 3/3 | 125 | 407 |
+| yellow-box-far | 3/3 | 3/3 | 543 | 768 |
+| green-crate-remote | 3/3 | 3/3 | 61 | 61 |
+| red-chair-second-layout | 3/3 | 3/3 | 392 | 106 |
+
+- "Before" is the published 16 of 18 on commit d44a2f6. The builds differ in more than the depth layer (seated-person
+  perception, jam fixes), so the change in passes or times cannot be attributed to it.
+- orange-cone-mid was slower because two of three trials did not see the cone in the first look from home and searched.
+- The benchmark does not measure distance to the cone, so it does not show contact or its absence.
+- One warning of no usable depth image for 2 s. The application container was not killed or restarted; its memory
+  was not sampled during this run.

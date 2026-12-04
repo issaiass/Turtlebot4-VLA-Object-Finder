@@ -2,7 +2,8 @@
 
 Status: approved 2026-12-04 (own plugin, both costmaps, back-out check later; benchmark postponed). Steps 1 to 3 are
 done: core, plugin, both costmaps, and a costmap check without motion. Step 4, driving near the cone, was run on
-2026-12-04 (results and open points in [validation.md](validation.md)). The benchmark (step 5) is not done. Switch the layer off with `DEPTH_LAYER=false` in `.env`.
+2026-12-04, and the benchmark (step 5) passed 18 of 18 trials (results and limits in
+[validation.md](validation.md)). Switch the layer off with `DEPTH_LAYER=false` in `.env`.
 
 ## Problem
 
@@ -38,7 +39,7 @@ Rules:
 | Range used | 0.30 to 3.0 m |
 | Points needed to mark a cell | 3 |
 | Clearing | only a cell with no point at obstacle height where the camera now sees bare floor: floor points in the cell, or, for a marked cell between distant image rows, the ray to its centre reaching floor there or beyond |
-| Memory of unseen cells | kept until the floor is seen there or Nav2 clears the costmap (`clearable`, on); no time expiry |
+| Memory of unseen cells | kept until the floor is seen there, also through Nav2 clearing the costmaps (`clearable: false` in `nav2.yaml`); no time expiry. A wrong mark that is out of view stays until a restart |
 | Stale or missing images | no marking, no clearing, and a throttled warning; the lidar layer keeps working |
 
 Keeping unseen cells matters: the camera sees only forward, so an obstacle leaves its view as the robot turns past.

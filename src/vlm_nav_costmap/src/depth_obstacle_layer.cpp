@@ -200,7 +200,14 @@ void DepthObstacleLayer::updateCosts(
 
 void DepthObstacleLayer::reset()
 {
-  resetMaps();
+  // Nav2's recoveries clear whole costmaps, which resets every layer whatever isClearable() says. A layer that is
+  // not clearable keeps its marks, and asks for the whole area again so they return to the cleared master map.
+  if (clearable_) {
+    resetMaps();
+  } else {
+    addExtraBounds(
+      getOriginX(), getOriginY(), getOriginX() + getSizeInMetersX(), getOriginY() + getSizeInMetersY());
+  }
   std::lock_guard<std::mutex> lock(mutex_);
   pending_.reset();
   current_ = true;

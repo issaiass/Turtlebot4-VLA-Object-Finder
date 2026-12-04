@@ -455,7 +455,7 @@ These two epics are committed. They appear in section 11 as phases 10 and 11.
 
 | Task | Work | Status |
 |---|---|---|
-| 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Mostly done ([depth_layer_design.md](depth_layer_design.md)): `vlm_nav_costmap` core and plugin, 18 gtests, in both costmaps, checked in simulation without motion (2026-12-04). Driven near the cone 2026-12-04. Open: marks lost when recoveries clear the costmaps, and the benchmark |
+| 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Mostly done ([depth_layer_design.md](depth_layer_design.md)): `vlm_nav_costmap` core and plugin, 18 gtests, in both costmaps, checked in simulation without motion (2026-12-04). Driven near the cone 2026-12-04. Marks kept through recoveries. Benchmark with the layer on: 18 of 18 (2026-12-04). Open: back-out costmap check |
 | 10.2 | Store VLM detections as 3D objects in the map frame, using the depth point and TF | Pending |
 | 10.3 | Measure depth error against known distances in simulation and publish the table | Pending |
 | 10.4 | Depth as an agent tool (`measure_distance`, `check_clearance`, `query_3d_map`), next-best-view from depth, and depth-based check before "found" | Pending |

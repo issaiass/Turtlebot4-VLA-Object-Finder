@@ -51,7 +51,7 @@ bt_navigator:
     robot_base_frame: base_link
     odom_topic: /odom
     bt_loop_duration: 10
-    default_server_timeout: 20
+    default_server_timeout: 1000
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators:
@@ -137,6 +137,8 @@ local_costmap:
         # Switch both off with DEPTH_LAYER=false. Rule defaults are in vlm_nav_costmap.
         plugin: vlm_nav_costmap::DepthObstacleLayer
         enabled: true
+        # Recoveries clear whole costmaps; false keeps the marks until the camera sees floor there (or a restart).
+        clearable: false
         depth_topic: /camera/aligned_depth/image_raw
         camera_info_topic: /camera/color/camera_info
       inflation_layer:
@@ -198,6 +200,8 @@ global_costmap:
         # Switch both off with DEPTH_LAYER=false. Rule defaults are in vlm_nav_costmap.
         plugin: vlm_nav_costmap::DepthObstacleLayer
         enabled: true
+        # Recoveries clear whole costmaps; false keeps the marks until the camera sees floor there (or a restart).
+        clearable: false
         depth_topic: /camera/aligned_depth/image_raw
         camera_info_topic: /camera/color/camera_info
       inflation_layer:

@@ -32,11 +32,11 @@ const scene::Disc kBase{1.2, 0.0, 0.32, 0.08};  // like the orange cone's base
 class Layered : public ::testing::Test
 {
 protected:
-  void start(bool rolling = false, bool enabled = true)
+  void start(bool rolling = false, bool enabled = true, bool clearable = true)
   {
     rclcpp::NodeOptions options;
     options.parameter_overrides({{"depth.enabled", enabled}, {"depth.depth_topic", "test_depth"},
-        {"depth.camera_info_topic", "test_info"}});
+        {"depth.camera_info_topic", "test_info"}, {"depth.clearable", clearable}});
     node_ = std::make_shared<nav2_util::LifecycleNode>("depth_layer_test", "", options);
     tf_ = std::make_unique<tf2_ros::Buffer>(node_->get_clock());
     send_transform();
@@ -168,6 +168,20 @@ TEST_F(Layered, ClearingTheCostmapForgetsTheMarks)
   show(blind());
   costmap_->resizeMap(120, 120, 0.05, -3.0, -3.0);
   costmap_->updateMap(0.0, 0.0, 0.0);
+  EXPECT_EQ(cost_at(kFrontEdge, 0.0), nav2_costmap_2d::NO_INFORMATION);
+}
+
+TEST_F(Layered, ALayerThatIsNotClearableKeepsItsMarksThroughACostmapClear)
+{
+  start(true, true, false);
+  show(with_base());
+  // what Nav2's "clear the costmap entirely" does: empty the master map and reset every layer
+  auto * master = costmap_->getCostmap();
+  master->resetMap(0, 0, master->getSizeInCellsX(), master->getSizeInCellsY());
+  layer_->reset();
+  show(blind());
+  EXPECT_EQ(cost_at(kFrontEdge, 0.0), nav2_costmap_2d::LETHAL_OBSTACLE);
+  show(floor_only());  // seeing the floor there still clears it
   EXPECT_EQ(cost_at(kFrontEdge, 0.0), nav2_costmap_2d::NO_INFORMATION);
 }
 
