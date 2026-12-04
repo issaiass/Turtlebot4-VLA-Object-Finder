@@ -91,7 +91,7 @@ def compose(frame, folder, instruction, speed):
     draw.text(xy=(left, CAMERA_SIZE[1] + 76), text=f"Simulation, played at {speed:.0f}x", fill=MUTED, font=font(15))
     top = MAP_SIZE[1] + 10
     draw.text(xy=(14, top), text=f"Instruction: {instruction}", fill=INK, font=font(20))
-    # The gateway publishes the agent's steps only when the mission ends; until then it has just the approval note.
+    # Until the first agent step there is only the approval note.
     caption = frame["decision"]
     if not caption or caption.startswith("Route approved"):
         caption = "Mission running."

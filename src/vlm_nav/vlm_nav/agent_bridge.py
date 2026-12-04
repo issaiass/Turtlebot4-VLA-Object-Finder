@@ -66,6 +66,10 @@ def create_bridge(executor, token, zones=None):
     def model_stats():
         return jsonify(executor.model_stats())
 
+    @app.get("/model_device")
+    def model_device():
+        return jsonify({"gpu_share": executor.gpu_share()})
+
     @app.post("/decide")
     def decide():
         return jsonify({"text": executor.decide(str(body()["prompt"]))})

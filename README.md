@@ -86,8 +86,9 @@ mission state ──▶ VLM: "which single action next?" ──▶ JSON {"action
 ```
 
 The navigator page on port 8000 is simpler still: it runs a fixed search-and-approach sequence for one
-instruction, without the model choosing actions. The agent loop runs for missions created in the gateway
-(`agent_loop.py`).
+instruction, without the model choosing actions. The agent loop (`agent_loop.py`) runs for missions created
+through the gateway's agent API (`/api/agent/missions`), as the benchmark does. The gateway web page currently
+creates fixed-route missions instead, which do not use the agent loop.
 
 ### What follows from this design
 
@@ -781,7 +782,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (539 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (548 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

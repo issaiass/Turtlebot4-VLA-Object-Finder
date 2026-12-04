@@ -14,9 +14,10 @@ from pathlib import Path
 from vlm_nav.classify import parse_classification
 from vlm_nav.email_report import send_report
 from vlm_nav.mission import Mission, State, Stop, validate_tool_call
+from vlm_nav.model_device import MIN_GPU_SHARE
 from vlm_nav.observability import Journal
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
-from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID
+from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID, MODEL_NOT_ON_GPU
 from vlm_nav.report import build_report, summary_prompt
 
 
@@ -197,23 +198,12 @@ class MissionService:
             agent_executor.clear_stop()
             if mission.state is not State.RUNNING:
                 agent_executor.request_stop()  # stopped while the allowances were being reset: keep the stop
-            loop = AgentLoop(agent_executor, mission.goal)
+            loop = AgentLoop(agent_executor, mission.goal, on_log=lambda entry: self._publish_step(mission, entry))
             report = loop.run(mission.text)
         except Exception as error:  # the agent runs in a background thread: never let it fail silently
             mission.log.append("agent.decision", {"text": f"Agent stopped with an error: {error}", "kind": "error"})
             mission.move(State.PAUSED)
             return None
-        for entry in report.log:
-            mission.log.append("agent.decision", {"text": _describe_entry(entry), "kind": entry["kind"]})
-            if entry["kind"] == "rejected" and entry.get("reason") in ALL_CODES:
-                # Every rejected step with a known reason code goes to the journal, not only the final result.
-                self.journal.record(
-                    mission.id,
-                    "agent",
-                    "rejected",
-                    reason=entry["reason"],
-                    detail={"message": entry.get("message", "")},
-                )
         self.journal.record(
             mission.id,
             "agent",
@@ -243,6 +233,47 @@ class MissionService:
         else:
             mission.move(State.PAUSED)
         return report
+
+    def _publish_step(self, mission, entry):
+        """Copy one agent log entry into the mission's event log while the agent runs."""
+        mission.log.append("agent.decision", {"text": _describe_entry(entry), "kind": entry["kind"]})
+        if entry["kind"] == "rejected" and entry.get("reason") in ALL_CODES:
+            # Every rejected step with a known reason code goes to the journal, not only the final result.
+            self.journal.record(
+                mission.id,
+                "agent",
+                "rejected",
+                reason=entry["reason"],
+                detail={"message": entry.get("message", "")},
+            )
+
+    def check_model_device(self, mission_id, agent_executor):
+        """Refuse to start an agent run while a model that should be on the GPU is mostly on the CPU.
+
+        Only for an executor with `require_gpu` set (the GPU profile). When the device cannot be read, the run
+        is allowed and the timeline says so: this check must not block a robot that would otherwise work.
+        """
+        if not getattr(agent_executor, "require_gpu", False):
+            return
+        mission = self.get(mission_id)
+        try:
+            share = agent_executor.gpu_share()
+        except OSError as error:
+            share, problem = None, str(error)
+        else:
+            problem = "no model is loaded yet"
+        if share is None:
+            mission.log.append("agent.decision", {"text": f"Model device not checked: {problem}", "kind": "warning"})
+            return
+        if share >= MIN_GPU_SHARE:
+            return
+        message = (
+            f"The model has only {share:.0%} of its memory on the GPU, so replies would be very slow. "
+            "Restart the inference service, then run the mission again."
+        )
+        mission.log.append("agent.decision", {"text": message, "kind": "rejected"})
+        self.journal.record(mission.id, "agent", "rejected", reason=MODEL_NOT_ON_GPU, detail={"message": message})
+        raise RejectedInput(MODEL_NOT_ON_GPU, message)
 
     def approve(self, mission_id):
         """Approve a proposed route or goal. Only one mission may run at a time."""

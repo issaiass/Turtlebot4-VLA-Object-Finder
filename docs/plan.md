@@ -1219,3 +1219,8 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
   limit). Counted with reruns: 17 of 18; original run 16 of 18.
 - 2026-12-04: seated person refused as "partly hidden" traced to wall depth beside the outline; rule changed. One
   three-object run then finished (921 s). Demo GIF recorded. Benchmark not rerun on this change.
+
+- 2026-12-04: agent steps published while the mission runs; GPU-profile runs refused while the model is on the CPU
+  (`MODEL_NOT_ON_GPU`). Unit-tested and built; no mission driven on this build.
+- 2026-12-04: live agent steps verified through the agent API. Found: the gateway web page starts fixed-route
+  missions, not agent missions; connecting it to the agent is open.

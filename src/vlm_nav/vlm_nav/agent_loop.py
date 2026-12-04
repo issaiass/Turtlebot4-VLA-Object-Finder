@@ -71,9 +71,13 @@ class AgentLoop:
     """
 
     def __init__(
-        self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None
+        self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
+        on_log=None,
     ):
-        """`goal` is a MissionGoal, or a plain list of object names (targets with no relation)."""
+        """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
+        `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
+        """
+        self.on_log = on_log
         self.executor = executor
         self.goal = goal if isinstance(goal, MissionGoal) else MissionGoal.from_names(goal)
         self.targets = {t.name: t for t in self.goal.targets}
@@ -102,7 +106,10 @@ class AgentLoop:
 
     # --- bookkeeping --------------------------------------------------------------
     def _log(self, kind, **details):
-        self.log.append({"kind": kind, **details})
+        entry = {"kind": kind, **details}
+        self.log.append(entry)
+        if self.on_log is not None:
+            self.on_log(entry)
 
     def _missing(self):
         return [name for name in self.required if name not in self.landmarks]

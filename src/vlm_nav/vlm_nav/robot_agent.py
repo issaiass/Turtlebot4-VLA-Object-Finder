@@ -51,6 +51,7 @@ from vlm_nav.escape import (
 )
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.photos import write_diagnostic, write_photo_record
+from vlm_nav.model_device import read_gpu_share
 from vlm_nav.perception import (
     approach_toward_box,
     ObjectNotFound,
@@ -109,6 +110,7 @@ class RobotExecutor(Node):
         self._photo_count = 0
         self.zones = dict(zones)
         self.world = type("World", (), {"zones": self.zones})()
+        self.inference_url = inference_url
         self.backend = InferenceClient(inference_url, timeout=120.0, box_convention="normalized")
         self.rng = random.Random(seed)
         self.clearance = search_clearance
@@ -207,6 +209,10 @@ class RobotExecutor(Node):
 
     def model_stats(self):
         return self.backend.stats()
+
+    def gpu_share(self):
+        """Share of the loaded model held on the GPU (0 to 1), or None when no model is loaded."""
+        return read_gpu_share(self.inference_url)
 
     def stop_requested(self):
         return self._stop

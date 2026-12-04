@@ -1206,3 +1206,22 @@ One trial per row through the gateway; the last column is the approved full-v2-1
 - Two earlier attempts the same day did not finish. First: the model server ran on the CPU after a host reboot
   (about 40 s per reply; cause of the fallback not established; restarting `inference` restored the GPU). Second
   (before the change): green crate and orange cone stored, person not found, paused after about 30 minutes.
+
+
+## 2026-12-04 live agent steps, and a model-device check before a mission
+
+- The gateway now copies each agent step into the mission's event log as it happens (before: all at the end).
+- In the GPU profile (`MODEL_REQUIRES_GPU=1`, set in `compose.gpu.yaml`) a run is refused before any motion with
+  `MODEL_NOT_ON_GPU` when less than 90% of the loaded model is on the GPU (Ollama `/api/ps`). If the device cannot
+  be read, the run is allowed and the timeline says so. The navigator page on port 8000 has no such check.
+- Verified: unit tests; images built; `/model_device` on the running bridge reports 1.0. Not verified: no mission
+  was driven on this build, so live steps have not been seen in the browser, and the refusal has not been triggered
+  against a model really on the CPU.
+- 2026-12-04, later: live steps verified on one agent-API run of "find the blue barrel and come home": steps arrived
+  from 55 s to 427 s while the state was `running`. Done in 429 s; barrel stored at (0.4, -1.6), about 0.25 m from
+  the truth; end pose about 0.2 m from home. Slower than the 2026-12-03 benchmark median (91 s, 5 steps); model
+  replies were normal (mean 0.35 s); one drive aborted and was backed out. Cause of the difference not established.
+- Found the same day: the gateway web page creates fixed-route missions (`/api/missions`), not agent missions. So
+  neither live agent steps nor the model-device check applies to a mission started from the page. A first run of the
+  same sentence from the page finished as done after 112 s with three route stops and did not return home (end
+  pose about (-0.3, 0.0)).

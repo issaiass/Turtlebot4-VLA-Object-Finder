@@ -145,6 +145,7 @@ def create_app(
         mission = service.get(mission_id)
         if mission.state.value != "running":
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
+        service.check_model_device(mission_id, agent_executor)  # before any motion
         if background:
             threading.Thread(
                 target=service.run_agent, args=(mission_id, agent_executor, report_dir), daemon=True

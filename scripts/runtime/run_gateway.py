@@ -70,6 +70,7 @@ def main(argv=None):
         agent = RemoteAgentExecutor(
             os.environ["AGENT_URL"], os.environ.get("AGENT_TOKEN", ""),
             two_sightings=os.environ.get("AGENT_TWO_SIGHTINGS") == "1",
+            require_gpu=os.environ.get("MODEL_REQUIRES_GPU") == "1",
         )
     app = create_app(
         service,

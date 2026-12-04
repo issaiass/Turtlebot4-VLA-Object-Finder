@@ -22,7 +22,7 @@ class AgentBridgeError(OSError):
 class RemoteAgentExecutor:
     """Talks to agent_bridge over HTTP with the shared token."""
 
-    def __init__(self, base_url, token, timeout=300.0, two_sightings=False):
+    def __init__(self, base_url, token, timeout=300.0, two_sightings=False, require_gpu=False):
         if not token:
             raise ValueError("A token is required for the agent bridge.")
         self.base_url = base_url.rstrip("/")
@@ -31,6 +31,7 @@ class RemoteAgentExecutor:
         # Experimental, off by default: a landmark needs two agreeing sightings, and the loop drives to get the
         # second one. Off, one sighting within the landmark range is stored.
         self.confirm_sightings = self.second_views = bool(two_sightings)
+        self.require_gpu = bool(require_gpu)  # GPU profile: a run is refused while the model is on the CPU
         self._world = None
         self.last_reasons = []  # reason codes of sensor failures during the last scan
 
@@ -65,6 +66,9 @@ class RemoteAgentExecutor:
             ) from error
         except (urllib.error.URLError, TimeoutError) as error:
             raise AgentBridgeError(f"agent bridge unreachable for {path}: {error}") from error
+
+    def gpu_share(self):
+        return self._call("GET", "/model_device")["gpu_share"]
 
     def decide(self, prompt):
         return self._call("POST", "/decide", {"prompt": prompt})["text"]

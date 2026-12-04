@@ -8,6 +8,9 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+  gateway:
+    environment:
+      MODEL_REQUIRES_GPU: "1"  # refuse to start a mission while the model is on the CPU
   audio:
     environment:
       AUDIO_DEVICE: cuda  # falls back to cpu, and says so in /health, if the CUDA libraries cannot load
