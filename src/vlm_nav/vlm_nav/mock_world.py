@@ -87,6 +87,10 @@ class WorldExecutor:
         """Objects in view from the current pose."""
         return self.world.visible(self.pose, label, attributes)
 
+    def scan(self, queries):
+        """Look for every (label, attributes) query. The mock has no camera heading, so one look sees all around."""
+        return {(label, attributes): self.look(label, list(attributes)) for label, attributes in queries}
+
     def zone(self, name):
         """Position of a named zone, or None."""
         return self.world.zones.get(name)

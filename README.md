@@ -128,8 +128,9 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 
 ### Benchmark results
 
-The CI badge at the top covers lint, unit tests, and the benchmark file checks. The simulation benchmark below runs
-on a local GPU machine, not in CI.
+The CI badge at the top covers lint, unit tests, two whole missions on a mock warehouse with a scripted model
+(gateway, agent bridge, agent loop, report), and the benchmark file checks. The simulation benchmark below runs on a
+local GPU machine, not in CI.
 
 Run of 2026-12-03 through the gateway on the robot software of commit `d44a2f6`, 3 trials per scenario
 (`benchmark/scenarios.yaml` version 2): **16 of 18 trials passed**, every trial counted once. A trial passes when the stored position is within
@@ -782,7 +783,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (555 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (557 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

@@ -1235,3 +1235,12 @@ One trial per row through the gateway; the last column is the approved full-v2-1
   thread ended; an operator stop was counted as a rejected input.
 - Verified: unit tests, and a headless browser against the gateway with a mock robot (refused sentence, approve,
   run, stop, reload, resume, done, end; no page errors). Not verified: no run from the page against the simulator.
+
+## 2026-12-04 mock-world missions in CI
+
+- `scripts/dev/mock_mission_smoke.py`: two missions through the real gateway, HTTP agent bridge, bridge client,
+  agent loop, and report, with a mock warehouse and a scripted model. One must finish with both objects stored, the
+  robot home, and a PDF; one searches for an absent object and must pause without claiming it.
+- First run failed: the mock robot had no `scan`, which the bridge calls. Added to `mock_world.py`.
+- Verified locally, also in a fresh environment with only `scripts/dev/requirements-ci.txt`: both pass; 557 tests.
+  Not yet run on GitHub. It does not cover perception, navigation, ROS, or the real model's choices.

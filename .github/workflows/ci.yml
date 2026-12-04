@@ -3,6 +3,7 @@
 # (task 11.5). This workflow runs only the checks that need no ROS and no GPU:
 #   - the lint gate (scripts/dev/lint.sh)
 #   - the unit tests of vlm_nav
+#   - two whole missions on a mock warehouse with a scripted model (scripts/dev/mock_mission_smoke.py)
 #   - the benchmark scenario file is valid and complete
 #   - the benchmark renderer produces its table from a fixture
 name: ci
@@ -32,6 +33,10 @@ jobs:
 
       - name: Unit tests
         run: PYTHONPATH=src/vlm_nav python -m pytest -q -p no:cacheprovider src/vlm_nav/test
+
+      - name: Mock missions through the gateway, bridge, and agent loop
+        run: python scripts/dev/mock_mission_smoke.py
+        timeout-minutes: 5
 
       - name: Check benchmark scenarios
         run: |

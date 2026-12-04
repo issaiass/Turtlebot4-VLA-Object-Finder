@@ -471,7 +471,7 @@ The earlier proposal for a separate C++ costmap epic (Epic 12) is merged into ta
 | 11.2 | Headless Gazebo trials write results to JSON: task success rate, navigation time, VLM latency per trial | Done: `scripts/runtime/benchmark_live.py`, version 2 run of 2026-12-03 on commit d44a2f6: 16 of 18 passed (earlier code: 17 of 18, which the operator approved as the baseline on 2026-12-03), with model response time. |
 | 11.3 | GitHub Actions workflow runs lint, unit tests, and the benchmark | Done: `.github/workflows/ci.yml` runs the lint gate, the unit tests, a scenario check and the renderer; first GitHub run passed on 2026-12-03 (commit a941302). The simulation benchmark stays local, as decided in 11.5. |
 | 11.4 | Results table and status badge in the README, taken from the CI artifact | Done, with one difference: the badge shows the CI status; the results table is added by hand from the local run, because CI does not run the benchmark and publishes no artifact. |
-| 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Mostly done: full runs are local and their JSON and Markdown are committed; CI runs lint and unit tests. Open: no scenario and no mock-world run in CI. |
+| 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Done for the mock-world form: full runs are local and their JSON and Markdown are committed; CI runs lint and unit tests. CI also runs two missions on the mock world with a scripted model (`scripts/dev/mock_mission_smoke.py`, added 2026-12-04). Gazebo scenarios do not run in CI. |
 
 ## 19. Optional candidates and undecided items
 
@@ -1226,3 +1226,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
   missions, not agent missions; connecting it to the agent is open.
 - 2026-12-04: mission page connected to the agent. Checked with a mock robot in a headless browser; not yet run
   from the page in the simulator.
+- 2026-12-04: CI runs two mock-world missions through the gateway, bridge, and agent loop (task 11.5).
