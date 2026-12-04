@@ -93,7 +93,7 @@ def compose(frame, folder, instruction, speed):
     draw.text(xy=(14, top), text=f"Instruction: {instruction}", fill=INK, font=font(20))
     # Until the first agent step there is only the approval note.
     caption = frame["decision"]
-    if not caption or caption.startswith("Route approved"):
+    if not caption or caption.startswith(("Route approved", "Goal approved")):
         caption = "Mission running."
     lines = textwrap.wrap(caption, width=108)[:2]
     for row, line in enumerate(lines):

@@ -8,6 +8,7 @@ classification, the PDF, and the email gate. It reaches the robot only through a
 import datetime
 import hashlib
 import json
+import threading
 import uuid
 from pathlib import Path
 
@@ -99,6 +100,8 @@ class MissionService:
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
         self.active = None
+        self.executing = set()  # agent missions whose run thread has not finished yet
+        self._claim = threading.Lock()
 
     # --- intake -------------------------------------------------------------
     def create(self, text, language="en"):
@@ -181,37 +184,65 @@ class MissionService:
         )
         return mission
 
-    def run_agent(self, mission_id, agent_executor, report_dir=None):
+    def claim_agent_run(self, mission_id):
+        """Reserve the mission for one agent run. Two loops must never drive the robot for the same mission."""
+        mission = self.get(mission_id)
+        with self._claim:
+            if mission.state is not State.RUNNING or getattr(mission, "goal", None) is None:
+                raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
+            if self.executing:
+                raise RejectedInput(MISSION_STATE_INVALID, "An agent run is still working or stopping; try again.")
+            self.executing.add(mission_id)
+        return mission
+
+    def run_agent(self, mission_id, agent_executor, report_dir=None, claimed=False):
         """Run the approved agent goal; the agent's decisions are copied into the mission's event log.
 
         A finished agent mission builds its PDF from the landmarks (one page each, with the photo) before it is done.
+        `claimed` is True when the caller already reserved the run with claim_agent_run.
         """
+        mission = self.get(mission_id) if claimed else self.claim_agent_run(mission_id)
+        try:
+            return self._run_agent(mission, agent_executor, report_dir)
+        finally:
+            self.executing.discard(mission_id)
+            mission.log.append("agent.idle", {})  # tells the page that Run may be offered again
+
+    def _run_agent(self, mission, agent_executor, report_dir):
         from vlm_nav.agent_loop import AgentLoop
         from vlm_nav.report import build_report, landmark_stops
 
-        mission = self.get(mission_id)
-        if mission.state is not State.RUNNING or getattr(mission, "goal", None) is None:
-            raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
         try:
             # A new run starts clean: the robot side clears an earlier stop and resets its per-mission allowances
             # (back-out, better looks, diagnostic frames) and the dashboard marks.
             agent_executor.clear_stop()
             if mission.state is not State.RUNNING:
                 agent_executor.request_stop()  # stopped while the allowances were being reset: keep the stop
-            loop = AgentLoop(agent_executor, mission.goal, on_log=lambda entry: self._publish_step(mission, entry))
+            loop = AgentLoop(agent_executor, mission.goal)
+            loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
+
+            def publish(entry):
+                mission.landmarks = dict(loop.landmarks)
+                self._publish_step(mission, entry)
+
+            loop.on_log = publish
             report = loop.run(mission.text)
         except Exception as error:  # the agent runs in a background thread: never let it fail silently
             mission.log.append("agent.decision", {"text": f"Agent stopped with an error: {error}", "kind": "error"})
-            mission.move(State.PAUSED)
+            if mission.state is State.RUNNING:
+                mission.move(State.PAUSED)
             return None
-        self.journal.record(
-            mission.id,
-            "agent",
-            "accepted" if report.status == "done" else "rejected",
-            reason=None if report.status == "done" else "TASK_TARGET_NOT_FOUND",
-            detail={"status": report.status, "steps": report.steps},
-        )
+        if report.status != "stopped":  # an operator stop is not a refused input
+            self.journal.record(
+                mission.id,
+                "agent",
+                "accepted" if report.status == "done" else "rejected",
+                reason=None if report.status == "done" else "TASK_TARGET_NOT_FOUND",
+                detail={"status": report.status, "steps": report.steps},
+            )
         mission.landmarks = report.landmarks
+        if mission.state is not State.RUNNING:
+            return report  # the operator stopped or ended the mission while the loop was finishing
         if report.status == "done":
             mission.move(State.REPORTING)
             if report_dir is None:
@@ -284,7 +315,8 @@ class MissionService:
             raise RejectedInput(MISSION_STATE_INVALID, "Another mission is running; this one is queued.")
         self.active = mission.id
         mission.move(State.RUNNING)
-        mission.log.append("agent.decision", {"text": f"Route approved with {len(mission.stops)} stops."})
+        text = "Goal approved." if mission.goal is not None else f"Route approved with {len(mission.stops)} stops."
+        mission.log.append("agent.decision", {"text": text})
         return mission
 
     # --- execution ----------------------------------------------------------
@@ -360,6 +392,18 @@ class MissionService:
         if confirmed is not True:
             raise RejectedInput(MISSION_STATE_INVALID, "Resuming needs operator confirmation.")
         mission.move(State.RUNNING)
+        return mission
+
+    def cancel(self, mission_id):
+        """End a mission that is waiting or paused, and release the one-mission-at-a-time lock."""
+        mission = self.get(mission_id)
+        if mission.state not in (State.APPROVING, State.PAUSED):
+            raise RejectedInput(MISSION_STATE_INVALID, "Stop the mission before ending it.")
+        if mission_id in self.executing:
+            raise RejectedInput(MISSION_STATE_INVALID, "The robot is still stopping; try again.")
+        mission.move(State.CANCELLED)
+        if self.active == mission_id:
+            self.active = None
         return mission
 
     # --- report -------------------------------------------------------------

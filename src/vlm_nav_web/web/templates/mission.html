@@ -58,6 +58,7 @@
 
       <section id="route-card" class="card" hidden aria-labelledby="route-title">
         <h2 id="route-title">Proposed route</h2>
+        <p id="goal-end" class="hint" hidden></p>
         <ol id="stops" class="stops"></ol>
         <div class="row">
           <button id="approve" class="primary">Approve route</button>
@@ -69,6 +70,12 @@
         <button id="run" class="primary wide" disabled>Run mission</button>
         <button id="stop" class="danger wide">STOP</button>
         <button id="resume" class="ghost wide" hidden>Resume after stop</button>
+        <button id="end" class="ghost wide" hidden>End mission</button>
+      </section>
+
+      <section id="found-card" class="card" hidden aria-labelledby="found-title">
+        <h2 id="found-title">Objects</h2>
+        <ul id="found" class="timeline" aria-live="polite"></ul>
       </section>
 
       <section class="card" aria-labelledby="rejections-title">

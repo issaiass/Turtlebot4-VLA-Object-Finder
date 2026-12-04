@@ -1224,3 +1224,5 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
   (`MODEL_NOT_ON_GPU`). Unit-tested and built; no mission driven on this build.
 - 2026-12-04: live agent steps verified through the agent API. Found: the gateway web page starts fixed-route
   missions, not agent missions; connecting it to the agent is open.
+- 2026-12-04: mission page connected to the agent. Checked with a mock robot in a headless browser; not yet run
+  from the page in the simulator.

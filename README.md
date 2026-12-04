@@ -87,8 +87,8 @@ mission state ──▶ VLM: "which single action next?" ──▶ JSON {"action
 
 The navigator page on port 8000 is simpler still: it runs a fixed search-and-approach sequence for one
 instruction, without the model choosing actions. The agent loop (`agent_loop.py`) runs for missions created
-through the gateway's agent API (`/api/agent/missions`), as the benchmark does. The gateway web page currently
-creates fixed-route missions instead, which do not use the agent loop.
+in the gateway: from its web page, and through the agent API (`/api/agent/missions`) as the benchmark does.
+Where no agent is connected (mock mode), the page creates fixed-route missions instead.
 
 ### What follows from this design
 
@@ -782,7 +782,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (548 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (555 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -839,16 +839,22 @@ and do not expose the port to the internet.
 
 ### 5. Browser test on this PC
 
-Open `https://<LAN_HOST>:8443`, accept the certificate warning, and check each step:
+Open `https://<LAN_HOST>:8443`, accept the certificate warning, and check each step. These steps drive the
+simulated robot.
 
 1. Enter the PIN. A wrong PIN is refused; six wrong attempts in a minute are throttled.
-2. Type `check aisle A and the dock`, press **Create**. Two stops appear under *Proposed route*.
-3. Press **Approve route**, then **Run mission**. The flow graph moves through *Checks*.
-4. At *Report*, press **Build PDF**. The PDF appears under `data/reports` in the volume.
-5. Enter a recipient but leave the confirmation box unticked. **Send** must be refused.
-6. Press **STOP** during a run. The mission pauses and **Resume** appears.
+2. Type `find the blue barrel and come home`, press **Create**. *Proposed goal* lists what to find and what to do
+   afterwards. Nothing moves yet. If the objects cannot be read from the sentence, a message says so.
+3. Press **Approve goal**, then **Run mission**. The agent's steps appear in the timeline as they happen, and
+   *Objects* shows each target with its position once stored.
+4. Press **STOP** during a run. The mission pauses. **Resume after stop** followed by **Run mission** continues,
+   keeping the objects already found; **End mission** gives it up, so a new one can be approved.
+5. A finished mission has written its PDF. Enter a recipient but leave the confirmation box unticked: **Send**
+   must be refused.
 
-A stop with no reachable route is recorded with its reason in the timeline.
+In the GPU setup, **Run mission** is refused while the model is on the CPU (`MODEL_NOT_ON_GPU`); restart the
+`inference` service. In mock mode there is no agent: the page proposes a route of stops instead
+(**Approve route**, **Run mission**, **Build PDF**).
 
 ### 6. Email (only with your approval)
 

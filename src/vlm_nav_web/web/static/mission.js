@@ -10,7 +10,7 @@
     { id: 'email', label: 'Email', glyph: '@' },
   ];
   const $ = (id) => document.getElementById(id);
-  const state = { mission: null, seq: 0, timer: null, events: [], sent: false };
+  const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false };
 
   function toast(message, bad = false) {
     const node = document.createElement('div');
@@ -45,7 +45,7 @@
     $('app').hidden = !signedIn;
     $('logout').hidden = !signedIn;
     setPill(signedIn ? 'connected' : 'locked', signedIn ? 'ok' : '');
-    if (signedIn) loadSettings();
+    if (signedIn) { loadSettings(); connect(); }
   }
 
   // ---- flow graph -------------------------------------------------------
@@ -111,7 +111,20 @@
     const list = $('stops');
     list.replaceChildren();
     card.hidden = !(m && m.state === 'approving');
+    const agent = !!(m && m.kind === 'agent');
+    $('route-title').textContent = agent ? 'Proposed goal' : 'Proposed route';
+    $('approve').textContent = agent ? 'Approve goal' : 'Approve route';
+    $('goal-end').hidden = !agent;
     if (!m) return;
+    if (agent) {
+      m.targets.forEach((name) => {
+        const li = document.createElement('li');
+        li.textContent = 'Find: ' + name;
+        list.appendChild(li);
+      });
+      $('goal-end').textContent = m.end_actions.length ? 'Afterwards: ' + m.end_actions.join(', then ') : 'Nothing afterwards.';
+      return;
+    }
     m.stops.forEach((stop) => {
       const li = document.createElement('li');
       const title = document.createElement('strong');
@@ -124,15 +137,36 @@
     });
   }
 
+  function renderFound(m) {
+    const agent = !!(m && m.kind === 'agent');
+    $('found-card').hidden = !agent || m.state === 'approving';
+    const list = $('found');
+    list.replaceChildren();
+    if (!agent) return;
+    m.targets.forEach((name) => {
+      const li = document.createElement('li');
+      const hit = (m.landmarks || {})[name];
+      li.textContent = hit
+        ? name + ': found at x ' + hit.x.toFixed(2) + ', y ' + hit.y.toFixed(2)
+        : name + ': not found yet';
+      list.appendChild(li);
+    });
+  }
+
   function renderState(m) {
     const pill = $('mission-state');
     pill.textContent = m ? m.state : 'no mission';
     pill.className = 'pill ' + (m && m.state === 'done' ? 'ok' : m && m.state === 'paused' ? 'warn' : '');
-    $('run').disabled = !(m && m.state === 'running');
+    $('run').disabled = !(m && m.state === 'running' && !m.executing);
     $('resume').hidden = !(m && m.state === 'paused');
+    $('end').hidden = !(m && m.state === 'paused');
     $('stop').disabled = !(m && ['planning', 'approving', 'running', 'paused'].includes(m.state));
     $('report-card').hidden = !(m && (m.state === 'reporting' || m.state === 'done'));
     $('report').disabled = !(m && m.state === 'reporting');
+    $('report').hidden = !!(m && m.kind === 'agent');  // an agent mission builds its own report
+    if (m && m.kind === 'agent' && m.state === 'done' && !$('recipient').value) {
+      $('recipient').value = $('report-recipient').value;
+    }
     $('send').hidden = !(m && m.state === 'done');
   }
 
@@ -142,7 +176,8 @@
       case 'mission.created': return 'Mission created.';
       case 'mission.state': return 'State: ' + p.from + ' → ' + p.to + (p.cause ? ' (' + p.cause + ')' : '');
       case 'agent.decision': return p.text || 'Decision.';
-      case 'handoff.request': return 'Waiting for your approval of the route.';
+      case 'handoff.request':
+        return 'Waiting for your approval of the ' + (p.kind === 'approve_goal' ? 'goal.' : 'route.');
       case 'tool.call': return 'Calling ' + p.tool + '.';
       case 'tool.result':
         if (p.tool === 'classify') return 'Stop ' + p.stop_id + ' classified: ' + (p.findings || []).length + ' finding(s).';
@@ -174,12 +209,15 @@
   function refresh() {
     renderState(state.mission);
     renderStops(state.mission);
+    renderFound(state.mission);
     drawFlow();
   }
 
   // ---- mission lifecycle ---------------------------------------------------
+  let polling = false;
   async function pollEvents() {
-    if (!state.mission) return;
+    if (!state.mission || polling) return;  // two polls at once would add the same events twice
+    polling = true;
     try {
       const response = await fetch('/api/missions/' + state.mission.id + '/events?since=' + state.seq,
         { credentials: 'same-origin' });
@@ -189,12 +227,14 @@
         const event = JSON.parse(line);
         state.seq = Math.max(state.seq, event.seq);
         state.events.push(event);
-        addTimeline(event);
+        if (event.type !== 'agent.idle') addTimeline(event);
         if (event.type === 'tool.result' && event.payload.tool === 'send' && event.payload.ok) state.sent = true;
       }
       if (lines.length) await refreshMission();
     } catch (err) {
       setPill('reconnecting…', 'warn');
+    } finally {
+      polling = false;
     }
   }
 
@@ -226,6 +266,21 @@
   function startPolling() {
     clearInterval(state.timer);
     state.timer = setInterval(pollEvents, 1000);
+  }
+
+  // After login: is the agent connected, and is a mission already active (for example after a page reload)?
+  async function connect() {
+    const status = await api('GET', '/api/status').catch(() => null);
+    if (!status) return;
+    state.agent = !!status.agent;
+    if (status.active_mission && !state.mission) {
+      state.mission = { id: status.active_mission };
+      state.seq = 0;
+      $('timeline').replaceChildren();
+      await pollEvents();
+      await refreshMission();
+      startPolling();
+    }
   }
 
   async function act(label, fn) {
@@ -332,9 +387,27 @@
     const text = $('text').value.trim();
     if (!text) { toast('Type a mission first.', true); return; }
     await act('Create mission', async () => {
-      state.events = []; state.seq = 0; state.sent = false;
+      clearInterval(state.timer);
+      state.events = []; state.seq = 0; state.sent = false; state.mission = null;
       $('timeline').replaceChildren();
-      const created = await api('POST', '/api/missions', { text, language: $('language').value });
+      $('recipient').value = '';
+      const body = { text, language: $('language').value };
+      if (state.agent) {
+        // The agent reads the sentence into a goal in one call; nothing moves until it is approved and run.
+        let planned;
+        try {
+          planned = await api('POST', '/api/agent/missions', body);
+        } catch (error) {
+          refresh();
+          if (error.code !== 'TASK_SCHEMA_INVALID') throw error;
+          throw new Error('The objects to find could not be read from that sentence. Name them plainly, for '
+            + 'example "find the blue barrel and come home". (' + error.message + ')');
+        }
+        state.mission = planned;
+        startPolling();
+        return planned;
+      }
+      const created = await api('POST', '/api/missions', body);
       state.mission = created;
       startPolling();
       const planned = await api('POST', '/api/missions/' + created.id + '/plan');
@@ -348,8 +421,13 @@
     await api('POST', '/api/missions/' + state.mission.id + '/stop');
     return null;
   }));
-  $('run').addEventListener('click', () => act('Run', () =>
-    api('POST', '/api/missions/' + state.mission.id + '/run')));
+  $('run').addEventListener('click', () => {
+    $('run').disabled = true;  // one click, one run
+    const path = state.mission.kind === 'agent' ? '/agent/run' : '/run';
+    act('Run', () => api('POST', '/api/missions/' + state.mission.id + path));
+  });
+  $('end').addEventListener('click', () => act('End mission', () =>
+    api('POST', '/api/missions/' + state.mission.id + '/cancel')));
   $('stop').addEventListener('click', () => act('Stop', () =>
     api('POST', '/api/missions/' + state.mission.id + '/stop')));
   $('resume').addEventListener('click', () => act('Resume', () =>

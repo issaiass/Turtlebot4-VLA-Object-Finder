@@ -1225,3 +1225,13 @@ One trial per row through the gateway; the last column is the approved full-v2-1
   neither live agent steps nor the model-device check applies to a mission started from the page. A first run of the
   same sentence from the page finished as done after 112 s with three route stops and did not return home (end
   pose about (-0.3, 0.0)).
+
+## 2026-12-04 mission page connected to the agent
+
+- With an agent connected, **Create** on the gateway page now makes an agent mission: goal shown for approval,
+  live steps, found objects, **Run** offered once per run, resume keeps found objects, **End mission** releases a
+  paused mission, and a reloaded page reattaches to the active mission.
+- Fixed on the way: a second run could be started on the same mission; a stop raised a state error when the run
+  thread ended; an operator stop was counted as a rejected input.
+- Verified: unit tests, and a headless browser against the gateway with a mock robot (refused sentence, approve,
+  run, stop, reload, resume, done, end; no page errors). Not verified: no run from the page against the simulator.

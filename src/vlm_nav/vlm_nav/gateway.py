@@ -116,7 +116,12 @@ def create_app(
     @require_session
     def api_status():
         return jsonify(
-            {"ok": True, "active_mission": service.active, "missions": [m.id for m in service.missions.values()][-20:]}
+            {
+                "ok": True,
+                "active_mission": service.active,
+                "missions": [m.id for m in service.missions.values()][-20:],
+                "agent": agent_executor is not None,
+            }
         )
 
     @app.post("/api/missions")
@@ -135,7 +140,7 @@ def create_app(
         body = request.get_json(silent=True) or {}
         mission = service.create(body.get("text", ""), body.get("language", "en"))
         service.plan_agent(mission.id, list(zone_poses))
-        return jsonify(_agent_summary(mission)), 201
+        return jsonify(_summary(mission, service)), 201
 
     @app.post("/api/missions/<mission_id>/agent/run")
     @require_session
@@ -146,18 +151,23 @@ def create_app(
         if mission.state.value != "running":
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
         service.check_model_device(mission_id, agent_executor)  # before any motion
+        service.claim_agent_run(mission_id)
+        args = (mission_id, agent_executor, report_dir, True)
         if background:
-            threading.Thread(
-                target=service.run_agent, args=(mission_id, agent_executor, report_dir), daemon=True
-            ).start()
+            threading.Thread(target=service.run_agent, args=args, daemon=True).start()
         else:
-            service.run_agent(mission_id, agent_executor, report_dir)
-        return jsonify(_agent_summary(mission)), 202
+            service.run_agent(*args)
+        return jsonify(_summary(mission, service)), 202
 
     @app.get("/api/missions/<mission_id>")
     @require_session
     def api_get(mission_id):
-        return jsonify(_summary(service.get(mission_id)))
+        return jsonify(_summary(service.get(mission_id), service))
+
+    @app.post("/api/missions/<mission_id>/cancel")
+    @require_session
+    def api_cancel(mission_id):
+        return jsonify(_summary(service.cancel(mission_id), service))
 
     @app.post("/api/missions/<mission_id>/plan")
     @require_session
@@ -168,7 +178,7 @@ def create_app(
     @app.post("/api/missions/<mission_id>/approve")
     @require_session
     def api_approve(mission_id):
-        return jsonify(_summary(service.approve(mission_id)))
+        return jsonify(_summary(service.approve(mission_id), service))
 
     @app.post("/api/missions/<mission_id>/run")
     @require_session
@@ -186,7 +196,7 @@ def create_app(
     @require_session
     def api_stop(mission_id):
         mission = service.stop(mission_id)
-        summary = _summary(mission)
+        summary = _summary(mission, service)
         if agent_executor is not None:
             # The agent is stopped at once, even while a navigation goal runs. An unreachable bridge is reported.
             try:
@@ -200,7 +210,7 @@ def create_app(
     @require_session
     def api_resume(mission_id):
         body = request.get_json(silent=True) or {}
-        return jsonify(_summary(service.resume(mission_id, body.get("confirmed"))))
+        return jsonify(_summary(service.resume(mission_id, body.get("confirmed")), service))
 
     @app.post("/api/missions/<mission_id>/report")
     @require_session
@@ -345,11 +355,15 @@ def create_app(
     return app
 
 
-def _summary(mission):
-    return {
+def _summary(mission, service=None):
+    from vlm_nav.agent_goal import describe_end_action
+
+    goal = mission.goal
+    summary = {
         "id": mission.id,
         "state": mission.state.value,
         "text": mission.text,
+        "kind": "route" if goal is None else "agent",
         "stops": [
             {
                 "id": s.id,
@@ -364,21 +378,14 @@ def _summary(mission):
             for s in mission.stops
         ],
         "labels": mission.labels,
+        "executing": service is not None and mission.id in service.executing,
         "last_seq": len(mission.log),
     }
-
-
-def _agent_summary(mission):
-    goal = mission.goal
-    return {
-        "id": mission.id,
-        "state": mission.state.value,
-        "text": mission.text,
-        "targets": [t.name for t in goal.targets] if goal else [],
-        "end_actions": [e.action for e in goal.end_actions] if goal else [],
-        "landmarks": mission.landmarks,
-        "last_seq": len(mission.log),
-    }
+    if goal is not None:
+        summary["targets"] = [t.name for t in goal.targets]
+        summary["end_actions"] = [describe_end_action(e) for e in goal.end_actions]
+        summary["landmarks"] = mission.landmarks
+    return summary
 
 
 def _run_safely(service, mission_id, report_dir):
