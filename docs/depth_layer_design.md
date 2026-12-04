@@ -1,7 +1,8 @@
 # Design: depth obstacle layer for Nav2 (plan task 10.1)
 
-Status: approved 2026-12-04 (own plugin, both costmaps, back-out check later; benchmark postponed). Step 1 built:
-`src/vlm_nav_costmap` core and gtests. The plugin is not built, so the robot does not use this yet.
+Status: approved 2026-12-04 (own plugin, both costmaps, back-out check later; benchmark postponed). Steps 1 to 3 are
+done: core, plugin, both costmaps, and a costmap check without motion. Driving near the cone (step 4) and the
+benchmark (step 5) are not done. Switch the layer off with `DEPTH_LAYER=false` in `.env`.
 
 ## Problem
 
@@ -36,8 +37,8 @@ Rules:
 | Obstacle height above the floor | 0.03 to 0.60 m (below is floor noise, above the robot passes) |
 | Range used | 0.30 to 3.0 m |
 | Points needed to mark a cell | 3 |
-| Clearing | only a cell where the camera now sees bare floor and no point at obstacle height; never a cell outside its view |
-| Memory of unseen cells | kept; optional expiry, off at first |
+| Clearing | only a cell with no point at obstacle height where the camera now sees bare floor: floor points in the cell, or, for a marked cell between distant image rows, the ray to its centre reaching floor there or beyond |
+| Memory of unseen cells | kept until the floor is seen there or Nav2 clears the costmap (`clearable`, on); no time expiry |
 | Stale or missing images | no marking, no clearing, and a throttled warning; the lidar layer keeps working |
 
 Keeping unseen cells matters: the camera sees only forward, so an obstacle leaves its view as the robot turns past.
@@ -79,7 +80,8 @@ configuration only.
 1. gtest on the core: flat floor marks nothing; a 0.08 m step is marked; NaN, infinite and zero depth are ignored;
    a cell outside view is kept; a removed obstacle in view is cleared.
 2. gtest that pluginlib loads the layer into a costmap.
-3. Simulation, no motion: from home, which sees the cone area, the costmap shows the cone base and clear floor.
+3. Simulation, no motion: from home the cone is 6 m away, beyond the 3 m range, so a test disc of the base's size
+   (radius 0.32 m, 0.08 m high) is added 1.2 m ahead and removed again; clear floor must stay unmarked.
 4. Simulation, with approval: drive goals beside the cone; the robot keeps clear of its base (checked against the
    Gazebo pose, not odometry).
 5. Benchmark before and after, so a change in pass rate can be attributed.

@@ -51,10 +51,14 @@ struct Evidence
 
 /// Classify `depth` (metres, row major, width * height values; NaN, infinity, and zero mean no reading).
 /// A cell in neither list was not seen well enough: whatever is known about it should be kept.
+/// Far away, image rows land on the floor farther apart than a cell is wide, so some cells never receive a point.
+/// For the cells in `marked`, the camera (assumed upright) is therefore also asked directly: a cell with no point
+/// at obstacle height is listed as floor when the ray aimed at its centre, or just past it, reaches bare floor there
+/// or beyond.
 /// Throws std::invalid_argument for a missing image, a size of zero, or unusable intrinsics or rules.
 Evidence classify_depth(
   const float * depth, std::size_t width, std::size_t height, const Intrinsics & camera,
-  const CameraPose & pose, const Rules & rules);
+  const CameraPose & pose, const Rules & rules, const std::vector<Cell> & marked = {});
 
 }  // namespace vlm_nav_costmap
 

@@ -1,5 +1,8 @@
 """Launch the required Nav2 servers with complete child-costmap YAML scopes."""
+import tempfile
 from pathlib import Path
+
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
@@ -8,10 +11,22 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
 
+def without_depth_layer(params):
+    """A copy of the Nav2 parameters with the depth layer switched off in both costmaps."""
+    config = yaml.safe_load(Path(params).read_text(encoding='utf-8'))
+    for costmap in ('local_costmap', 'global_costmap'):
+        config[costmap][costmap]['ros__parameters']['depth_layer']['enabled'] = False
+    with tempfile.NamedTemporaryFile(mode='w', prefix='nav2_', suffix='.yaml', delete=False) as copy:
+        yaml.safe_dump(config, copy)
+    return copy.name
+
+
 def launch_navigation(context):
     share = Path(get_package_share_directory('vlm_nav_bringup'))
     sim = Path(get_package_share_directory('vlm_nav_sim'))
     params = str(share/'config/nav2.yaml')
+    if LaunchConfiguration('depth_layer').perform(context) == 'false':
+        params = without_depth_layer(params)
     mapping = LaunchConfiguration('mapping').perform(context) == 'true'
     nodes = []
     names = []
@@ -62,5 +77,6 @@ def launch_navigation(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
         OpaqueFunction(function=launch_navigation),
     ])

@@ -1,0 +1,5 @@
+<library path="depth_obstacle_layer">
+  <class type="vlm_nav_costmap::DepthObstacleLayer" base_class_type="nav2_costmap_2d::Layer">
+    <description>Obstacles below the lidar plane from the depth camera, kept until the floor is seen there.</description>
+  </class>
+</library>

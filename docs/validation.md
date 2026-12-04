@@ -1252,5 +1252,22 @@ One trial per row through the gateway; the last column is the approved full-v2-1
 - 10 gtests pass in the project image and in `ros:jazzy-ros-base`. They use rendered images with the measured
   camera; they include a 0.08 m round base 0.32 m in radius, marked where it stands, also with its front edge
   about 0.48 m from the robot centre.
-- The application image builds with the package. Not verified: the new CI job on GitHub; anything on real or
-  simulated depth. No plugin yet, so the robot behaves as before.
+- The application image builds with the package. Both CI jobs, including `costmap`, passed on GitHub at `44c87ec`. Not verified: anything on
+  real or simulated depth. No plugin yet, so the robot behaves as before.
+
+## 2026-12-04 depth layer, steps 2 and 3: Nav2 plugin and costmap check without motion
+
+- `DepthObstacleLayer` in the local and global costmaps; `DEPTH_LAYER=false` switches both off. 18 gtests (12 core,
+  6 plugin loaded through pluginlib). Application memory limit raised to 1 GiB (`.env.example`, compose, local `.env`).
+- Parked at home, Gazebo pose (-3.00, -1.00): the layer marked only the shelf rack right of the robot (all 247 global
+  cells within 0.15 m of the static map; highlighted in the camera picture). No floor was marked.
+- Test disc (radius 0.32 m, 0.08 m high, 1.2 m ahead): 268 global cells, x -2.13 to -1.50 and y -1.32 to -0.69,
+  against a true -2.12 to -1.48 and -1.32 to -0.68. The lidar obstacle layer had none there.
+- First run: after removing the disc, 26 global cells stayed on its far side, because image rows land farther apart
+  there than the 0.035 m cells. Fixed by also checking the ray to each marked cell; rerun: all disc cells cleared in
+  both costmaps. The disc was removed from the world.
+- Layer switched off: no layer topic, navigation ready. Switched on again: ready, same marks as before.
+- Application container while parked, mean of 6 samples: CPU 124% on, 129% off (no measurable difference);
+  memory about 580 MiB either way.
+- Not verified: anything while driving, including the cone itself (6 m from home, beyond the 3 m range), planning
+  near targets, CPU under motion, and the effect on the benchmark. The CI job with the plugin has not run on GitHub.

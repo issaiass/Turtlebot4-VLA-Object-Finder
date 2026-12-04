@@ -79,6 +79,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Nav2 costmap headers
+        run: apt-get update && apt-get install -y --no-install-recommends ros-jazzy-nav2-costmap-2d
+
       - name: Build and test vlm_nav_costmap
         shell: bash
         run: |

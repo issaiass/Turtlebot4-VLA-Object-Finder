@@ -339,7 +339,7 @@ services; `compose.yaml` sets the launch command for each.
 without port mapping. Ports 8000 (web) and 8081 (inference) bind to localhost.
 Memory limits per service: inference `INFERENCE_MEMORY` (default 6 g),
 simulation `SIMULATION_MEMORY` (default 1536m), application `APPLICATION_MEMORY`
-(default 768m). The GPU overlay `compose.gpu.yaml` adds the NVIDIA device to
+(default 1g, which includes the depth costmap layer). The GPU overlay `compose.gpu.yaml` adds the NVIDIA device to
 inference only.
 
 **Supervision [source].** Every service sets `restart: unless-stopped`. Docker

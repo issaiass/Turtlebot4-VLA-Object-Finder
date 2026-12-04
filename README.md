@@ -1022,7 +1022,7 @@ turtlebot4_vla_object_finder/
     ├── vlm_nav_web/       # browser interface
     ├── vlm_nav_sim/       # warehouse world, robot, bridge
     ├── vlm_nav_msgs/      # action and service definitions
-    ├── vlm_nav_costmap/   # C++ depth obstacle rules for Nav2 (core and tests; plugin not built yet)
+    ├── vlm_nav_costmap/   # C++ Nav2 costmap layer: low obstacles from the depth camera (DEPTH_LAYER)
     └── vlm_nav_demo/      # mock inference and check tools
 ```
 

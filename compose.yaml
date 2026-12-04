@@ -97,8 +97,8 @@ services:
     <<: *ros
     profiles: [simulation]
     restart: unless-stopped
-    mem_limit: ${APPLICATION_MEMORY:-768m}
-    memswap_limit: ${APPLICATION_MEMORY:-768m}
+    mem_limit: ${APPLICATION_MEMORY:-1g}
+    memswap_limit: ${APPLICATION_MEMORY:-1g}
     depends_on:
       inference:
         condition: service_healthy
@@ -110,7 +110,8 @@ services:
       <<: *ros-env
       AGENT_TOKEN: ${AGENT_TOKEN:-}  # agent bridge: the gateway's shared secret; the bridge refuses to start without it
       AGENT_PORT: "8091"  # not 8090: the audio service uses 8090 on the same host network
-    command: [ros2, launch, vlm_nav_bringup, navigation.launch.py, 'web_port:=${WEB_PORT:-8000}', 'mapping:=${MAPPING:-false}']
+    command: [ros2, launch, vlm_nav_bringup, navigation.launch.py, 'web_port:=${WEB_PORT:-8000}', 'mapping:=${MAPPING:-false}',
+              'depth_layer:=${DEPTH_LAYER:-true}']
     healthcheck:
       test: [CMD, curl, -fsS, 'http://127.0.0.1:${WEB_PORT:-8000}/status']
       interval: 10s

@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "render_scene.hpp"
 #include "vlm_nav_costmap/depth_projection.hpp"
 
 using vlm_nav_costmap::CameraPose;
@@ -16,57 +17,15 @@ using vlm_nav_costmap::Evidence;
 using vlm_nav_costmap::Intrinsics;
 using vlm_nav_costmap::Rules;
 using vlm_nav_costmap::classify_depth;
+using scene::Disc;
+using scene::camera_pose;
+using scene::kCamera;
+using scene::kHeight;
+using scene::kWidth;
+using scene::render;
 
 namespace
 {
-
-constexpr std::size_t kWidth = 320;
-constexpr std::size_t kHeight = 240;
-const Intrinsics kCamera{221.765, 221.765, 160.0, 120.0};
-
-/// Camera at x = -0.06, 0.244 m above the floor, looking along +x, tipped down by `pitch` radians.
-CameraPose camera_pose(double pitch = 0.0)
-{
-  const double c = std::cos(pitch), s = std::sin(pitch);
-  // columns: optical x (right) = -y; optical y (down); optical z (forward)
-  return {{0.0, -s, c, -1.0, 0.0, 0.0, 0.0, -c, -s}, {-0.06, 0.0, 0.244}};
-}
-
-/// A flat round obstacle standing on the floor.
-struct Disc
-{
-  double x, y, radius, top;
-};
-
-/// Depth image of the floor plus the discs, found by walking along each pixel's ray.
-std::vector<float> render(const CameraPose & pose, const std::vector<Disc> & discs)
-{
-  std::vector<float> depth(kWidth * kHeight, std::numeric_limits<float>::infinity());
-  const auto & r = pose.rotation;
-  for (std::size_t v = 0; v < kHeight; ++v) {
-    for (std::size_t u = 0; u < kWidth; ++u) {
-      const double x = (static_cast<double>(u) - kCamera.cx) / kCamera.fx;
-      const double y = (static_cast<double>(v) - kCamera.cy) / kCamera.fy;
-      const double dx = r[0] * x + r[1] * y + r[2];
-      const double dy = r[3] * x + r[4] * y + r[5];
-      const double dz = r[6] * x + r[7] * y + r[8];
-      for (double z = 0.05; z < 6.0; z += 0.004) {
-        const double px = pose.translation[0] + dx * z;
-        const double py = pose.translation[1] + dy * z;
-        const double pz = pose.translation[2] + dz * z;
-        const bool in_disc = std::any_of(
-          discs.begin(), discs.end(), [&](const Disc & d) {
-            return pz <= d.top && std::hypot(px - d.x, py - d.y) <= d.radius;
-          });
-        if (in_disc || pz <= 0.0) {
-          depth[v * kWidth + u] = static_cast<float>(z);
-          break;
-        }
-      }
-    }
-  }
-  return depth;
-}
 
 Evidence classify(const std::vector<float> & depth, const CameraPose & pose, const Rules & rules = Rules())
 {
@@ -127,6 +86,45 @@ TEST(DepthProjection, RemovedObstacleCellsAreSeenAsFloorAgain)
     with.obstacles.begin(), with.obstacles.end(),
     [&](const Cell & cell) {return contains(without.floor, cell);});
   EXPECT_GT(static_cast<double>(cleared), 0.8 * static_cast<double>(with.obstacles.size()));
+}
+
+TEST(DepthProjection, EveryMarkedCellOfARemovedObstacleIsClearedEvenWithFineCells)
+{
+  // 0.035 m cells as in the global costmap: rows land farther apart than that beyond about 1.3 m.
+  Rules rules;
+  rules.resolution = 0.035;
+  const Disc base{1.2, 0.0, 0.32, 0.08};
+  const auto marked = classify(render(camera_pose(), {base}), camera_pose(), rules).obstacles;
+  const auto empty = render(camera_pose(), {});
+  const auto without = classify_depth(empty.data(), kWidth, kHeight, kCamera, camera_pose(), rules, marked);
+  ASSERT_FALSE(marked.empty());
+  for (const auto & cell : marked) {
+    EXPECT_TRUE(contains(without.floor, cell)) << cell.ix << ", " << cell.iy;
+  }
+}
+
+TEST(DepthProjection, MarkedCellsStayWhileTheObstacleStandsOrHidesThem)
+{
+  Rules rules;
+  rules.resolution = 0.035;
+  const Disc base{1.2, 0.0, 0.32, 0.08};
+  std::vector<Cell> marked;
+  for (int ix = 20; ix < 60; ++ix) {
+    for (int iy = -12; iy < 12; ++iy) {
+      const double x = (ix + 0.5) * rules.resolution, y = (iy + 0.5) * rules.resolution;
+      if (std::hypot(x - base.x, y - base.y) < base.radius - rules.resolution) {
+        marked.push_back({ix, iy});  // on the base
+      }
+    }
+  }
+  const Cell hidden{57, 0};  // floor at x = 2.0, behind a 0.3 m high block
+  marked.push_back(hidden);
+  const auto depth = render(camera_pose(), {base, {1.7, 0.0, 0.1, 0.3}});
+  const auto evidence = classify_depth(depth.data(), kWidth, kHeight, kCamera, camera_pose(), rules, marked);
+  ASSERT_GT(marked.size(), 100u);
+  for (const auto & cell : marked) {
+    EXPECT_FALSE(contains(evidence.floor, cell)) << cell.ix << ", " << cell.iy;
+  }
 }
 
 TEST(DepthProjection, CellsOutsideTheViewAreInNeitherList)
