@@ -107,7 +107,7 @@ instruction, without the model choosing actions. The agent loop runs for mission
 | Detection box convention (0–1000 coordinates) | Measured on the pinned container, 2026-11-26 | [docs/validation.md](docs/validation.md) |
 | Mission assistant: HTTPS login, plan, approve, run in simulation, PDF | Verified in the container on 2026-11-26 (both stops reached, photos saved, PDF written). Label defaults are a known defect. | [section 7](#7-test-the-mission-assistant), [docs/validation.md](docs/validation.md) |
 | Email report (Gmail, port 465) | Test email delivered on 2026-11-26; a mission report was sent once after approval (plan section 17) | [section 7](#7-test-the-mission-assistant) |
-| Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-03 (scenarios version 2): 17 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
+| Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-03 (scenarios version 2): 16 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
 | Voice input and spoken replies | Whisper model downloaded and the audio service is healthy. Spanish and English end-to-end tests and latency are not yet recorded. | [docs/plan.md](docs/plan.md) section 11 (phase 3) |
 | Agent memory (landmarks, photos, notes) | Decided; not built | [docs/spikes.md](docs/spikes.md) |
 | Run index (SQLite: missions, stops, photos, detections, landmarks) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20 |
@@ -118,27 +118,46 @@ instruction, without the model choosing actions. The agent loop runs for mission
 
 ### Benchmark results
 
-Run of 2026-12-03 through the gateway, 3 trials per scenario (`benchmark/scenarios.yaml` version 2), one session:
-**17 of 18 trials passed.** A trial passes when the stored position is within 0.5 m of the truth. Times are medians
-of passed trials.
+Run of 2026-12-03 through the gateway on the robot software of commit `d44a2f6`, 3 trials per scenario
+(`benchmark/scenarios.yaml` version 2): **16 of 18 trials passed**, every trial counted once. A trial passes when the stored position is within
+0.5 m of the truth. Medians and position errors are of passed trials. Report:
+[benchmark-live-final.md](artifacts/benchmark/full-v2-2-final/benchmark-live-final.md).
 
 | Scenario | Passed | Median time | Position error (m) | Model reply (mean) |
 |---|---|---|---|---|
-| blue-barrel-near | 3 of 3 | 76 s | 0.27, 0.47, 0.34 | 0.27 s |
-| woman-sitting-on-chair | 3 of 3 | 1341 s | 0.40, 0.32, 0.32 | 0.31 s |
-| orange-cone-mid | 3 of 3 | 443 s | 0.36, 0.36, 0.28 | 0.32 s |
-| yellow-box-far | 3 of 3 | 633 s | 0.32, 0.36, 0.22 | 0.31 s |
-| green-crate-remote | 2 of 3 | 39 s | 0.40, 0.40 (failed: 0.56) | 0.29 s |
-| red-chair-second-layout | 3 of 3 | 407 s | 0.32, 0.45, 0.32 | 0.33 s |
+| blue-barrel-near | 3 of 3 | 91 s | 0.32, 0.34, 0.35 | 0.28 s |
+| woman-sitting-on-chair | 2 of 3 | 1424 s | 0.32, 0.40 | 0.30 s |
+| orange-cone-mid | 2 of 3 | 125 s | 0.30, 0.14 | 0.26 s |
+| yellow-box-far | 3 of 3 | 543 s | 0.32, 0.32, 0.32 | 0.31 s |
+| green-crate-remote | 3 of 3 | 61 s | 0.46, 0.39, 0.40 | 0.32 s |
+| red-chair-second-layout | 3 of 3 | 392 s | 0.22, 0.20, 0.40 | 0.31 s |
+
+**With the two failed trials rerun: 17 of 18.** On 2026-12-04 each failed trial was run once more, on a newer build
+with the jam fixes, and replaces the failure
+([report](artifacts/benchmark/full-v2-2-reruns-counted/benchmark-live-reruns-counted.md)). Only failures were rerun,
+so this is not the score of one build. orange-cone-mid passed (3 of 3, median 154 s). woman-sitting-on-chair failed
+again, this time without a jam: it reached the 40-step limit without confirming the person (2 of 3). No jam occurred
+in the reruns, so the fixes are still untested in motion.
+
+**Both failures of the original run were the robot getting stuck near an obstacle:**
+
+- woman-sitting-on-chair, trial 2: a drive aborted, the back-out reported 1 m, and the robot never moved again.
+  The positions match the robot standing against the orange cone's base, which is lower than the lidar: it reversed
+  into it, the wheels turned, and the back-out measured its distance from odometry. A fix made after this run has
+  not been tested in motion.
+- orange-cone-mid, trial 1: after moving closer to a likely sighting the robot was wedged, found no place to search
+  from, and asked the operator.
 
 Limits of this run:
 
+- It took three sessions. After the first jam the robot stayed stuck, and 13 trials never started. They were run
+  after a simulation and application restart, with the benchmark script fixed to clear the robot's stop flag. The
+  robot software was the same in all sessions.
+- Three trials per scenario do not establish a success rate, and several passes are close to the 0.5 m limit.
 - This run stored a single sighting within 4 m, which is still the default. The optional two-sighting setting
   (`AGENT_TWO_SIGHTINGS=1`) has only short trials, recorded in `docs/validation.md` (2026-12-03).
-- Three trials per scenario do not establish a success rate, and several passes are close to the 0.5 m limit.
-- No back-out was triggered, so the back-out lidar fix has unit tests only.
-- Version 1 of the scenarios (`benchmark/scenarios_v1.yaml`) had cardboard-box-centre, which passed 1 of 3 on
-  2026-12-02 (16 of 18 overall, from two sessions). The two totals are not comparable.
+- Earlier results: 17 of 18 on version 2 with earlier code (2026-12-03, `artifacts/benchmark/full-v2-1/`), and
+  16 of 18 on version 1 (2026-12-02), which had a different second scenario and is not comparable.
 
 ## Quick start: run the simulation
 
@@ -750,7 +769,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (522 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (531 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

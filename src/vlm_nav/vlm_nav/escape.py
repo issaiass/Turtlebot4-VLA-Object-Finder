@@ -21,6 +21,14 @@ SIDE_STOP_M = 0.25  # a side return closer than this stops the back-out when it 
 SIDE_CLOSING_M = 0.02  # by at least this much since the back-out began
 NO_RETURN_M = 9.0
 
+# Wheel slip (2026-12-03). A back-out once reversed against the low base of a cone, under the lidar: the wheels
+# turned, odometry counted 1 m, the robot did not move and its position estimate drifted. So the distance is
+# checked against what the lidar sees straight ahead and straight behind.
+AXIS_ARC_DEG = 15.0  # beams this close to straight ahead or behind: on a flat surface their range changes by
+MIN_AXIS_BEAMS = 8  # exactly the distance driven, whatever the surface's angle
+SLIP_CHECK_M = 0.2  # odometry distance after which the lidar is asked
+SLIP_SHARE = 0.4  # the lidar must show at least this share of the odometry distance
+
 # When a back-out is allowed (2026-12-01 review). The back-out used to run after any failed drive,
 # including a goal cancelled by another Nav2 client; six such back-outs moved the robot about 5 m.
 START_FAILURES = frozenset({"rejected", "aborted"})  # the planner or controller could not start the drive
@@ -77,3 +85,34 @@ def side_closing(start_min, now_min, stop_range=SIDE_STOP_M, margin=SIDE_CLOSING
     """True when the robot is moving into something beside it. A robot that merely starts next to a wall and
     does not get nearer may still leave."""
     return now_min < stop_range and now_min < start_min - margin
+
+
+def lidar_progress(start_ranges, now_ranges, angle_min, angle_increment, mount_yaw, direction):
+    """Metres the lidar shows the robot has moved straight in `direction` (REVERSE or FORWARD) between two scans:
+    the median change along the driving axis. None when too few beams have a return in both scans."""
+    changes = []
+    for index, (before, after) in enumerate(zip(start_ranges, now_ranges)):
+        if not all(math.isfinite(value) and value > 0.05 for value in (before, after)):
+            continue
+        angle = math.remainder(angle_min + index * angle_increment + mount_yaw, 2 * math.pi)
+        off = math.degrees(abs(angle))
+        if off <= AXIS_ARC_DEG:
+            ahead = 1.0
+        elif off >= 180.0 - AXIS_ARC_DEG:
+            ahead = -1.0
+        else:
+            continue
+        # Driving forward shortens the beams ahead and lengthens those behind.
+        changes.append(direction * ahead * (before - after))
+    if len(changes) < MIN_AXIS_BEAMS:
+        return None
+    changes.sort()
+    middle = len(changes) // 2
+    return (changes[middle] + changes[~middle]) / 2.0
+
+
+def wheels_slipping(odom_moved, progress):
+    """True when odometry says the robot has driven and the lidar says it mostly has not. False when unsure."""
+    if odom_moved < SLIP_CHECK_M or progress is None:
+        return False
+    return progress < SLIP_SHARE * odom_moved

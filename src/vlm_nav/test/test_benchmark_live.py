@@ -58,3 +58,54 @@ def test_latency_is_unknown_without_readings_or_after_a_restart():
     unknown = {"vlm_calls": None, "vlm_mean_s": None}
     assert benchmark_live.latency(before=None, after={"calls": 1, "seconds": 1.0}) == unknown
     assert benchmark_live.latency(before={"calls": 5, "seconds": 5.0}, after={"calls": 1, "seconds": 1.0}) == unknown
+
+
+class HomeGateway(benchmark_live.Gateway):
+    """No network: the bridge and the compose calls are recorded."""
+
+    def __init__(self, failures=0):
+        self.calls, self.failures = [], failures
+
+    def bridge(self, path, body=None, timeout=400):
+        self.calls.append(path)
+        if path == "/navigate" and self.failures:
+            self.failures -= 1
+            raise OSError("timed out")
+        return {"ok": True, "x": -3.0, "y": -1.0}
+
+
+def test_the_stop_flag_is_cleared_before_driving_home():
+    gateway = HomeGateway()
+    assert gateway.drive_home(home=(-3.0, -1.0))[0]
+    assert gateway.calls[:2] == ["/clear_stop", "/navigate"]
+
+
+def test_a_drive_home_that_times_out_is_retried_and_then_reported():
+    assert HomeGateway(failures=1).drive_home(home=(-3.0, -1.0))[0]
+    stuck = HomeGateway(failures=benchmark_live.HOME_ATTEMPTS)
+    assert stuck.drive_home(home=(-3.0, -1.0)) == (False, {})
+
+
+def test_a_robot_that_cannot_get_home_gets_one_simulation_reset_which_is_recorded(tmp_path):
+    class Stuck(HomeGateway):
+        resets = 0
+
+        def restart(self):
+            pass
+
+        def login(self):
+            pass
+
+        def model_stats(self):
+            return None
+
+        def reset_simulation(self):
+            self.resets += 1
+
+        def drive_home(self, home):
+            return False, {}
+
+    gateway = Stuck()
+    scenario = {"instruction": "find it", "truth": {"name": "it", "x": 0.0, "y": 0.0}}
+    trial = benchmark_live.run_trial(gateway=gateway, scenario=scenario, home=(-3.0, -1.0), debug_dir=tmp_path)
+    assert (gateway.resets, trial["sim_reset"], trial["status"]) == (1, True, "not_started")

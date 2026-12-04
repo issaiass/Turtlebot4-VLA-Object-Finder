@@ -6,6 +6,7 @@ from vlm_nav.perception import ObjectNotFound, PerceptionError, UnusableDetectio
 from vlm_nav.perception import CLOSER, SIDE, TURN, CloserLooks, better_view, turn_toward_box, worth_a_closer_look
 from vlm_nav.perception import identity_matches, side_view_points, turn_to_heading
 from vlm_nav.plan import OccupancyView
+from vlm_nav.explore import clear_start, coverage_viewpoint
 
 
 def test_absence_is_distinct_from_invalid_response():
@@ -209,3 +210,29 @@ def test_drivable_needs_a_mapped_free_place_with_clearance():
     assert not view.drivable(x=1.15, y=1.05, clearance=0.35)  # too near the occupied cell
     assert not view.drivable(x=0.25, y=0.25, clearance=0.35)  # unmapped
     assert not view.drivable(x=5.0, y=5.0, clearance=0.35)  # outside the map
+
+
+def _grid_view(grid):
+    """A 10 m square map at 0.05 m with its corner at the origin."""
+    return OccupancyView(data=grid.ravel(), width=200, height=200, resolution=0.05, origin_x=0.0, origin_y=0.0)
+
+
+def test_a_robot_standing_too_close_to_something_still_gets_a_viewpoint():
+    grid = np.zeros((200, 200), np.int8)
+    grid[95:105, 100] = 100  # a thing 0.3 m from the robot at (5.0, 5.0) on a 0.05 m map
+    view = _grid_view(grid)
+    pose = (4.7, 5.0)
+    start = clear_start(view=view, pose=pose, clearance=0.45)
+    assert start is not None and start[0] < pose[0]  # on the robot's side of the thing
+    assert view.clearance(x=start[0], y=start[1], limit=0.45) >= 0.44
+    assert coverage_viewpoint(view=view, pose=pose, visited=[], clearance=0.45) is not None
+
+
+def test_a_clear_robot_searches_from_where_it_is_and_an_enclosed_one_gets_nothing():
+    grid = np.zeros((200, 200), np.int8)
+    view = _grid_view(grid)
+    assert clear_start(view=view, pose=(5.0, 5.0), clearance=0.45) == (5.0, 5.0)
+    grid[:, :] = 100
+    grid[98:103, 98:103] = 0
+    view = _grid_view(grid)
+    assert clear_start(view=view, pose=(5.0, 5.0), clearance=0.45) is None

@@ -40,7 +40,15 @@ from tf2_ros import Buffer, TransformListener
 
 from vlm_nav import detection_marks
 from vlm_nav.agent_loop import AgentLoop
-from vlm_nav.escape import REVERSE, arc_minima, escape_direction, should_back_out, side_closing
+from vlm_nav.escape import (
+    REVERSE,
+    arc_minima,
+    escape_direction,
+    lidar_progress,
+    should_back_out,
+    side_closing,
+    wheels_slipping,
+)
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.photos import write_diagnostic, write_photo_record
 from vlm_nav.perception import (
@@ -74,7 +82,6 @@ TURNS_PER_MISSION = 10  # turns to centre a candidate, one per robot position
 APPROACHES_PER_MISSION = 5  # closer looks at a candidate, one per robot position
 SIDE_VIEWS_PER_MISSION = 4  # looks at a candidate from an angle, one per candidate position
 STEP_BACKS_PER_MISSION = 4  # looks at a candidate from farther away, one per candidate position
-CLOSER_CLEARANCE_M = 0.35  # a closer look drives only to a mapped place at least this far from anything
 KEEP_AWAY_M = 1.0  # a closer look stops at least this far from the candidate
 DEPTH_APPROACH_M = 4.0  # a sighting beyond the depth range: move this far toward it, then look again
 NO_TARGET_FRAMES_PER_MISSION = 200  # diagnostic frames kept per mission: a long search must not fill the cap
@@ -145,6 +152,7 @@ class RobotExecutor(Node):
         self._scan_front_min = 0.0
         self._scan_side_min = 0.0
         self._lidar_yaw = None
+        self._scan = None  # the latest scan, kept once the lidar yaw is known
         self.create_subscription(LaserScan, "/scan", self._on_scan, qos_profile_sensor_data)
         self._cmd_pub = self.create_publisher(Twist, "/cmd_vel", qos_profile=10)
         self._mark_pub = self.create_publisher(String, detection_marks.TOPIC, qos_profile=10)
@@ -328,6 +336,7 @@ class RobotExecutor(Node):
         self._scan_rear_min, self._scan_front_min, self._scan_side_min = arc_minima(
             ranges=msg.ranges, angle_min=msg.angle_min, angle_increment=msg.angle_increment, mount_yaw=self._lidar_yaw
         )
+        self._scan = msg  # the latest whole scan: the back-out compares two of them
 
     def _on_odom(self, msg):
         self._odom_xy = (msg.pose.pose.position.x, msg.pose.pose.position.y)
@@ -336,12 +345,12 @@ class RobotExecutor(Node):
         """Leave a spot the planner cannot start from, on /cmd_vel, straight along the clearer side.
 
         Reverses when the rear is clear; drives forward when only the front is clear (plan section 17).
-        Stops after `distance` metres, after `limit_s` seconds, or as soon as the chosen side sees a return
-        within `stop_range` metres, or when the robot moves into something beside it. Returns the distance moved (0.0
-        when neither side is clear or no odometry).
+        Stops after `distance` metres, after `limit_s` seconds, as soon as the chosen side sees a return
+        within `stop_range` metres, when the robot moves into something beside it, or when the wheels turn and
+        the lidar sees no movement (something below the lidar holds the robot); then the other side is tried
+        once. Returns the distance moved (0.0 when neither side is clear, no odometry, or the wheels only slipped).
         """
-        start = self._odom_xy
-        if start is None:
+        if self._odom_xy is None:
             self.get_logger().info("back_out: no odometry yet; not moving")
             return 0.0
         direction = escape_direction(self._scan_rear_min, self._scan_front_min, stop_range)
@@ -351,12 +360,31 @@ class RobotExecutor(Node):
                 f"front {self._scan_front_min:.2f} m); not moving"
             )
             return 0.0
+        moved, slipped = self._drive_straight(
+            direction=direction, distance=distance, speed=speed, limit_s=limit_s, stop_range=stop_range
+        )
+        if not slipped:
+            return moved
+        other = -direction
+        if self._stop or (self._scan_rear_min if other == REVERSE else self._scan_front_min) < stop_range:
+            return 0.0
+        moved, slipped = self._drive_straight(
+            direction=other, distance=distance, speed=speed, limit_s=limit_s, stop_range=stop_range
+        )
+        return 0.0 if slipped else moved
+
+    def _drive_straight(self, direction, distance, speed, limit_s, stop_range):
+        """One straight push of the back-out. Returns (metres by odometry, True when the wheels only slipped)."""
         side = "rear" if direction == REVERSE else "front"
+        start, first = self._odom_xy, self._scan
         beside = self._scan_side_min
-        moved, t0 = 0.0, time.monotonic()
+        moved, slipped, t0 = 0.0, False, time.monotonic()
         try:
             reason = "distance reached"
             while time.monotonic() - t0 < limit_s and moved < distance:
+                if self._stop:
+                    reason = "stop request"
+                    break
                 clearance = self._scan_rear_min if direction == REVERSE else self._scan_front_min
                 if clearance < stop_range:
                     reason = f"{side} return at {clearance:.2f} m"
@@ -364,6 +392,16 @@ class RobotExecutor(Node):
                 if side_closing(start_min=beside, now_min=self._scan_side_min):
                     reason = f"closing on a side return at {self._scan_side_min:.2f} m"
                     break
+                latest = self._scan
+                if first is not None and latest is not None:
+                    progress = lidar_progress(
+                        start_ranges=first.ranges, now_ranges=latest.ranges, angle_min=latest.angle_min,
+                        angle_increment=latest.angle_increment, mount_yaw=self._lidar_yaw, direction=direction,
+                    )
+                    if wheels_slipping(odom_moved=moved, progress=progress):
+                        slipped = True
+                        reason = f"wheel slip: the lidar shows {progress:.2f} m"
+                        break
                 cmd = Twist()
                 cmd.linear.x = direction * speed
                 self._cmd_pub.publish(cmd)
@@ -372,12 +410,12 @@ class RobotExecutor(Node):
                 moved = math.hypot(now[0] - start[0], now[1] - start[1])
             if reason == "distance reached" and moved < distance:
                 reason = "time limit"
-            self.get_logger().info(f"back_out: {side} side, moved {moved:.2f} m, stopped by {reason}")
+            self.get_logger().info(f"back_out: {side} side, moved {moved:.2f} m by odometry, stopped by {reason}")
         finally:
             for _ in range(10):
                 self._cmd_pub.publish(Twist())
                 time.sleep(0.05)
-        return moved
+        return moved, slipped
 
     def navigate(self, target):
         """Drive to (x, y). Returns False on any failure, including a timeout: never raises to the caller.
@@ -626,7 +664,7 @@ class RobotExecutor(Node):
             target = approach_toward_box(
                 robot_xy=self.pose, robot_yaw=self._yaw(), box=box, fx=k[0], cx=k[2], step=step * share
             )
-            if view.drivable(target[0], target[1], CLOSER_CLEARANCE_M):
+            if view.drivable(target[0], target[1], self.clearance):
                 return target
         self.get_logger().info(f"closer look skipped: no free place within {step:.1f} m toward the sighting")
         return None

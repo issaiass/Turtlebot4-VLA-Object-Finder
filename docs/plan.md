@@ -468,7 +468,7 @@ The earlier proposal for a separate C++ costmap epic (Epic 12) is merged into ta
 | Task | Work | Status |
 |---|---|---|
 | 11.1 | Define benchmark scenarios (object, start pose, decoy) in a versioned file | Done: `benchmark/scenarios.yaml`, version 2 (six scenarios); version 1 kept in `benchmark/scenarios_v1.yaml` |
-| 11.2 | Headless Gazebo trials write results to JSON: task success rate, navigation time, VLM latency per trial | Done: `scripts/runtime/benchmark_live.py`, version 2 run of 2026-12-03: 17 of 18 passed, with model response time. Approved as the baseline by the operator on 2026-12-03. |
+| 11.2 | Headless Gazebo trials write results to JSON: task success rate, navigation time, VLM latency per trial | Done: `scripts/runtime/benchmark_live.py`, version 2 run of 2026-12-03 on commit d44a2f6: 16 of 18 passed (earlier code: 17 of 18, which the operator approved as the baseline on 2026-12-03), with model response time. |
 | 11.3 | GitHub Actions workflow runs lint, unit tests, and the benchmark | Done: `.github/workflows/ci.yml` runs the lint gate, the unit tests, a scenario check and the renderer; first GitHub run passed on 2026-12-03 (commit a941302). The simulation benchmark stays local, as decided in 11.5. |
 | 11.4 | Results table and status badge in the README, taken from the CI artifact | Done, with one difference: the badge shows the CI status; the results table is added by hand from the local run, because CI does not run the benchmark and publishes no artifact. |
 | 11.5 | Where the benchmark runs (decided 2026-12-01): the full benchmark runs on the local machine with the GPU, and its JSON results are committed as the published numbers. CI runs a short smoke subset on every push (lint, unit tests, a few scenarios if they fit the runner; otherwise the mock world). A CI runner with a GPU is added only if one is available. | Mostly done: full runs are local and their JSON and Markdown are committed; CI runs lint and unit tests. Open: no scenario and no mock-world run in CI. |
@@ -1211,3 +1211,9 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 32.4–32.7, 30.5–30.6) are done only if time remains after step 12.
 - 2026-12-03: after short trials (slow, one near-target failure) the two-sighting rule on gateway missions was made
   optional (`AGENT_TWO_SIGHTINGS=1`) and off by default. The loopback profile stays.
+- 2026-12-03: full version-2 benchmark on commit d44a2f6: 16 of 18 over three sessions (two jams near obstacles).
+  Published in the README; replaces 17 of 18, measured on earlier code. Jam fixes are open.
+- 2026-12-03: both benchmark jams analysed; wheel-slip check in the back-out and viewpoint search from a tight spot
+  added. Unit-tested and built, not yet run in motion.
+- 2026-12-04: the two failed trials rerun on the jam-fix build (orange cone passed, sitting person failed at the step
+  limit). Counted with reruns: 17 of 18; original run 16 of 18.

@@ -15,12 +15,20 @@ artifacts/*
 artifacts/benchmark/*
 !artifacts/benchmark/full-v2-1/
 !artifacts/benchmark/full-live-4-final/
+!artifacts/benchmark/full-v2-2-final/
+!artifacts/benchmark/full-v2-2-reruns-counted/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
+artifacts/benchmark/full-v2-2-final/*
+artifacts/benchmark/full-v2-2-reruns-counted/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
 !artifacts/benchmark/full-live-4-final/*.md
+!artifacts/benchmark/full-v2-2-final/*.json
+!artifacts/benchmark/full-v2-2-final/*.md
+!artifacts/benchmark/full-v2-2-reruns-counted/*.json
+!artifacts/benchmark/full-v2-2-reruns-counted/*.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/

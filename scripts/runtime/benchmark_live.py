@@ -5,7 +5,8 @@ benchmark.py drives the robot-side executor directly. The product path is differ
 agent loop with the remote executor), and the 2026-12-01 far-sighting bug was visible only there. This runner
 repeats the scenarios of benchmark/scenarios.yaml through the HTTPS gateway, one trial after another.
 
-Every trial: restart the gateway (clears a paused mission's lock), drive home (retry twice, fair-start rule),
+Every trial: restart the gateway (clears a paused mission's lock), clear the robot's stop flag, drive home
+(retry twice, fair-start rule; if the robot still is not home, restart the simulation once and record sim_reset),
 type the mission, approve it, run it, wait, read the stored position of the target, save the debug zip.
 The result file has the same shape as benchmark.py, so render_benchmark.py reads it.
 
@@ -41,6 +42,8 @@ TRIAL_TIMEOUT_S = 2700
 POLL_S = 15
 HOME_TOLERANCE_M = 0.5
 HOME_ATTEMPTS = 3
+STATUS_URL = "http://127.0.0.1:8000/status"
+READY_TIMEOUT_S = 300
 FINISHED = ("done", "paused", "failed")
 
 
@@ -134,12 +137,32 @@ class Gateway:
             return None
 
     def restart(self):
+        self.compose_restart("gateway")
+        time.sleep(25)
+
+    def compose_restart(self, *services):
         subprocess.run(
             ["docker", "compose", "-f", "compose.yaml", "-f", "compose.gpu.yaml", "--profile", "simulation",
-             "restart", "gateway"],
+             "restart", *services],
             cwd=self.compose, check=True, capture_output=True,
         )
-        time.sleep(25)
+
+    def ready(self):
+        try:
+            with urllib.request.urlopen(STATUS_URL, timeout=10) as reply:
+                return bool(json.loads(reply.read()).get("ready"))
+        except (OSError, ValueError):
+            return False
+
+    def reset_simulation(self):
+        """Put the robot back at the spawn pose: restart the simulation and the application, wait until ready."""
+        self.compose_restart("simulation", "application")
+        deadline = time.time() + READY_TIMEOUT_S
+        while time.time() < deadline:
+            time.sleep(10)
+            if self.ready():
+                return
+        raise OSError("the robot did not become ready after a simulation restart")
 
     def go_home(self, home):
         ok = self.bridge(path="/navigate", body={"x": home[0], "y": home[1]})["ok"]
@@ -149,7 +172,11 @@ class Gateway:
         """Drive home, with two retries (a back-out runs inside navigate). Returns (at home, pose)."""
         pose = {}
         for _attempt in range(HOME_ATTEMPTS):
-            _ok, pose = self.go_home(home)
+            try:
+                self.bridge(path="/clear_stop", body={}, timeout=30)  # a paused mission leaves the stop flag set
+                _ok, pose = self.go_home(home)
+            except (OSError, ValueError):
+                continue  # a stuck robot can also time out the call itself
             if math.dist((pose["x"], pose["y"]), home) <= HOME_TOLERANCE_M:
                 return True, pose
         return False, pose
@@ -162,6 +189,15 @@ def run_trial(gateway, scenario, home, debug_dir):
     started = time.time()
     model_before = gateway.model_stats()
     at_home, pose = gateway.drive_home(home)
+    sim_reset = False
+    if not at_home:
+        gateway.reset_simulation()
+        sim_reset = True
+        gateway.restart()
+        gateway.login()
+        started = time.time()  # the trial's time does not include the recovery
+        model_before = gateway.model_stats()
+        at_home, pose = gateway.drive_home(home)
     mission = {"id": None}
     state = None
     error_m = None
@@ -187,7 +223,7 @@ def run_trial(gateway, scenario, home, debug_dir):
     status, reason = classify(state, error_m, at_home)
     return {
         "status": status, "reason": reason, "mission": mission["id"], "seconds": round(time.time() - started),
-        "steps": decisions, "position_error_m": error_m, "start_pose": pose,
+        "steps": decisions, "position_error_m": error_m, "start_pose": pose, "sim_reset": sim_reset,
     } | latency(before=model_before, after=gateway.model_stats())
 
 

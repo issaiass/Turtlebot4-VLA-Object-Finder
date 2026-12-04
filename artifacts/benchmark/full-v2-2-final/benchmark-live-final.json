@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-03T23:39:14+00:00",
+    "trials_per_scenario": 3,
+    "pass_error_m": 0.5,
+    "sources": [
+      "artifacts/benchmark/full-v2-2/benchmark-live-20261203T233914Z.json",
+      "artifacts/benchmark/full-v2-2-rest-a/benchmark-live-20261204T020957Z.json",
+      "artifacts/benchmark/full-v2-2-rest-b/benchmark-live-20261204T023534Z.json"
+    ],
+    "note": "Robot software of commit d44a2f6, three sessions. The first session ran blue-barrel-near and two woman-sitting-on-chair trials (the second failed: robot jammed), then the robot stayed stuck and 13 trials never started. After a simulation and application restart, the second and third sessions ran those 13 with the benchmark script changed to clear the stop flag and to reset a stuck simulation (no reset was needed). The robot software was not changed."
+  },
+  "scenarios": [
+    {
+      "id": "blue-barrel-near",
+      "instruction": "find the blue barrel and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 91,
+      "median_steps": 5,
+      "position_error_m": [
+        0.32,
+        0.335,
+        0.35
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "548fc1a62715",
+        "97ccef93ee40",
+        "363b80bd98eb"
+      ],
+      "vlm_mean_s": 0.276
+    },
+    {
+      "id": "woman-sitting-on-chair",
+      "instruction": "find the person sitting and come home",
+      "trials_run": 3,
+      "successes": 2,
+      "success_rate": 0.667,
+      "median_seconds": 1423.5,
+      "median_steps": 38.0,
+      "position_error_m": [
+        0.316,
+        0.4
+      ],
+      "statuses": [
+        "done",
+        "paused",
+        "done"
+      ],
+      "reasons": [
+        "mission ended as paused"
+      ],
+      "missions": [
+        "e7c00e1eb4fa",
+        "87998a78b41b",
+        "0ab756b470e8"
+      ],
+      "vlm_mean_s": 0.297
+    },
+    {
+      "id": "orange-cone-mid",
+      "instruction": "find the orange cone and come home",
+      "trials_run": 3,
+      "successes": 2,
+      "success_rate": 0.667,
+      "median_seconds": 124.5,
+      "median_steps": 7.0,
+      "position_error_m": [
+        0.3,
+        0.141
+      ],
+      "statuses": [
+        "paused",
+        "done",
+        "done"
+      ],
+      "reasons": [
+        "mission ended as paused"
+      ],
+      "missions": [
+        "f14cc6e85a0e",
+        "9e8247bd931c",
+        "48666050a98b"
+      ],
+      "vlm_mean_s": 0.259
+    },
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 543,
+      "median_steps": 17,
+      "position_error_m": [
+        0.316,
+        0.316,
+        0.316
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "1e07acba1541",
+        "f0a7a06b8edf",
+        "ac2cd2309444"
+      ],
+      "vlm_mean_s": 0.305
+    },
+    {
+      "id": "green-crate-remote",
+      "instruction": "find the green crate and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 61,
+      "median_steps": 7,
+      "position_error_m": [
+        0.461,
+        0.391,
+        0.403
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "b3a74de1ed91",
+        "ed8c77e4bcd6",
+        "10e99530f376"
+      ],
+      "vlm_mean_s": 0.324
+    },
+    {
+      "id": "red-chair-second-layout",
+      "instruction": "find the red chair and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 392,
+      "median_steps": 10,
+      "position_error_m": [
+        0.224,
+        0.2,
+        0.4
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "c4b819a000d5",
+        "7c49e38bcda7",
+        "bb88f2954285"
+      ],
+      "vlm_mean_s": 0.311
+    }
+  ]
+}

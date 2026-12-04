@@ -2,6 +2,8 @@
 
 import math
 
+import pytest
+
 from vlm_nav.escape import FORWARD, REVERSE, STOP_RANGE_M, arc_minima, escape_direction, side_closing
 
 
@@ -79,3 +81,51 @@ def test_back_out_stops_only_when_closing_on_something_beside():
     assert side_closing(start_min=0.6, now_min=0.22)
     assert not side_closing(start_min=0.22, now_min=0.22)  # started beside a wall and stays as far
     assert not side_closing(start_min=0.6, now_min=0.4)
+
+
+# Wheel slip (2026-12-03): odometry alone cannot tell that the robot has not moved.
+from vlm_nav.escape import SLIP_CHECK_M, lidar_progress, wheels_slipping  # noqa: E402
+
+BEAMS, STEP = 360, math.radians(1.0)
+
+
+def _scan_in_room(x, mount_yaw=math.pi / 2, wall_ahead=3.0, wall_behind=2.0):
+    """Ranges seen from `x` metres along the heading, between a wall ahead and one behind."""
+    ranges = []
+    for index in range(BEAMS):
+        angle = -math.pi + index * STEP + mount_yaw
+        along = math.cos(angle)
+        if along > 0.3:
+            ranges.append((wall_ahead - x) / along)
+        elif along < -0.3:
+            ranges.append((wall_behind + x) / -along)
+        else:
+            ranges.append(float("inf"))
+    return ranges
+
+
+def _progress(before, after, direction):
+    return lidar_progress(
+        start_ranges=before, now_ranges=after, angle_min=-math.pi, angle_increment=STEP,
+        mount_yaw=math.pi / 2, direction=direction,
+    )
+
+
+@pytest.mark.parametrize("direction", [REVERSE, FORWARD])
+def test_the_lidar_measures_the_distance_driven(direction):
+    progress = _progress(before=_scan_in_room(0.0), after=_scan_in_room(0.3 * direction), direction=direction)
+    assert progress == pytest.approx(expected=0.3, abs=0.02)
+    assert not wheels_slipping(odom_moved=0.3, progress=progress)
+
+
+def test_an_unchanged_view_while_odometry_counts_is_wheel_slip():
+    progress = _progress(before=_scan_in_room(0.0), after=_scan_in_room(0.0), direction=REVERSE)
+    assert progress == pytest.approx(expected=0.0)
+    assert wheels_slipping(odom_moved=SLIP_CHECK_M, progress=progress)
+    assert not wheels_slipping(odom_moved=SLIP_CHECK_M / 2, progress=progress)  # too early to say
+
+
+def test_without_returns_on_the_driving_axis_the_lidar_says_nothing():
+    nothing = [float("inf")] * BEAMS
+    assert _progress(before=nothing, after=nothing, direction=REVERSE) is None
+    assert not wheels_slipping(odom_moved=1.0, progress=None)

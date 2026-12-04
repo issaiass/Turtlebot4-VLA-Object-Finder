@@ -1144,3 +1144,48 @@ One trial per row through the gateway; the last column is the approved full-v2-1
   second-view drive runs only then. The robot-side executor keeps its earlier two-sighting check without that drive.
 - To resume: require line of sight from a second place, allow closer places, allow a new drive when a sighted place
   is seen again.
+
+## 2026-12-03 full v2 benchmark on commit d44a2f6: 16 of 18
+
+- Combined from three sessions: `artifacts/benchmark/full-v2-2-final/`. Two-sighting rule off (default).
+- blue-barrel-near 3/3, woman-sitting-on-chair 2/3, orange-cone-mid 2/3, yellow-box-far 3/3, green-crate-remote 3/3,
+  red-chair-second-layout 3/3. Previous run (full-v2-1, earlier code): 17/18.
+- woman-sitting-on-chair trial 2: a drive aborted near an obstacle, the back-out reported 1 m, and the robot never
+  moved again. Afterwards the simulator put it at (2.90, -0.53) and localization at (2.75, -1.27), with the lidar
+  seeing something 0.26 m behind. Probable, not proven: it reversed against an obstacle, the wheels turned and the
+  position estimate drifted. The back-out trusts odometry for the distance moved.
+- orange-cone-mid trial 1: the third "move closer" drive ended wedged near (0.65, -0.63) (collision ahead, spins and
+  backup refused); search_step found no viewpoint from there and the mission asked the operator.
+- First session: after the jam the robot's stop flag stayed set, so every later drive home was refused and 13 trials
+  never started. `benchmark_live.py` now clears the flag, retries a timed-out drive and resets a stuck simulation
+  once, recording `sim_reset`. No reset was needed in the later sessions. 525 tests.
+
+## 2026-12-03 the two jams: cause and fixes (not yet driven)
+
+- Sitting-person jam: the orange cone's base (radius 0.32 m, 0.08 m high) is below the lidar plane (0.193 m), where
+  the cone's radius is only about 0.18 m, and the cone is not in the static map. The simulator put the robot 0.48 m
+  from the cone's centre (base radius plus robot radius is about 0.49 m), and the 0.26 m rear return afterwards
+  matches the cone's body seen from there. The back-out (stop range 0.2 m) reversed into the base.
+- Fix: during a back-out the distance driven is compared with the median range change straight ahead and behind. If
+  odometry shows 0.2 m and the lidar under 40 % of that, the push stops and the other side is tried once. A stop
+  request now also ends the push.
+- Orange-cone jam: the robot ended a closer-look drive 0.28 to 0.40 m from mapped occupied cells; the viewpoint
+  search needs 0.45 m at its start, found nothing, and the mission asked the operator. The map shows free space at
+  the drive's target (0.52 m clearance); the standing person placed at (1, -1) is next to where it ended.
+- Fix: the search starts from the nearest clear cell within 0.75 m, reached over free cells. Closer-look targets now
+  need the search clearance (0.45 m, was 0.35 m); that alone would not have refused this target.
+- Checks without motion: 531 tests; the new image built; on the live map both wedge positions now give a viewpoint;
+  the back-out loop run with a fake robot stops on slip, tries the other side, and gives up when both slip. One
+  status check right after those throwaway containers read not ready; later ones read ready.
+- Not fixed: the lidar and map still cannot see the cone's base, so the robot can still touch it (a depth-based
+  obstacle layer, task 10.1, would address that).
+
+## 2026-12-04 the two failed trials rerun on the build with the jam fixes
+
+- orange-cone-mid: pass, 493 s, 15 steps, 0.36 m. woman-sitting-on-chair: fail, paused at the 40-step limit after
+  1687 s. The camera reached the person repeatedly; the closer looks gave no sighting (answers about legs or a
+  handbag, or a box cut at the image edge, among the refusals). Perception, not a jam; the earlier 2 of 3 run of this
+  scenario failed in a similar way.
+- No back-out ran and the search never lacked a viewpoint, so neither jam fix was exercised.
+- Counted with these reruns replacing the failures: 17 of 18 (`artifacts/benchmark/full-v2-2-reruns-counted/`).
+  The single-count result of the original run stays 16 of 18.
