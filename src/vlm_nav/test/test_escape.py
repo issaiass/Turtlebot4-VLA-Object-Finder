@@ -129,3 +129,60 @@ def test_without_returns_on_the_driving_axis_the_lidar_says_nothing():
     nothing = [float("inf")] * BEAMS
     assert _progress(before=nothing, after=nothing, direction=REVERSE) is None
     assert not wheels_slipping(odom_moved=1.0, progress=None)
+
+
+# Low obstacles (2026-12-04): the depth layer's marks stop the back-out where the lidar sees nothing.
+from vlm_nav.escape import (  # noqa: E402
+    BODY_RADIUS_M,
+    LOW_START_M,
+    NO_RETURN_M,
+    lethal_points,
+    low_obstacle_clearance,
+)
+
+
+def clearance(points, direction, yaw=0.0, xy=(0.0, 0.0)):
+    return low_obstacle_clearance(points=points, xy=xy, yaw=yaw, direction=direction)
+
+
+def test_lethal_points_are_the_centres_of_obstacle_cells_only():
+    data = [0, 100, -1, 99, 0, 100]
+    points = lethal_points(data=data, width=3, height=2, resolution=0.5, origin_x=1.0, origin_y=2.0)
+    assert points.tolist() == [[1.75, 2.25], [2.25, 2.75]]
+
+
+def test_a_low_obstacle_behind_limits_reversing_only():
+    points = [(-0.5, 0.0)]
+    assert clearance(points, direction=REVERSE) == pytest.approx(0.5 - BODY_RADIUS_M)
+    assert clearance(points, direction=FORWARD) == NO_RETURN_M
+
+
+def test_low_obstacle_clearance_follows_the_robot_heading_and_position():
+    # Facing +y at (2, 3): a mark at (2, 2.4) is straight behind.
+    free = clearance([(2.0, 2.4)], direction=REVERSE, yaw=math.pi / 2, xy=(2.0, 3.0))
+    assert free == pytest.approx(0.6 - BODY_RADIUS_M)
+
+
+def test_a_low_obstacle_beside_the_path_is_ignored():
+    assert clearance([(-0.5, BODY_RADIUS_M + 0.01)], direction=REVERSE) == NO_RETURN_M
+
+
+def test_a_touching_low_obstacle_leaves_no_free_travel_toward_it():
+    assert clearance([(-0.1, 0.0)], direction=REVERSE) == 0.0
+    assert clearance([(-0.1, 0.0)], direction=FORWARD) == NO_RETURN_M
+
+
+def test_no_marks_mean_no_limit():
+    assert clearance([], direction=REVERSE) == NO_RETURN_M
+
+
+def test_back_out_drives_forward_when_a_low_obstacle_is_behind():
+    assert escape_direction(rear_min=1.0, front_min=1.0, rear_low=LOW_START_M - 0.01) == FORWARD
+
+
+def test_back_out_stays_when_low_obstacles_block_both_sides():
+    assert escape_direction(rear_min=1.0, front_min=1.0, rear_low=0.0, front_low=0.0) is None
+
+
+def test_a_clear_depth_layer_does_not_override_the_lidar():
+    assert escape_direction(rear_min=0.1, front_min=0.1, rear_low=NO_RETURN_M, front_low=NO_RETURN_M) is None

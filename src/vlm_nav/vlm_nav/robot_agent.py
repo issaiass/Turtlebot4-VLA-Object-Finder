@@ -41,10 +41,16 @@ from tf2_ros import Buffer, TransformListener
 from vlm_nav import detection_marks
 from vlm_nav.agent_loop import AgentLoop
 from vlm_nav.escape import (
+    FORWARD,
+    LOW_START_M,
+    LOW_STOP_M,
+    NO_RETURN_M,
     REVERSE,
     arc_minima,
     escape_direction,
+    lethal_points,
     lidar_progress,
+    low_obstacle_clearance,
     should_back_out,
     side_closing,
     wheels_slipping,
@@ -156,6 +162,13 @@ class RobotExecutor(Node):
         self._lidar_yaw = None
         self._scan = None  # the latest scan, kept once the lidar yaw is known
         self.create_subscription(LaserScan, "/scan", self._on_scan, qos_profile_sensor_data)
+        self._low_points = None  # obstacles below the lidar, from the depth layer; None until it publishes
+        self.create_subscription(
+            OccupancyGrid,
+            "/global_costmap/depth_layer",
+            self._on_depth_layer,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
         self._cmd_pub = self.create_publisher(Twist, "/cmd_vel", qos_profile=10)
         self._mark_pub = self.create_publisher(String, detection_marks.TOPIC, qos_profile=10)
         self._odom_xy = None
@@ -347,23 +360,52 @@ class RobotExecutor(Node):
     def _on_odom(self, msg):
         self._odom_xy = (msg.pose.pose.position.x, msg.pose.pose.position.y)
 
+    def _on_depth_layer(self, msg):
+        origin = msg.info.origin.position
+        self._low_points = lethal_points(
+            data=msg.data, width=msg.info.width, height=msg.info.height, resolution=msg.info.resolution,
+            origin_x=origin.x, origin_y=origin.y,
+        )
+
+    def _low_clearance(self, direction):
+        """Free travel before a low obstacle in `direction`. NO_RETURN_M without depth layer data (the layer is
+        off) or without the robot's pose: the back-out then relies on the lidar alone, as it did before."""
+        points = self._low_points
+        if points is None:
+            return NO_RETURN_M
+        try:
+            t = self.tf.lookup_transform(MAP_FRAME, BASE_FRAME, Time(), timeout=Duration(seconds=1)).transform
+        except Exception:  # noqa: BLE001 - without a pose the marks cannot be placed around the robot
+            self.get_logger().warning("back_out: no robot pose; low obstacles are not checked")
+            return NO_RETURN_M
+        yaw = 2.0 * math.atan2(t.rotation.z, t.rotation.w)
+        return low_obstacle_clearance(
+            points=points, xy=(t.translation.x, t.translation.y), yaw=yaw, direction=direction
+        )
+
     def back_out(self, distance=1.0, speed=0.05, limit_s=30.0, stop_range=0.2):
         """Leave a spot the planner cannot start from, on /cmd_vel, straight along the clearer side.
 
         Reverses when the rear is clear; drives forward when only the front is clear (plan section 17).
         Stops after `distance` metres, after `limit_s` seconds, as soon as the chosen side sees a return
-        within `stop_range` metres, when the robot moves into something beside it, or when the wheels turn and
+        within `stop_range` metres, before it reaches a low obstacle the depth layer has marked, when the robot
+        moves into something beside it, or when the wheels turn and
         the lidar sees no movement (something below the lidar holds the robot); then the other side is tried
         once. Returns the distance moved (0.0 when neither side is clear, no odometry, or the wheels only slipped).
         """
         if self._odom_xy is None:
             self.get_logger().info("back_out: no odometry yet; not moving")
             return 0.0
-        direction = escape_direction(self._scan_rear_min, self._scan_front_min, stop_range)
+        rear_low, front_low = self._low_clearance(REVERSE), self._low_clearance(FORWARD)
+        direction = escape_direction(
+            rear_min=self._scan_rear_min, front_min=self._scan_front_min, stop_range=stop_range,
+            rear_low=rear_low, front_low=front_low,
+        )
         if direction is None:
             self.get_logger().info(
                 f"back_out: both sides blocked (rear {self._scan_rear_min:.2f} m, "
-                f"front {self._scan_front_min:.2f} m); not moving"
+                f"front {self._scan_front_min:.2f} m; free before a low obstacle: rear {rear_low:.2f} m, "
+                f"front {front_low:.2f} m); not moving"
             )
             return 0.0
         moved, slipped = self._drive_straight(
@@ -373,6 +415,8 @@ class RobotExecutor(Node):
             return moved
         other = -direction
         if self._stop or (self._scan_rear_min if other == REVERSE else self._scan_front_min) < stop_range:
+            return 0.0
+        if self._low_clearance(other) < LOW_START_M:
             return 0.0
         moved, slipped = self._drive_straight(
             direction=other, distance=distance, speed=speed, limit_s=limit_s, stop_range=stop_range
@@ -394,6 +438,10 @@ class RobotExecutor(Node):
                 clearance = self._scan_rear_min if direction == REVERSE else self._scan_front_min
                 if clearance < stop_range:
                     reason = f"{side} return at {clearance:.2f} m"
+                    break
+                low = self._low_clearance(direction)
+                if low < LOW_STOP_M:
+                    reason = f"low obstacle at {side}, {low:.2f} m of free travel left"
                     break
                 if side_closing(start_min=beside, now_min=self._scan_side_min):
                     reason = f"closing on a side return at {self._scan_side_min:.2f} m"

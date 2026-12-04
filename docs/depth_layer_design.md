@@ -3,7 +3,8 @@
 Status: approved 2026-12-04 (own plugin, both costmaps, back-out check later; benchmark postponed). Steps 1 to 3 are
 done: core, plugin, both costmaps, and a costmap check without motion. Step 4, driving near the cone, was run on
 2026-12-04, and the benchmark (step 5) passed 18 of 18 trials (results and limits in
-[validation.md](validation.md)). Switch the layer off with `DEPTH_LAYER=false` in `.env`.
+[validation.md](validation.md)). The back-out check followed (not yet driven).
+Switch the layer off with `DEPTH_LAYER=false` in `.env`.
 
 ## Problem
 
@@ -61,8 +62,10 @@ configuration only.
 
 ## What this does not fix
 
-- **Backing out.** The back-out drives from lidar readings and does not read the costmap, so it can still reverse
-  into a low obstacle behind it. A costmap check there is a separate small task.
+- **Backing out into something never seen.** Since 2026-12-04 the back-out also reads the global depth layer: it picks
+  a side with at least 0.15 m of free travel before a marked cell and stops with 0.05 m left (body radius 0.19 m). The
+  camera sees only forward, so a low obstacle behind that was never in view is still unknown. Without depth layer data
+  or a robot pose the back-out uses the lidar alone.
 - **Obstacles never seen**, for example behind the robot at start.
 - **Search viewpoints** are chosen on the static `/map`. A viewpoint next to a depth obstacle may now fail to plan.
 - **The collision monitor** also uses only the lidar.

@@ -6,11 +6,15 @@ return in the rear arc and in the front arc.
 Why both arcs: the back-out used to reverse only, and gave up whenever the rear arc was blocked. When the
 robot is parked against an object behind it but the front is open, driving forward is the way out.
 
+Low obstacles: the lidar cannot see what lies below it, so the depth layer's marks are checked as well (2026-12-04).
+
 The lidar is not mounted facing forward (TurtleBot 4: turned 90 degrees to the left), so scan angles are moved
 into the robot frame before the arcs are taken.
 """
 
 import math
+
+import numpy as np
 
 REVERSE = -1
 FORWARD = 1
@@ -20,6 +24,12 @@ FRONT_ARC_DEG = 60.0  # and at most this far are the front; what lies between is
 SIDE_STOP_M = 0.25  # a side return closer than this stops the back-out when it is also getting closer
 SIDE_CLOSING_M = 0.02  # by at least this much since the back-out began
 NO_RETURN_M = 9.0
+
+# Low obstacles from the depth costmap layer (docs/depth_layer_design.md).
+LETHAL = 100  # an obstacle cell in a published OccupancyGrid
+BODY_RADIUS_M = 0.19  # the robot's body, about 0.17 m, plus a small margin; Nav2's planning radius is larger
+LOW_START_M = 0.15  # a side with less free travel than this before a low obstacle is not worth choosing
+LOW_STOP_M = 0.05  # stop the push when this little free travel is left
 
 # Wheel slip (2026-12-03). A back-out once reversed against the low base of a cone, under the lidar: the wheels
 # turned, odometry counted 1 m, the robot did not move and its position estimate drifted. So the distance is
@@ -50,17 +60,43 @@ def should_back_out(outcome, moved_m, backouts_used, max_backouts=MAX_BACKOUTS, 
     return moved_m < still_m
 
 
-def escape_direction(rear_min, front_min, stop_range=STOP_RANGE_M):
+def escape_direction(rear_min, front_min, stop_range=STOP_RANGE_M, rear_low=NO_RETURN_M, front_low=NO_RETURN_M):
     """Return REVERSE when the rear is clear, FORWARD when only the front is clear, else None.
 
     The rear is preferred because the back-out was the tested path. A side counts as clear when its
-    closest return is at least `stop_range` metres away.
+    closest lidar return is at least `stop_range` metres away and the robot can travel at least
+    LOW_START_M before a low obstacle (`rear_low`, `front_low`, from low_obstacle_clearance).
     """
-    if rear_min >= stop_range:
+    if rear_min >= stop_range and rear_low >= LOW_START_M:
         return REVERSE
-    if front_min >= stop_range:
+    if front_min >= stop_range and front_low >= LOW_START_M:
         return FORWARD
     return None
+
+
+def lethal_points(data, width, height, resolution, origin_x, origin_y):
+    """Centres (x, y) of the obstacle cells of an unrotated occupancy grid, as an array of shape (n, 2)."""
+    grid = np.asarray(data, dtype=np.int8).reshape(height, width)
+    rows, columns = np.nonzero(grid >= LETHAL)
+    return np.column_stack((origin_x + (columns + 0.5) * resolution, origin_y + (rows + 0.5) * resolution))
+
+
+def low_obstacle_clearance(points, xy, yaw, direction, radius=BODY_RADIUS_M):
+    """Metres the robot can drive straight in `direction` (REVERSE or FORWARD) before its body, a circle of
+    `radius`, reaches one of `points`. NO_RETURN_M when nothing lies in the way.
+
+    Points behind the direction of travel are ignored, so a robot touching an obstacle may drive away from it.
+    """
+    if len(points) == 0:
+        return NO_RETURN_M
+    offsets = np.asarray(points, dtype=float) - np.asarray(xy, dtype=float)
+    along = direction * (offsets[:, 0] * math.cos(yaw) + offsets[:, 1] * math.sin(yaw))
+    across = offsets[:, 1] * math.cos(yaw) - offsets[:, 0] * math.sin(yaw)
+    in_way = (along > 0.0) & (np.abs(across) < radius)
+    if not in_way.any():
+        return NO_RETURN_M
+    free = along[in_way] - np.sqrt(radius**2 - across[in_way] ** 2)
+    return float(np.clip(free.min(), a_min=0.0, a_max=NO_RETURN_M))
 
 
 def arc_minima(ranges, angle_min, angle_increment, mount_yaw):

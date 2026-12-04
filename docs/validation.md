@@ -1310,8 +1310,9 @@ Five Nav2 goals around the orange cone from home and back, one at a time, distan
 ## 2026-12-04 full benchmark with the depth layer: 18 of 18
 
 - Scenarios version 2, 6 scenarios, 3 trials each, one session through the gateway, depth layer on. Build: commit
-  3a18aea plus the then uncommitted recovery and acknowledgement fixes. Results (not published):
-  `artifacts/benchmark/depth-1/`. No simulation reset; no acknowledgement timeout in the application log.
+  3a18aea plus the then uncommitted recovery and acknowledgement fixes (same `src` as commit 656f458). Published
+  results: `artifacts/benchmark/depth-layer-final/`; logs and debug archives locally in `artifacts/benchmark/depth-1/`.
+  No simulation reset; no acknowledgement timeout in the application log.
 
 | Scenario | Passed, before | Passed, now | Median s, before | Median s, now |
 |---|---|---|---|---|
@@ -1328,3 +1329,12 @@ Five Nav2 goals around the orange cone from home and back, one at a time, distan
 - The benchmark does not measure distance to the cone, so it does not show contact or its absence.
 - One warning of no usable depth image for 2 s. The application container was not killed or restarted; its memory
   was not sampled during this run.
+- No `back_out` line in the application log: the back-out never ran in this benchmark.
+
+## 2026-12-04 back-out checks low obstacles from the depth layer
+
+- The back-out reads `/global_costmap/depth_layer` and the robot pose: it chooses a side only with 0.15 m of free travel
+  before a marked cell, and stops the push with 0.05 m left. 566 Python tests pass (9 new); lint passes.
+- Parked at home, with the executor's own method: free travel ahead 9.00 m (no limit), 0.69 m with a test disc whose
+  rim was 0.88 m ahead (0.88 less the 0.19 m body radius), 9.00 m again after removing it. The robot did not move.
+- Not driven: choosing the other side and stopping before a low obstacle have unit tests only.
