@@ -113,6 +113,18 @@ def test_chair_partly_hidden_by_a_nearer_box_is_refused():
         project_box((191, 82, 227, 131), depth, (277.0, 277.0, 160.0, 120.0))
 
 
+def test_seated_person_against_a_wall_is_not_taken_for_a_hidden_object():
+    depth = np.load(FIXTURES / "depth_visible_seated_person.npy")
+    point = project_box((128, 22, 193, 151), depth, (277.0, 277.0, 160.0, 120.0))
+    assert 1.8 < point[2] < 2.4  # the person, not the wall behind
+
+
+def test_second_real_hidden_chair_is_still_refused():
+    depth = np.load(FIXTURES / "depth_hidden_chair_h04.npy")
+    with pytest.raises(UnusableDetection):
+        project_box((207, 103, 230, 133), depth, (277.0, 277.0, 160.0, 120.0))
+
+
 def test_sparse_near_depth_noise_does_not_move_target():
     depth = np.full((240, 320), 3.0)
     depth[115:121, 155:166] = 1.0

@@ -1189,3 +1189,20 @@ One trial per row through the gateway; the last column is the approved full-v2-1
 - No back-out ran and the search never lacked a viewpoint, so neither jam fix was exercised.
 - Counted with these reruns replacing the failures: 17 of 18 (`artifacts/benchmark/full-v2-2-reruns-counted/`).
   The single-count result of the original run stays 16 of 18.
+
+
+## 2026-12-04 seated person refused as "partly hidden", fix, and a three-object run
+
+- Symptom: clear close views of the seated person were marked unusable. The model's description was correct.
+- Cause, from the saved depth of six closer-look frames: the farther region the occlusion rule counted (21 to 41%
+  of valid box depth, limit 15%) was the wall beside the person. Nothing was in front.
+- Change in `perception.project_box`: the box is not called hidden when the largest near surface reaches the top 5%
+  of the box and spans at least 75% of its width (bottom 15% of rows ignored). Offline: six seated-person frames
+  accepted (width share 0.82 to 1.00); the two labelled hidden chairs still refused (0.47, 0.57); four orange cone
+  frames still refused. Limit: one person, one scene, two real hidden examples.
+- One live run on the changed build, "find the person sitting, the orange cone and the green crate, and come home":
+  done in 921 s. Stored: green crate (-5.3, -0.9), orange cone (2.8, -0.9), person (14.1, -3.7); each within 0.4 m.
+  End pose about 0.2 m from home. The benchmark was not rerun on this change.
+- Two earlier attempts the same day did not finish. First: the model server ran on the CPU after a host reboot
+  (about 40 s per reply; cause of the fallback not established; restarting `inference` restored the GPU). Second
+  (before the change): green crate and orange cone stored, person not found, paused after about 30 minutes.

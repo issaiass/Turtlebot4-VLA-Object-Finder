@@ -2,13 +2,22 @@
 
 [![ci](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml)
 
-The badge covers lint, unit tests, and the benchmark file checks. The simulation benchmark runs on a local GPU
-machine, not in CI ([Benchmark results](#benchmark-results)).
+**A robot that takes plain-language missions, using a local vision-language model, ROS 2 and Nav2, fully in Docker.**
 
 Type an instruction such as **"go to the standing person"** in a browser. The
 simulated TurtleBot 4 looks through its camera, a vision-language model
 (Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
 Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
+
+![A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home](docs/media/demo.gif)
+
+**Benchmark in simulation: 16 of 18 trials passed (17 of 18 with the two failed trials rerun)**, measured before
+the perception change of 2026-12-04 ([details](#benchmark-results)).
+
+*One recorded run in simulation (2026-12-04), "find the person sitting, the orange cone and the green crate, and come
+home": all three stored within 0.4 m of the truth, finished in 15 minutes, shown about 39 times faster. It is a single
+run, not a success rate; the measured results are under [Benchmark results](#benchmark-results). Recorded with
+`scripts/runtime/record_demo.py`.*
 
 ![Browser UI during a search: robot camera, instruction, progress and the VLM's scene description](docs/media/web_ui.jpg)
 
@@ -117,6 +126,9 @@ instruction, without the model choosing actions. The agent loop runs for mission
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
 
 ### Benchmark results
+
+The CI badge at the top covers lint, unit tests, and the benchmark file checks. The simulation benchmark below runs
+on a local GPU machine, not in CI.
 
 Run of 2026-12-03 through the gateway on the robot software of commit `d44a2f6`, 3 trials per scenario
 (`benchmark/scenarios.yaml` version 2): **16 of 18 trials passed**, every trial counted once. A trial passes when the stored position is within
@@ -769,7 +781,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (531 at the last run, 2026-12-03, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (539 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

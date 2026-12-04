@@ -155,6 +155,26 @@ OCCLUSION_GAP_M = 0.6  # a box pixel this much farther than the nearest surface 
 # between chair legs forms many small regions; a nearer box hides a single large region.
 # Labelled frames (2026-11-29): visible chairs largest region 0.02-0.06; hidden h04 0.22 and fixture 0.41.
 OCCLUSION_REGION_SHARE = 0.15
+# A farther region is also what shows beside an irregular outline: the wall around a seated person was 21-42% of
+# the box (2026-12-04, six frames). The nearest surface then still reaches the top of the box and spans most of
+# its width: 0.82-1.00 for those frames, 0.47 and 0.57 for the two labelled hidden chairs.
+OUTLINE_WIDTH_SHARE = 0.75
+OUTLINE_TOP_SHARE = 0.05
+OUTLINE_FLOOR_SHARE = 0.15  # bottom rows left out of the width: floor there is as near as the object's base
+
+
+def nearest_surface_fills_box(near_mask):
+    """True when the largest connected near surface reaches the top of the box and spans most of its width."""
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(near_mask.astype(np.uint8), connectivity=8)
+    if count <= 1:
+        return False
+    rows_total, columns_total = near_mask.shape
+    surface = labels[: max(1, int(rows_total * (1 - OUTLINE_FLOOR_SHARE)))] == 1 + int(np.argmax(stats[1:, 4]))
+    rows, columns = np.nonzero(surface)
+    if rows.size == 0:
+        return False
+    width_share = (columns.max() - columns.min() + 1) / columns_total
+    return bool(rows.min() <= rows_total * OUTLINE_TOP_SHARE and width_share >= OUTLINE_WIDTH_SHARE)
 
 
 def project_box(box, depth, intrinsic, max_depth=8.0):
@@ -185,7 +205,7 @@ def project_box(box, depth, intrinsic, max_depth=8.0):
     count_far, far_labels, far_stats, _ = cv2.connectedComponentsWithStats(far.astype(np.uint8), connectivity=8)
     largest_far = int(far_stats[1:, cv2.CC_STAT_AREA].max()) if count_far > 1 else 0
     far_share = largest_far / valid.size
-    if far_share >= OCCLUSION_REGION_SHARE:
+    if far_share >= OCCLUSION_REGION_SHARE and not nearest_surface_fills_box(valid_mask & ~far):
         raise UnusableDetection(
             f"Object partly hidden by a nearer surface ({far_share:.0%} of the box is one farther region); "
             "another view is needed."

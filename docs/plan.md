@@ -1217,3 +1217,5 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
   added. Unit-tested and built, not yet run in motion.
 - 2026-12-04: the two failed trials rerun on the jam-fix build (orange cone passed, sitting person failed at the step
   limit). Counted with reruns: 17 of 18; original run 16 of 18.
+- 2026-12-04: seated person refused as "partly hidden" traced to wall depth beside the outline; rule changed. One
+  three-object run then finished (921 s). Demo GIF recorded. Benchmark not rerun on this change.
