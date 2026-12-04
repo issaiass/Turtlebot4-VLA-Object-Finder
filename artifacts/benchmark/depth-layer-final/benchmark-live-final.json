@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-04T18:13:09+00:00",
+    "trials_per_scenario": 3,
+    "pass_error_m": 0.5,
+    "note": "One session, depth obstacle layer on. Robot software: the src tree of commit 656f458 (run before the commit, on 3a18aea plus the same source changes). All 18 trials passed; the simulation was never reset. The earlier 16 of 18 (commit d44a2f6) differs in more than the depth layer, so the difference is not attributable to it. Distance to obstacles was not measured. The back-out never ran, so its wheel-slip check was not exercised."
+  },
+  "scenarios": [
+    {
+      "id": "blue-barrel-near",
+      "instruction": "find the blue barrel and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 63,
+      "median_steps": 5,
+      "position_error_m": [
+        0.35,
+        0.269,
+        0.18
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "52af72bb627c",
+        "536969f5c2f8",
+        "2082510464d3"
+      ],
+      "vlm_mean_s": 0.34
+    },
+    {
+      "id": "woman-sitting-on-chair",
+      "instruction": "find the person sitting and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 648,
+      "median_steps": 21,
+      "position_error_m": [
+        0.141,
+        0.283,
+        0.283
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "c5e5cdaef082",
+        "b2e424a3c94a",
+        "0819f35257a3"
+      ],
+      "vlm_mean_s": 0.321
+    },
+    {
+      "id": "orange-cone-mid",
+      "instruction": "find the orange cone and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 407,
+      "median_steps": 15,
+      "position_error_m": [
+        0.2,
+        0.4,
+        0.361
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "edff89d6d1a9",
+        "90a3257a9a27",
+        "0f7abc805e08"
+      ],
+      "vlm_mean_s": 0.32
+    },
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 768,
+      "median_steps": 21,
+      "position_error_m": [
+        0.283,
+        0.224,
+        0.283
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "21ee3d4be1f3",
+        "34c144c90699",
+        "6cc3c6873cf9"
+      ],
+      "vlm_mean_s": 0.319
+    },
+    {
+      "id": "green-crate-remote",
+      "instruction": "find the green crate and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 61,
+      "median_steps": 7,
+      "position_error_m": [
+        0.472,
+        0.391,
+        0.391
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "3da6f1abe4f3",
+        "86b8b7ac1187",
+        "1ca13da9018c"
+      ],
+      "vlm_mean_s": 0.303
+    },
+    {
+      "id": "red-chair-second-layout",
+      "instruction": "find the red chair and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 106,
+      "median_steps": 5,
+      "position_error_m": [
+        0.224,
+        0.1,
+        0.0
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "missions": [
+        "4469913f8c0d",
+        "64f8887bf3df",
+        "97db07f0a763"
+      ],
+      "vlm_mean_s": 0.331
+    }
+  ]
+}
