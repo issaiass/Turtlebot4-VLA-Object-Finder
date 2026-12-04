@@ -154,7 +154,8 @@ Limits of this run:
   the object.
 - It does not measure distance to obstacles. The robot did not end any trial stuck, and the back-out never ran, so the
   wheel-slip check added for the earlier jams is still untested in motion.
-- The back-out check of depth-marked low obstacles was added after this run.
+- The back-out check of depth-marked low obstacles was added after this run. It passed three short driving tests
+  with test discs ([docs/validation.md](docs/validation.md)), not a new benchmark.
 - This run stored a single sighting within 4 m, the default.
 
 ### Earlier results

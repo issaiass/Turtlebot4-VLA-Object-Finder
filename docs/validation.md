@@ -1338,3 +1338,21 @@ Five Nav2 goals around the orange cone from home and back, one at a time, distan
 - Parked at home, with the executor's own method: free travel ahead 9.00 m (no limit), 0.69 m with a test disc whose
   rim was 0.88 m ahead (0.88 less the 0.19 m body radius), 9.00 m again after removing it. The robot did not move.
 - Not driven: choosing the other side and stopping before a low obstacle have unit tests only.
+
+## 2026-12-04 back-out driving test with low obstacles
+
+Robot software of commit 7e90573 in simulation, each run from a fresh start at home. Test discs (radius 0.32 m, 0.08 m
+high, below the lidar) were seen by the camera, and the robot was turned in place with velocity commands. The
+executor's own `back_out` was then called. Distances are from the Gazebo pose; contact is below 0.49 m.
+
+| Run | Setup | Free travel before (rear / front) | Result | Closest centre distance |
+|---|---|---|---|---|
+| 1 | one disc 1.2 m, behind after the turn | 0.66 / 1.48 m | reversed 0.62 m, stopped by the low obstacle | 0.58 m |
+| 2 | one disc 0.60 m, behind after the turn | 0.06 / 1.49 m | drove forward 1.00 m | 0.60 m (start) |
+| 3 | discs 0.60 m behind and 0.60 m in front | 0.08 / 0.08 m | did not move: both sides blocked | 0.60 m |
+
+- The lidar showed 1.26 m or more behind and 1.72 m ahead where discs stood, so a lidar-only back-out would have
+  reversed toward them.
+- After run 1 the free travel read 0.03 m, 2 cm past the 0.05 m stop limit.
+- One run each. The back-out was called directly, not triggered by a failed Nav2 goal in a mission.
+- The test discs were removed and the stack restarted.

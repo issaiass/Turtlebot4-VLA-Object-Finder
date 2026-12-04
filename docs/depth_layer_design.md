@@ -3,7 +3,7 @@
 Status: approved 2026-12-04 (own plugin, both costmaps, back-out check later; benchmark postponed). Steps 1 to 3 are
 done: core, plugin, both costmaps, and a costmap check without motion. Step 4, driving near the cone, was run on
 2026-12-04, and the benchmark (step 5) passed 18 of 18 trials (results and limits in
-[validation.md](validation.md)). The back-out check followed (not yet driven).
+[validation.md](validation.md)). The back-out check followed and passed a driving test.
 Switch the layer off with `DEPTH_LAYER=false` in `.env`.
 
 ## Problem
