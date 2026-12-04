@@ -129,7 +129,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 ### Benchmark results
 
 The CI badge at the top covers lint, unit tests, two whole missions on a mock warehouse with a scripted model
-(gateway, agent bridge, agent loop, report), and the benchmark file checks. The simulation benchmark below runs on a
+(gateway, agent bridge, agent loop, report), the C++ tests of `vlm_nav_costmap`, and the benchmark file checks. The simulation benchmark below runs on a
 local GPU machine, not in CI.
 
 Run of 2026-12-03 through the gateway on the robot software of commit `d44a2f6`, 3 trials per scenario
@@ -1022,6 +1022,7 @@ turtlebot4_vla_object_finder/
     ├── vlm_nav_web/       # browser interface
     ├── vlm_nav_sim/       # warehouse world, robot, bridge
     ├── vlm_nav_msgs/      # action and service definitions
+    ├── vlm_nav_costmap/   # C++ depth obstacle rules for Nav2 (core and tests; plugin not built yet)
     └── vlm_nav_demo/      # mock inference and check tools
 ```
 

@@ -1244,3 +1244,13 @@ One trial per row through the gateway; the last column is the approved full-v2-1
 - First run failed: the mock robot had no `scan`, which the bridge calls. Added to `mock_world.py`.
 - Verified locally, also in a fresh environment with only `scripts/dev/requirements-ci.txt`: both pass; 557 tests.
   Not yet run on GitHub. It does not cover perception, navigation, ROS, or the real model's choices.
+
+## 2026-12-04 depth layer, step 1: core and gtests
+
+- `src/vlm_nav_costmap`: depth image to "obstacle" and "seen floor" cells, no ROS dependency. Built with
+  `-Wall -Wextra -Wpedantic -Wconversion -Werror`.
+- 10 gtests pass in the project image and in `ros:jazzy-ros-base`. They use rendered images with the measured
+  camera; they include a 0.08 m round base 0.32 m in radius, marked where it stands, also with its front edge
+  about 0.48 m from the robot centre.
+- The application image builds with the package. Not verified: the new CI job on GitHub; anything on real or
+  simulated depth. No plugin yet, so the robot behaves as before.

@@ -4,6 +4,7 @@
 #   - the lint gate (scripts/dev/lint.sh)
 #   - the unit tests of vlm_nav
 #   - two whole missions on a mock warehouse with a scripted model (scripts/dev/mock_mission_smoke.py)
+#   - the C++ package vlm_nav_costmap, built and tested in a ROS image (job "costmap")
 #   - the benchmark scenario file is valid and complete
 #   - the benchmark renderer produces its table from a fixture
 name: ci
@@ -69,3 +70,19 @@ jobs:
           PY
           python scripts/runtime/render_benchmark.py /tmp/fixture.json --out /tmp/fixture.md
           grep -q "fixture" /tmp/fixture.md
+
+  # The C++ costmap code needs ROS to build, so it runs in the official ROS image. No GPU or simulator.
+  costmap:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test vlm_nav_costmap
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-select vlm_nav_costmap
+          colcon test --packages-select vlm_nav_costmap
+          colcon test-result --verbose
