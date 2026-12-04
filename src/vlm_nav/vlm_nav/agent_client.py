@@ -70,6 +70,12 @@ class RemoteAgentExecutor:
     def gpu_share(self):
         return self._call("GET", "/model_device")["gpu_share"]
 
+    def start_search(self, seconds):
+        self._call("POST", "/search_limit/start", {"seconds": float(seconds)})
+
+    def end_search(self):
+        return bool(self._call("POST", "/search_limit/end", {})["reached"])
+
     def decide(self, prompt):
         return self._call("POST", "/decide", {"prompt": prompt})["text"]
 

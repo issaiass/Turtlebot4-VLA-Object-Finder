@@ -17,9 +17,12 @@ from vlm_nav.agent_actions import Action, action_prompt, parse_action
 from vlm_nav.agent_goal import MissionGoal, describe_end_action, end_action_done, relation_holds
 from vlm_nav.perception import PerceptionError
 from vlm_nav.reasons import RejectedInput
+from vlm_nav.search_limit import SEARCH_SECONDS
 
 MAX_STEPS = 40  # limit from docs/agent_limits.md (approved)
 MAX_SECONDS = 40 * 60  # raised from 20 to 40 minutes: a full-warehouse search with 8-heading looks (2026-11-27)
+SEARCH_ACTIONS = ("look", "search_step")  # each one is limited to SEARCH_SECONDS
+SEARCH_TIMED_OUT = f"search stopped at the {SEARCH_SECONDS / 60:.0f}-minute limit"
 REPEAT_LIMIT = 3  # approved: identical action repeats
 CORRECTIONS = 2  # approved: corrections per failed step
 DEFAULT_STUCK = "ask_user"  # approved: never guess silently
@@ -67,7 +70,7 @@ class AgentLoop:
     """Dynamic agent: decides one action per step, validates it, acts, observes, corrects, and stops.
 
     The model never moves the robot directly. Each action passes through agent_actions.parse_action first.
-    Budgets: MAX_STEPS, MAX_SECONDS, REPEAT_LIMIT, CORRECTIONS (see docs/agent_limits.md).
+    Budgets: MAX_STEPS, MAX_SECONDS, SEARCH_SECONDS, REPEAT_LIMIT, CORRECTIONS (see docs/agent_limits.md).
     """
 
     def __init__(
@@ -85,6 +88,7 @@ class AgentLoop:
         self.max_steps = max_steps
         self.max_seconds = max_seconds
         self.clock = clock
+        self._search_until = None  # the deadline of the running search action
         self.landmarks = {}
         self.landmark_store = landmark_store
         if landmark_store is not None:
@@ -248,6 +252,8 @@ class AgentLoop:
             return "You are at a position you have not checked yet: choose look."
         if self.last_outcome.startswith("no unexplored viewpoints left"):
             return "Every viewpoint has been searched: choose ask_user to report what was not found."
+        if self.last_outcome == SEARCH_TIMED_OUT:
+            return "The last search ran out of time: choose search_step to reach a new position."
         if self.last_outcome.startswith("no target in view"):
             return "Nothing is in view here: choose search_step to reach a new position."
         return ""
@@ -255,18 +261,54 @@ class AgentLoop:
     # --- actions --------------------------------------------------------------------
     def _act(self, action):
         # A failed sensor or action is an outcome the agent can react to, not the end of the mission.
+        searching = action.name in SEARCH_ACTIONS
+        failure = None
         try:
+            self._limit_search(searching)
             outcome = self._perform(action)
         except (PerceptionError, TimeoutError, OSError) as error:
             self._log("tool_error", action=action.name, message=str(error))
             code = getattr(error, "code", None)  # a sensor reason from the robot, when it gave one
             if code:
                 self._log("rejected", reason=code, message=str(error))
-            return f"{action.name} failed: {error}"
+            failure = outcome = f"{action.name} failed: {error}"
+        finally:
+            timed_out = self._end_search() if searching else False
+        # What a late search still achieved is kept: a sighting to store, or the arrival at the viewpoint.
+        if timed_out and not (self.pending or self.ambiguous or outcome == "moved to a new viewpoint"):
+            self._log("rejected", reason="TASK_SEARCH_TIMEOUT", message=SEARCH_TIMED_OUT)
+            return SEARCH_TIMED_OUT
+        if failure:
+            return failure
         reason = FAILURE_REASONS.get(outcome)
         if reason:
             self._log("rejected", reason=reason, message=outcome)
         return outcome
+
+    def _limit_search(self, searching):
+        """Start the time limit of a search action, here and on the robot. Any other action first lifts a limit
+        that an earlier search could not lift (the robot was unreachable), so that it is not cut short."""
+        if not searching:
+            if hasattr(self.executor, "end_search"):
+                self.executor.end_search()
+            return
+        self._search_until = self.clock() + SEARCH_SECONDS
+        if hasattr(self.executor, "start_search"):
+            self.executor.start_search(SEARCH_SECONDS)
+
+    def _search_expired(self):
+        return self._search_until is not None and self.clock() >= self._search_until
+
+    def _end_search(self):
+        """Lift the limit. True when the search reached it, by this clock or by the robot's."""
+        reached = self._search_expired()
+        self._search_until = None
+        if hasattr(self.executor, "end_search"):
+            try:
+                reached = bool(self.executor.end_search()) or reached
+            except (TimeoutError, OSError) as error:
+                self._log("tool_error", action="end_search", message=str(error))
+        return reached
 
     def _perform(self, action):
         if action.name == "look":
@@ -274,6 +316,8 @@ class AgentLoop:
             try:
                 return self._look()
             except (PerceptionError, TimeoutError, OSError) as error:
+                if self._search_expired():
+                    raise
                 self._log("tool_error", action="look", message=f"retry after: {error}")
                 return self._look()
         if action.name == "search_step":
@@ -362,6 +406,8 @@ class AgentLoop:
             sighting["x"] + dx / distance * APPROACH_STANDOFF_M,
             sighting["y"] + dy / distance * APPROACH_STANDOFF_M,
         )
+        if self._search_expired():
+            return SEARCH_TIMED_OUT
         self._closer_done = True
         try:
             if not self.executor.navigate(target):
@@ -384,7 +430,7 @@ class AgentLoop:
         looked_from = [tuple(self.executor.pose)] if hasattr(self.executor, "pose") else []
         outcome = None
         for _try in range(SECOND_VIEW_TRIES):
-            if self.executor.stop_requested():
+            if self.executor.stop_requested() or self._search_expired():
                 break
             target = self.executor.second_view(spot, avoid=looked_from)
             if target is None:

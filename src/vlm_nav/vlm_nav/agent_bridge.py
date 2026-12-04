@@ -70,6 +70,22 @@ def create_bridge(executor, token, zones=None):
     def model_device():
         return jsonify({"gpu_share": executor.gpu_share()})
 
+    # The limit of a search action is enforced by the executor, which runs the motion. Like stop, these two
+    # calls do not take the motion lock. An executor without them (the mock world) is limited by the loop only.
+    @app.post("/search_limit/start")
+    def start_search():
+        seconds = body().get("seconds")
+        if not isinstance(seconds, (int, float)) or not seconds > 0:
+            raise BadRequest("seconds must be a positive number.")
+        if hasattr(executor, "start_search"):
+            executor.start_search(seconds)
+        return jsonify({"seconds": seconds})
+
+    @app.post("/search_limit/end")
+    def end_search():
+        reached = executor.end_search() if hasattr(executor, "end_search") else False
+        return jsonify({"reached": bool(reached)})
+
     @app.post("/decide")
     def decide():
         return jsonify({"text": executor.decide(str(body()["prompt"]))})

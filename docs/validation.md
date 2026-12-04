@@ -1356,3 +1356,39 @@ executor's own `back_out` was then called. Distances are from the Gazebo pose; c
 - After run 1 the free travel read 0.03 m, 2 cm past the 0.05 m stop limit.
 - One run each. The back-out was called directly, not triggered by a failed Nav2 goal in a mission.
 - The test discs were removed and the stack restarted.
+
+## 2026-12-04 time limit of a search action (task 28-G.1)
+
+- Each `look` and each `search_step` is limited to 180 s. The agent loop starts and ends the limit; the robot executor
+  cancels a drive or turn that would run past it and stops turning through headings. A sighting already made, or an
+  arrival at the viewpoint, is kept; otherwise the step reads `search stopped at the 3-minute limit`
+  (`TASK_SEARCH_TIMEOUT`). Drives to a zone or landmark are not limited by it.
+- 582 Python tests (16 new) and lint pass; both mock missions pass.
+- Parked at home with an expired limit: the executor refused a drive and a turn; the Gazebo pose did not change.
+  The bridge route answers 401 without the token.
+- Not run: cancelling a drive that is under way, and a mission or benchmark on this build.
+- A model call already in progress is not interrupted, so a search can end somewhat later than 180 s.
+- In the 18/18 benchmark the longest step was a `look` of 155 s and the longest `search_step` 81 s, measured between
+  published agent decisions. Both are under the limit, `look` by 25 s only.
+
+## 2026-12-04 stop latency (28-G.2) and the search limit with the robot moving (28-G.1)
+
+Simulation, GPU inference, after a full stop and start of the stack. Calls went to the running agent bridge; motion
+and timing from `/odom`. "Halted" is the first moment from which the robot stays still for 1 s.
+
+| Stop called during | Trials | Reply | Halted after the call (wall) | Travelled after the call |
+|---|---|---|---|---|
+| Nav2 drive at 0.20 m/s | 8 | 0.05 s | 0.43 to 0.54 s | 0.05 to 0.07 m |
+| Nav2 spin at 0.60 rad/s | 2 | 0.05 s | 0.67 and 0.72 s | turning only |
+
+- The robot did not start again within 2 s in any trial. Two more attempts were not trials: a short drive home that
+  never reached 0.15 m/s (a test design fault).
+- Not included: the browser and the gateway in front of the bridge, a stop during the back-out, and real hardware.
+- Search limit set to 7 s during three drives: the drive call returned failed after 7.08 to 7.10 s, the robot was
+  still 7.37 to 7.62 s after the request, did not move again, and the limit read as reached. A 2 s limit cancelled a
+  360 degree spin after 2.06 s. A drive without a limit then succeeded.
+- The real 180 s value was not waited out, and no mission or benchmark ran on this build.
+- Gazebo positions were sampled during the first session of trials: x -3.00 to -1.53, at least 2.1 m from the
+  nearest person or obstacle checked.
+- Memory in use on the host fell from 14 to 4.9 GiB with the restart. The inference container went from 9.4 GiB
+  (after a long session including the benchmark) to 3.5 GiB; why it grows was not investigated.

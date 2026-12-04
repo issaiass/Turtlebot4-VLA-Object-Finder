@@ -93,6 +93,7 @@ KEEP_AWAY_M = 1.0  # a closer look stops at least this far from the candidate
 DEPTH_APPROACH_M = 4.0  # a sighting beyond the depth range: move this far toward it, then look again
 NO_TARGET_FRAMES_PER_MISSION = 200  # diagnostic frames kept per mission: a long search must not fill the cap
 from vlm_nav.plan import OccupancyView
+from vlm_nav.search_limit import SearchDeadline
 
 GOAL_SUCCEEDED = 4
 # action_msgs/GoalStatus values -> outcome names used by navigate (escape.should_back_out)
@@ -140,6 +141,7 @@ class RobotExecutor(Node):
         self._no_target_budget = NO_TARGET_FRAMES_PER_MISSION
         self._map = None
         self._stop = False
+        self._search_limit = SearchDeadline()  # limits the motion of the running search action
         self._backouts = 0  # back-outs used in the current mission (escape.MAX_BACKOUTS)
         self._goal = None
         self.tf = Buffer(cache_time=Duration(seconds=60))
@@ -237,8 +239,19 @@ class RobotExecutor(Node):
         if handle is not None:
             self._wait_for(handle.cancel_goal_async(), timeout=10.0)
 
+    def start_search(self, seconds):
+        self._search_limit.start(seconds)
+
+    def end_search(self):
+        return self._search_limit.end()
+
+    def _motion_timeout(self, longest=120.0):
+        """Seconds to wait for a drive or a turn: no longer than the running search has left."""
+        return self._search_limit.remaining() if self._search_limit.remaining() < longest else longest
+
     def clear_stop(self):
         self._stop = False
+        self._search_limit.end()  # a limit left by an earlier mission must not cut this one short
         self._backouts = 0  # a new mission starts with its back-out allowance
         self._no_target_budget = NO_TARGET_FRAMES_PER_MISSION  # and its own allowance of diagnostic frames
         self._turns = CloserLooks(limit=TURNS_PER_MISSION)  # and of better looks
@@ -435,6 +448,9 @@ class RobotExecutor(Node):
                 if self._stop:
                     reason = "stop request"
                     break
+                if self._search_limit.expired():
+                    reason = "search time limit"
+                    break
                 clearance = self._scan_rear_min if direction == REVERSE else self._scan_front_min
                 if clearance < stop_range:
                     reason = f"{side} return at {clearance:.2f} m"
@@ -503,6 +519,8 @@ class RobotExecutor(Node):
         """
         if self._stop:
             return "stopped"
+        if self._search_limit.expired():
+            return "timeout"
         x, y = float(target[0]), float(target[1])
         goal = NavigateToPose.Goal()
         goal.pose = self._pose(x, y, 0.0)
@@ -515,7 +533,7 @@ class RobotExecutor(Node):
                 return "rejected"
             with self._lock:
                 self._goal = handle
-            outcome = self._wait_for(handle.get_result_async(), timeout=120.0)
+            outcome = self._wait_for(handle.get_result_async(), timeout=self._motion_timeout())
             return GOAL_OUTCOMES.get(outcome.status, "aborted")
         except TimeoutError:
             if handle is not None:
@@ -529,7 +547,7 @@ class RobotExecutor(Node):
                 self._goal = None
 
     def rotate(self, degrees):
-        if self._stop or not self._spin.server_is_ready():
+        if self._stop or self._search_limit.expired() or not self._spin.server_is_ready():
             return False
         goal = Spin.Goal()
         goal.target_yaw = math.radians(degrees)
@@ -538,9 +556,16 @@ class RobotExecutor(Node):
             return False
         with self._lock:
             self._goal = handle
-        outcome = self._wait_for(handle.get_result_async(), timeout=120.0)
-        with self._lock:
-            self._goal = None
+        try:
+            outcome = self._wait_for(handle.get_result_async(), timeout=self._motion_timeout())
+        except TimeoutError:
+            self._wait_for(handle.cancel_goal_async(), timeout=10.0)
+            if self._search_limit.expired():
+                return False
+            raise
+        finally:
+            with self._lock:
+                self._goal = None
         return outcome.status == GOAL_SUCCEEDED
 
     def search_step(self, strategy, visited):
@@ -823,6 +848,8 @@ class RobotExecutor(Node):
         found = {query: [] for query in queries}
         self.last_reasons = []
         for index in range(headings):
+            if self._search_limit.expired():
+                break  # what the earlier headings saw is returned
             if index:
                 self.rotate(360.0 / headings)
             for query in queries:

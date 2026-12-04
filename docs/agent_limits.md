@@ -7,7 +7,7 @@ enforced in code once approved. The agent stops at the first limit it reaches.
 |---|---|---|
 | Steps per mission | 40 | Bounds the reasoning loop; each step is one model call and one action |
 | Time per mission | 40 min (raised from 20 on 2026-11-27: eight-heading looks need the time to cover the warehouse) | Operator expectation for a warehouse run |
-| Time per search | 3 min (not enforced separately yet) | The current navigator uses 15 min; the agent uses less per search and retries |
+| Time per search | 3 min, enforced since 2026-12-04. A search is one `look` (with any drive made for a better view) or one `search_step`. At the limit its drive or turn is cancelled, the step is journalled as `TASK_SEARCH_TIMEOUT`, and the agent chooses its next action | The current navigator uses 15 min; the agent uses less per search and retries |
 | Identical action repeats | 3 | Stops a loop of the same action |
 | Corrections per failed step | 2 | Then the agent asks the operator |
 | Action on a stuck state | `ask_user` | Never guess silently |

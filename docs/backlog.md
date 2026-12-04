@@ -27,7 +27,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Pending** | 0 | 6 | 0 |
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Pending** | 0 | 19 | 0 |
-| 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Pending** | 0 | 7 | 0 |
+| 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **In progress** | 2 | 5 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Pending** | 0 | 12 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Pending** | 0 | 7 | 4 |
@@ -36,7 +36,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **30** | **161** | **37** |
+| | **Total (lowest-level items)** | | | **32** | **159** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -317,14 +317,14 @@ As an owner, I want roles, audit, privacy and accessibility.
 | 27.6 Accessibility | 27-A.1 WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Pending |
 | 27.6 Accessibility | 27-A.2 Keyboard-only run of a full mission | Pending |
 
-## Epic 28: Agent path hardening (Pending)
+## Epic 28: Agent path hardening (In progress)
 
 As an owner, I want the agent limited to a safe envelope.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 28-G.1 Enforce the 3-minute per-search limit in code, with a test | Pending |
-| Tasks | 28-G.2 Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Pending |
+| Tasks | 28-G.1 Enforce the 3-minute per-search limit in code, with a test | Done |
+| Tasks | 28-G.2 Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Done |
 | Tasks | 28-G.3 One operating-envelope file: zones, speed limits, allowed actions, step and time limits. Checked at start; the agent refuses to run if it is missing or invalid | Pending |
 | Tasks | 28-G.4 Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Pending |
 | Tasks | 28-G.5 Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
