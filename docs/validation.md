@@ -1460,3 +1460,15 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 - "find the blue barrel and come home", run by the assistant at the operator's request, through the mission service
   inside the gateway container and the agent bridge; **not** through the web page, so no PIN login was used.
 - Done in 47 s. Stored (0.35, -1.52), 0.33 m from the spawn position. The PDF page reads "Time: 01:22:36 UTC".
+
+## 2026-12-05 full benchmark on the current code (`f1314af`)
+
+- `benchmark_live.py`, scenarios version 2, 3 trials each, run by the assistant at the operator's request, about
+  2 hours. **18 of 18 passed.** Results (local): `artifacts/benchmark/safety-1/`.
+- Median seconds (steps), with the `depth-1` run in brackets: blue barrel 68, 5 (63, 5); person sitting 673, 21
+  (648, 21); orange cone 106, 7 (407, 15); yellow box 844, 25 (768, 21); green crate 61, 7 (61, 7); red chair 121, 5
+  (106, 5). Three trials per scenario do not show whether these differences mean anything.
+- No simulation reset, no back-out, no rejected step in any mission journal, no traceback.
+- Not exercised: Stop, the 3-minute search limit, an envelope refusal, a login older than 30 minutes (the runner
+  logs in again while it waits). With no failed trial, the failure categories were not used.
+- Position errors come from coordinates the mission log rounds to 0.1 m, so each is only good to about 0.07 m.
