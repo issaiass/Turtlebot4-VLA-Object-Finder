@@ -28,6 +28,7 @@ from sensor_msgs.msg import Image
 
 from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
+from vlm_nav.photos import unused_path
 from vlm_nav.plan import OccupancyView, validate_route
 from vlm_nav.reasons import RejectedInput, WAYPOINT_UNREACHABLE
 from vlm_nav.start_position_client import StartPositionClient
@@ -158,7 +159,7 @@ class RosExecutor:
             frame, taken = self._frame, self._frame_time
         if frame is None or self.clock() - taken > FRESH_SECONDS:
             return None
-        path = self.photo_dir / f"stop{stop.id}.png"
+        path = unused_path(self.photo_dir, f"stop{stop.id}")  # an earlier mission's photo is kept
         cv2.imwrite(str(path), frame)
         return path
 

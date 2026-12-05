@@ -516,25 +516,45 @@ section 19 candidate and the earlier spike) reads its rows from here later.
 
 `photos.sha256` is the same hash the PDF prints.
 
+### As built (2026-12-05)
+- The gateway had no mission file (missions lived in memory), so each mission is now saved as
+  `records/<id>.json` in the store, and the index is made from that file and the journal (`run_record.py`,
+  `runindex.py`). `missions` also has `created_at`; `photos` and `detections` also have `mission_id`.
+- Detections are the verdicts of plan missions, the landmarks of agent missions (confirmed), and the journal
+  rejections about perception (`CLASSIFY_SCHEMA_INVALID`, `DEPTH_INVALID`, `IMAGE_STALE`,
+  `TASK_RELATION_AMBIGUOUS`; no label or photo, except the stop's photo in a plan mission).
+- Not in the index: photos of sightings that did not become a landmark, candidates the identity check refused
+  (they are only marked on the dashboard), and `depth_m`, which no run file records.
+- The running system keeps no landmark file; landmarks come from the mission records.
+- Photo names are no longer reused: the robot's numbering restarted with each application start and plan
+  missions reused `stop<n>.png`, so older photos were overwritten.
+
 ### Tasks
 
 | Task | Work | Status |
 |---|---|---|
-| 20.1 | Create schema on first start (`CREATE TABLE IF NOT EXISTS`) | Pending |
-| 20.2 | Write mission and stop rows from `mission_service.py` | Pending |
-| 20.3 | Write photo rows from `photos.py`, with hash | Pending |
-| 20.4 | Write detection rows from the existing journal reason codes and verdicts | Pending |
-| 20.5 | Mirror landmarks from `LandmarkStore` into `landmarks`; JSON stays the source | Pending |
-| 20.6 | Insert failures are logged and do not stop a mission | Pending |
-| 20.7 | Tests: empty and existing store, two-stop mission with one rejected detection, photo hash equals PDF hash, insert failure does not stop a run | Pending |
-| 20.8 | Query helper for "confirmed detections of a label across the last N runs, with photos" | Pending |
+| 20.1 | Create schema on first start (`CREATE TABLE IF NOT EXISTS`) | Done (2026-12-05) |
+| 20.2 | Write mission and stop rows from `mission_service.py` | Done (2026-12-05) |
+| 20.3 | Write photo rows from `photos.py`, with hash | Done (2026-12-05): photos that a stop or a landmark refers to |
+| 20.4 | Write detection rows from the existing journal reason codes and verdicts | Done (2026-12-05) |
+| 20.5 | Mirror landmarks from `LandmarkStore` into `landmarks`; JSON stays the source | Done (2026-12-05): agent landmarks, and a landmark file when there is one |
+| 20.6 | Insert failures are logged and do not stop a mission | Done (2026-12-05) |
+| 20.7 | Tests: empty and existing store, two-stop mission with one rejected detection, photo hash equals PDF hash, insert failure does not stop a run | Done (2026-12-05) |
+| 20.8 | Query helper for "confirmed detections of a label across the last N runs, with photos" | Done (2026-12-05) |
 | 20.9 | Optional: backfill script for existing mission folders, idempotent, lists unparseable missions | Optional, pending |
-| 20.10 | Write order: the file (photo, journal line, landmark JSON, PDF) is written first; the index row is written second and refers to the file by path and SHA-256. An index failure is logged and does not stop the run. | Pending |
-| 20.11 | Rebuild command (`python -m vlm_nav.runindex rebuild`): re-reads the mission folders and regenerates the index from the files. Safe to run at any time; it never changes a file. Running it twice gives the same result. | Pending |
+| 20.10 | Write order: the file (photo, journal line, landmark JSON, PDF) is written first; the index row is written second and refers to the file by path and SHA-256. An index failure is logged and does not stop the run. | Done (2026-12-05) |
+| 20.11 | Rebuild command (`python -m vlm_nav.runindex rebuild`): re-reads the mission folders and regenerates the index from the files. Safe to run at any time; it never changes a file. Running it twice gives the same result. | Done (2026-12-05) |
+| 20.12 | Done condition: the query in 20.8 returns the expected rows on a simulation run | Done (2026-12-05): mission `e088064bc884` |
+| 20.13 | Done condition: the benchmark of epic 11 writes its results into the index (needs a table) | Done (2026-12-05): `benchmark_live.py` publishes after every scenario; checked with a stored result, not with a new benchmark run |
 
 ### Done when
 The query in 20.8 returns the expected rows on a mock run and a simulation run, and the benchmark
 in epic 11 writes its results into the same file.
+
+State on 2026-12-05: the query part is met, on a mock run and a simulation run. The benchmark writes into the index
+through `publish_to_index` (tables `benchmarks`, `benchmark_scenarios`, `benchmark_trials`; the file is kept as
+`benchmarks/<name>.json` in the store). No full benchmark has run since. `benchmark.py` runs in the application
+container, which does not mount the store: its result file is added by hand with `add-benchmark`.
 
 ## 21. Photo and mission search (decided 2026-12-01)
 
@@ -1250,3 +1270,6 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-05: tasks 32-W.1 and 32-W.2: command watchdog, gateway lease, and restart on a dead bridge.
 - 2026-12-05: task 32-W.3 added: check of the start position after a restart.
 - 2026-12-05: task 32-W.4 added: Nav2 bring-up after an application restart, found while testing 32-W.3.
+- 2026-12-05: section 20: run index built (20.1 to 20.8, 20.10, 20.11); tasks 20.12 and 20.13 added for the rest of its done condition.
+- 2026-12-05: task 20.12 checked with one simulation mission.
+- 2026-12-05: task 20.13: benchmark results are kept in the store and indexed.

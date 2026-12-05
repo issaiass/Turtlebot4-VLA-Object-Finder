@@ -115,6 +115,8 @@ These are listed in `.gitignore`.
 
 ## 2. High-level system diagram
 
+<div align="center">
+
 ```mermaid
 flowchart TD
     B[Browser: image, instruction, progress, cancel]
@@ -144,6 +146,8 @@ flowchart TD
     O <-->|ROS action: navigate_to_pose| N
     N -->|velocity command via bridge| R
 ```
+
+</div>
 
 **Command path [source].** Operator → browser → `POST /infer` → web bridge →
 `/vlm_navigate` action goal → navigator → VLM (HTTP) → validated pose → Nav2

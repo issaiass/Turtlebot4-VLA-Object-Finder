@@ -7,6 +7,7 @@ classification, the PDF, and the email gate. It reaches the robot only through a
 
 import contextlib
 import datetime
+import functools
 import hashlib
 import json
 import threading
@@ -19,6 +20,7 @@ from vlm_nav.email_report import send_report
 from vlm_nav.mission import Mission, State, Stop, validate_tool_call
 from vlm_nav.model_device import MIN_GPU_SHARE
 from vlm_nav.observability import Journal
+from vlm_nav.photos import unused_path
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
 from vlm_nav.reasons import (
     ALL_CODES,
@@ -30,6 +32,7 @@ from vlm_nav.reasons import (
     WAYPOINT_OUT_OF_BOUNDS,
 )
 from vlm_nav.report import build_report, summary_prompt
+from vlm_nav.run_record import RunRecorder
 
 
 LEASE_LOST = "The gateway lease ran out: the robot lost contact with the gateway and stopped itself."
@@ -71,7 +74,7 @@ class MockExecutor:
         import numpy as np
 
         self.photo_dir.mkdir(parents=True, exist_ok=True)
-        path = self.photo_dir / f"stop{stop.id}.png"
+        path = unused_path(self.photo_dir, f"stop{stop.id}")
         cv2.imwrite(str(path), np.full((120, 160, 3), 60 + 20 * stop.id, np.uint8))
         return path
 
@@ -112,6 +115,19 @@ def _describe_entry(entry):
     return kind
 
 
+def _recorded(method):
+    """Save the mission after the call, also when it is refused or fails (the record, then the run index)."""
+
+    @functools.wraps(method)
+    def wrapper(self, mission_id, *args, **kwargs):
+        try:
+            return method(self, mission_id, *args, **kwargs)
+        finally:
+            self._save(mission_id)
+
+    return wrapper
+
+
 class MissionService:
     """Runs missions one at a time: intake, planning, approval, per-stop checks, report, and email.
 
@@ -122,6 +138,7 @@ class MissionService:
         self.store = Path(store)
         self.executor = executor
         self.journal = journal or Journal(self.store / "journal")
+        self.recorder = RunRecorder(self.store, self.journal)
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
         self.active = None
@@ -149,6 +166,7 @@ class MissionService:
             created["approve_actions"] = True
         mission.log.append("mission.created", created)
         self.journal.record(mission.id, "typed", "accepted", input_text=text)
+        self.recorder.save(mission)
         return mission
 
     def get(self, mission_id):
@@ -157,7 +175,13 @@ class MissionService:
             raise RejectedInput("MISSION_STATE_INVALID", "Unknown mission.")
         return self.missions[mission_id]
 
+    def _save(self, mission_id):
+        mission = self.missions.get(mission_id)
+        if mission is not None:
+            self.recorder.save(mission)
+
     # --- planning and approval ----------------------------------------------
+    @_recorded
     def plan(self, mission_id, zones, zone_poses):
         mission = self.get(mission_id)
         mission.move(State.PLANNING)
@@ -195,6 +219,7 @@ class MissionService:
         )
         return mission
 
+    @_recorded
     def plan_agent(self, mission_id, zones, allowed=None):
         """Agent mission: the model reads the instruction into a goal, which the operator approves.
 
@@ -255,6 +280,7 @@ class MissionService:
         gate.answer(request_id, decision)
         return mission
 
+    @_recorded
     def run_agent(self, mission_id, agent_executor, report_dir=None, claimed=False):
         """Run the approved agent goal; the agent's decisions are copied into the mission's event log.
 
@@ -289,8 +315,11 @@ class MissionService:
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 
             def publish(entry):
+                found = len(mission.landmarks)
                 mission.landmarks = dict(loop.landmarks)
                 self._publish_step(mission, entry)
+                if len(mission.landmarks) != found:
+                    self.recorder.save(mission)  # a landmark is kept even if the run never ends cleanly
 
             loop.on_log = publish
             held = None
@@ -424,6 +453,7 @@ class MissionService:
         self.journal.record("robot", "position", "accepted", detail={"confirmed_position": before})
         return self.start_position()
 
+    @_recorded
     def approve(self, mission_id):
         """Approve a proposed route or goal. Only one mission may run at a time."""
         mission = self.get(mission_id)
@@ -438,6 +468,7 @@ class MissionService:
         return mission
 
     # --- execution ----------------------------------------------------------
+    @_recorded
     def run(self, mission_id):
         """Execute every stop: navigate, stop, detect, photo, classify. Stops on operator stop."""
         mission = self.get(mission_id)
@@ -447,6 +478,7 @@ class MissionService:
             if mission.state is not State.RUNNING:
                 break  # paused by stop
             self._check_stop(mission, stop)
+            self.recorder.save(mission)
         if mission.state is State.RUNNING:
             self.executor.go_home()
             mission.move(State.REPORTING)
@@ -507,8 +539,11 @@ class MissionService:
         finally:
             if gate is not None:  # after the pause, so the released run finds the mission already stopped
                 gate.cancel()
+            # In the background: writing the record must not delay the Stop that the gateway sends to the robot next.
+            threading.Thread(target=self.recorder.save, args=(mission,), daemon=True).start()
         return mission
 
+    @_recorded
     def resume(self, mission_id, confirmed):
         """Resume a paused mission. Needs operator confirmation."""
         mission = self.get(mission_id)
@@ -517,6 +552,7 @@ class MissionService:
         mission.move(State.RUNNING)
         return mission
 
+    @_recorded
     def cancel(self, mission_id):
         """End a mission that is waiting or paused, and release the one-mission-at-a-time lock."""
         mission = self.get(mission_id)
@@ -530,6 +566,7 @@ class MissionService:
         return mission
 
     # --- report -------------------------------------------------------------
+    @_recorded
     def report(self, mission_id, out_dir):
         """Build the PDF report for a finished route and mark the mission done."""
         mission = self.get(mission_id)

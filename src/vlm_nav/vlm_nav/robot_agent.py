@@ -58,7 +58,7 @@ from vlm_nav.escape import (
 )
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.goal_stop import hold_goal
-from vlm_nav.photos import write_diagnostic, write_photo_record
+from vlm_nav.photos import last_photo_number, write_diagnostic, write_photo_record
 from vlm_nav.model_device import read_gpu_share
 from vlm_nav.perception import (
     approach_toward_box,
@@ -121,7 +121,7 @@ class RobotExecutor(Node):
         self._envelope = envelope
         self.photo_dir = Path(photo_dir)
         self.photo_dir.mkdir(parents=True, exist_ok=True)
-        self._photo_count = 0
+        self._photo_count = last_photo_number(self.photo_dir)  # never overwrite the photo of an earlier run
         self.zones = dict(zones)
         self.world = type("World", (), {"zones": self.zones})()
         self.inference_url = inference_url

@@ -8,7 +8,8 @@ repeats the scenarios of benchmark/scenarios.yaml through the HTTPS gateway, one
 Every trial: restart the gateway (clears a paused mission's lock), clear the robot's stop flag, drive home
 (retry twice, fair-start rule; if the robot still is not home, restart the simulation once and record sim_reset),
 type the mission, approve it, run it, wait, read the stored position of the target, save the debug zip.
-The result file has the same shape as benchmark.py, so render_benchmark.py reads it.
+The result file has the same shape as benchmark.py, so render_benchmark.py reads it. After every scenario it is
+also given to the run index in the gateway's mission store; if that fails, the run goes on and keeps its file.
 
 Needs the stack up (simulation profile) and these environment variables: BENCH_PIN (gateway PIN). The agent
 token is read from the .env file and is never printed. Robot motion: run only after the operator confirms.
@@ -43,6 +44,11 @@ TRIAL_TIMEOUT_S = 2700
 POLL_S = 15
 HOME_TOLERANCE_M = 0.5
 HOME_ATTEMPTS = 3
+COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.gpu.yaml", "--profile", "simulation"]
+INDEX_TIMEOUT_S = 120
+# $0 is the file name, $1 the store; an empty store means the gateway's own (MISSION_STORE).
+INDEX_SCRIPT = ('source /ws/install/setup.bash; '
+                'python3 -m vlm_nav.runindex add-benchmark "$0" - --store "${1:-$MISSION_STORE}"')
 STATUS_URL = "http://127.0.0.1:8000/status"
 READY_TIMEOUT_S = 300
 FINISHED = ("done", "paused", "failed")
@@ -143,8 +149,7 @@ class Gateway:
 
     def compose_restart(self, *services):
         subprocess.run(
-            ["docker", "compose", "-f", "compose.yaml", "-f", "compose.gpu.yaml", "--profile", "simulation",
-             "restart", *services],
+            [*COMPOSE, "restart", *services],
             cwd=self.compose, check=True, capture_output=True,
         )
 
@@ -257,6 +262,22 @@ def write_report(path, args, spec, started, results):
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
+def publish_to_index(compose, path, store=""):
+    """Give the result file to the run index in the gateway container. Returns True when it is indexed; never raises
+    for a failure of the index, because the result file is already written."""
+    try:
+        done = subprocess.run(
+            [*COMPOSE, "exec", "-T", "gateway", "bash", "-c", INDEX_SCRIPT, path.name, store],
+            cwd=compose, input=path.read_bytes(), capture_output=True, timeout=INDEX_TIMEOUT_S,
+        )
+        problem = "" if done.returncode == 0 else done.stderr.decode(errors="replace").strip()[-300:]
+    except (OSError, subprocess.SubprocessError) as error:
+        problem = str(error)
+    if problem:
+        print("BENCHMARK_LIVE warning: the result is not in the run index:", problem, flush=True)
+    return not problem
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scenarios", default=str(SCENARIOS))
@@ -302,6 +323,7 @@ def main(argv=None):
             "missions": [t["mission"] for t in trials], "vlm_mean_s": scenario_latency(trials),
         })
         write_report(path, args, spec, started, results)  # after every scenario, so a stopped run keeps its results
+        publish_to_index(compose=str(ROOT), path=path)
     total = sum(r["successes"] for r in results)
     runs = sum(r["trials_run"] for r in results)
     print("BENCHMARK_LIVE_RESULT", path, "successes", total, "of", runs, flush=True)

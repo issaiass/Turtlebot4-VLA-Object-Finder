@@ -1616,3 +1616,49 @@ the mission service, including the gateway's start position check, not through t
   0.12 m from home (Gazebo).
 - No base watchdog stop, no lease expiry, no position refusal, and no traceback in the simulation, application, or
   gateway logs. Ready and stationary afterwards.
+
+## 2026-12-05 run index in SQLite (section 20)
+
+No robot motion.
+
+- 782 Python tests (18 new in `test_runindex.py`) and lint passed in `.venv`; both mock missions passed.
+- The 18 new tests also passed in the gateway container after the images were rebuilt.
+- In the gateway container, a mock mission in a temporary store gave 1 mission, 2 stops, 2 photos, and 1 detection;
+  the query for "red chair" returned it with a photo hash equal to the file's; rebuild indexed 1, skipped none.
+- On the real store the gateway created `runs.sqlite` at start; it is empty, because recording starts with the
+  next mission (earlier missions have no record file).
+- Found while building: photo names were reused after an application restart (robot photos) and in every plan
+  mission (`stop<n>.png`), so older photos were overwritten. Both now take unused names. Covered by unit tests;
+  not seen with the robot.
+- The first version took up to 3 s to save one mission on this disk with the simulation running. With a
+  write-ahead log and no schema writes after the first use, saves took 60 to 85 ms in a test script.
+- Not run: a simulation mission with the real robot executor and model.
+
+## 2026-12-05 run index on a simulation mission (task 20.12)
+
+Approved by the operator. "find the blue barrel and come home" (`e088064bc884`), run in the gateway container through
+the mission service on the real store, including the gateway's start position check, not through the HTTPS page.
+
+- Done in 53 s; the barrel was in view at the first look. Robot 0.19 m from home afterwards (Gazebo), ready and
+  stationary. No match for traceback, watchdog stop, or lease expiry in the simulation, application, or gateway logs.
+- **Position error 0.53 m** (stored (-0.12, -1.75), spawn position (0.4, -1.85)): the benchmark's limit is 0.5 m, so
+  this run would not have counted as a pass there. The photo shows the barrel, marked from about 2.7 m. Earlier
+  missions stored it 0.25 m and 0.26 m from the truth. One run; the cause was not studied.
+- The index held 1 mission, 1 photo, 1 detection (confirmed, with its box), and 1 landmark. The query for
+  "blue barrel" returned it. The photo hash equals the file's and the one printed in the PDF.
+- Rebuild indexed 1 mission, skipped none, and left identical rows.
+- The 412 robot photo files present before the mission were unchanged afterwards; the new photo took number 0104.
+
+## 2026-12-05 benchmark results in the run index (task 20.13)
+
+No robot motion, and no benchmark run.
+
+- 797 Python tests (15 new) and lint passed in `.venv`; both mock missions passed. The 29 tests of
+  `test_runindex.py` passed in the rebuilt gateway container.
+- All 26 benchmark result files under `artifacts/benchmark` imported into a temporary store; none was refused.
+  They have 23 different names, so adding all of them to one store keeps one file per name.
+- `publish_to_index`, the function the live runner calls, sent a stored 18 of 18 result through `docker compose exec`
+  into a temporary store in the gateway container: 6 scenarios, 18 of 18; a rebuild indexed it again.
+- The real store's index still held the simulation mission after the containers were recreated. No benchmark result
+  was added to it.
+- Not run: a live benchmark with the publishing in place.

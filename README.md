@@ -1,6 +1,8 @@
 # VLM object finder for TurtleBot 4
 
-[![ci](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml"><img src="https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml/badge.svg?branch=main" alt="ci"></a>
+</p>
 
 **A robot that takes plain-language missions, using a local vision-language model, ROS 2 and Nav2, fully in Docker.**
 
@@ -9,7 +11,9 @@ simulated TurtleBot 4 looks through its camera, a vision-language model
 (Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
 Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
 
-![A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home](docs/media/demo.gif)
+<p align="center">
+  <img src="docs/media/demo.gif" alt="A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home">
+</p>
 
 **Benchmark in simulation: 18 of 18 trials passed** (2026-12-05, 6 scenarios, 3 trials each, on a local GPU;
 [details and limits](#benchmark-results)).
@@ -19,11 +23,15 @@ home": all three stored within 0.4 m of the truth, finished in 15 minutes, shown
 run, not a success rate; the measured results are under [Benchmark results](#benchmark-results). Recorded with
 `scripts/runtime/record_demo.py`.*
 
-![Browser UI during a search: robot camera, instruction, progress and the VLM's scene description](docs/media/web_ui.jpg)
+<p align="center">
+  <img src="docs/media/web_ui.jpg" alt="Browser UI during a search: robot camera, instruction, progress and the VLM&#x27;s scene description">
+</p>
 
 *The browser during a search: camera view, instruction, progress, and the model's description of the scene.*
 
-![Architecture: browser, application container, simulation container, Ollama container](docs/figures/architecture.svg)
+<p align="center">
+  <img src="docs/figures/architecture.svg" alt="Architecture: browser, application container, simulation container, Ollama container">
+</p>
 
 For the design, interfaces, and the list of open items, read
 [ARCHITECTURE.md](ARCHITECTURE.md). For measured timings and memory, read
@@ -320,7 +328,9 @@ The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (
 
 ### System blocks
 
-![System block diagram: operator page, gateway, mission service, ROS executor, planner, classifier, report, email gate, Ollama, Nav2, and Gazebo](docs/figures/system_blocks.svg)
+<p align="center">
+  <img src="docs/figures/system_blocks.svg" alt="System block diagram: operator page, gateway, mission service, ROS executor, planner, classifier, report, email gate, Ollama, Nav2, and Gazebo">
+</p>
 
 <details>
 <summary><b>Mission page</b> (browser, LAN)</summary>
@@ -458,15 +468,21 @@ The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (
 
 The mission moves through these states. Stop can pause any active state; resume needs your confirmation.
 
-![Mission state machine: pending, planning, approving, running, paused, reporting, done, failed, cancelled](docs/figures/mission_flow.svg)
+<p align="center">
+  <img src="docs/figures/mission_flow.svg" alt="Mission state machine: pending, planning, approving, running, paused, reporting, done, failed, cancelled">
+</p>
 
 ### ROS graph
 
-![ROS graph: Gazebo, Nav2, the mission executor, and the navigator, with their topics and actions](docs/figures/ros_graph.svg)
+<p align="center">
+  <img src="docs/figures/ros_graph.svg" alt="ROS graph: Gazebo, Nav2, the mission executor, and the navigator, with their topics and actions">
+</p>
 
 ### Containers, profiles, and volumes
 
-![Container layout: simulation, mock and external profiles, ports, and the two named volumes](docs/figures/containers.svg)
+<p align="center">
+  <img src="docs/figures/containers.svg" alt="Container layout: simulation, mock and external profiles, ports, and the two named volumes">
+</p>
 
 ## 1. Prerequisites
 
@@ -650,6 +666,32 @@ if it cannot reach the GPU, so check this column.
 Run only one of the browser, curl, or verifier requests at a time. Use Cancel
 to stop a long search.
 
+### Search past runs
+
+Each mission is saved as `records/<id>.json` in the mission store, and indexed in `runs.sqlite` beside it. Recording
+started on 2026-12-05; earlier missions are not in the index. To list the confirmed finds of an object in the last 10
+missions, with their photos and hashes:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml --profile simulation exec gateway \
+  bash -c 'source /ws/install/setup.bash; python3 -m vlm_nav.runindex confirmed "blue barrel" --runs 10'
+```
+
+If the index is lost or damaged, make it again from the files with `rebuild` in place of `confirmed "blue barrel"
+--runs 10`. A rebuild changes no mission file. Without a GPU, leave out `-f compose.gpu.yaml`.
+
+The live benchmark (`scripts/runtime/benchmark_live.py`) also gives its result file to the index after every scenario;
+`benchmarks` in place of `confirmed "blue barrel" --runs 10` lists them. To add an earlier result file, run from the
+project folder:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml --profile simulation exec -T gateway \
+  bash -c 'source /ws/install/setup.bash; python3 -m vlm_nav.runindex add-benchmark result.json -' \
+  < artifacts/benchmark/<folder>/<result file>.json
+```
+
+Replace `result.json` with the name it should have in the store; the same name again replaces the earlier result.
+
 ## 6. Stop
 
 ```bash
@@ -782,7 +824,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (764 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (797 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

@@ -19,7 +19,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 8 | 4 | 0 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **In progress** | 4 | 5 | 0 |
-| 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Pending** | 0 | 10 | 1 |
+| 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
 | 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Pending** | 0 | 18 | 0 |
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
@@ -36,7 +36,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **42** | **151** | **37** |
+| | **Total (lowest-level items)** | | | **54** | **141** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -169,23 +169,25 @@ As an operator, I want known failures fixed.
 | Refuse GPU runs when the model is on the CPU | Built and unit tested | Done |
 | Refuse GPU runs when the model is on the CPU | Checked against a real CPU fallback | Pending |
 
-## Epic 20: Run index in SQLite (Pending)
+## Epic 20: Run index in SQLite (Done)
 
 As an operator, I want to search and compare past runs.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 20.1 Create schema on first start (`CREATE TABLE IF NOT EXISTS`) | Pending |
-| Tasks | 20.2 Write mission and stop rows from `mission_service.py` | Pending |
-| Tasks | 20.3 Write photo rows from `photos.py`, with hash | Pending |
-| Tasks | 20.4 Write detection rows from the existing journal reason codes and verdicts | Pending |
-| Tasks | 20.5 Mirror landmarks from `LandmarkStore` into `landmarks`; JSON stays the source | Pending |
-| Tasks | 20.6 Insert failures are logged and do not stop a mission | Pending |
-| Tasks | 20.7 Tests: empty and existing store, two-stop mission with one rejected detection, photo hash equals PDF hash, insert failure does not stop a run | Pending |
-| Tasks | 20.8 Query helper for "confirmed detections of a label across the last N runs, with photos" | Pending |
+| Tasks | 20.1 Create schema on first start (`CREATE TABLE IF NOT EXISTS`) | Done |
+| Tasks | 20.2 Write mission and stop rows from `mission_service.py` | Done |
+| Tasks | 20.3 Write photo rows from `photos.py`, with hash | Done |
+| Tasks | 20.4 Write detection rows from the existing journal reason codes and verdicts | Done |
+| Tasks | 20.5 Mirror landmarks from `LandmarkStore` into `landmarks`; JSON stays the source | Done |
+| Tasks | 20.6 Insert failures are logged and do not stop a mission | Done |
+| Tasks | 20.7 Tests: empty and existing store, two-stop mission with one rejected detection, photo hash equals PDF hash, insert failure does not stop a run | Done |
+| Tasks | 20.8 Query helper for "confirmed detections of a label across the last N runs, with photos" | Done |
 | Tasks | 20.9 Optional: backfill script for existing mission folders, idempotent, lists unparseable missions | Later / optional |
-| Tasks | 20.10 Write order: the file (photo, journal line, landmark JSON, PDF) is written first; the index row is written second and refers to the file by path and SHA-256. An index failure is logged and does not stop the run. | Pending |
-| Tasks | 20.11 Rebuild command (`python -m vlm_nav.runindex rebuild`): re-reads the mission folders and regenerates the index from the files. Safe to run at any time; it never changes a file. Running it twice gives the same result. | Pending |
+| Tasks | 20.10 Write order: the file (photo, journal line, landmark JSON, PDF) is written first; the index row is written second and refers to the file by path and SHA-256. An index failure is logged and does not stop the run. | Done |
+| Tasks | 20.11 Rebuild command (`python -m vlm_nav.runindex rebuild`): re-reads the mission folders and regenerates the index from the files. Safe to run at any time; it never changes a file. Running it twice gives the same result. | Done |
+| Tasks | 20.12 Done condition: the query in 20.8 returns the expected rows on a simulation run | Done |
+| Tasks | 20.13 Done condition: the benchmark of epic 11 writes its results into the index (needs a table) | Done |
 
 ## Epic 21: Photo and mission search (Pending)
 

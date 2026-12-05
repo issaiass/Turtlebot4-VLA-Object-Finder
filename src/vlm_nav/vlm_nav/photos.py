@@ -1,8 +1,57 @@
 """Diagnostic photo records for robot sightings (no ROS imports, so it can be tested)."""
 
+import datetime
+import hashlib
+import json
+import re
 from pathlib import Path
 
 import cv2
+
+_NUMBERED = re.compile(r"_(\d+)(_clean)?\.png$")
+
+
+def last_photo_number(folder):
+    """The highest number among the photos `<name>_<number>.png` in `folder`; 0 when there is none.
+
+    A new process counts on from here, so that it never overwrites the photo of an earlier run.
+    """
+    found = (_NUMBERED.search(path.name) for path in Path(folder).glob("*.png"))
+    return max((int(match.group(1)) for match in found if match), default=0)
+
+
+def unused_path(folder, stem):
+    """`<folder>/<stem>.png`, or the first `<stem>_<number>.png` that does not exist yet."""
+    path, number = Path(folder) / f"{stem}.png", 1
+    while path.exists():
+        number += 1
+        path = Path(folder) / f"{stem}_{number}.png"
+    return path
+
+
+def describe_photo(path):
+    """What the run index keeps about a photo file, with the SHA-256 that the report prints.
+
+    A file that cannot be read gives empty values: the path is kept.
+    """
+    path = Path(path)
+    clean = path.with_name(path.stem + "_clean.png")
+    entry = {"path_annotated": str(path), "path_clean": str(clean) if clean.is_file() else None, "sha256": None,
+             "taken_at": None, "pose": None, "box": None}
+    try:
+        entry["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        taken = path.stat().st_mtime
+        entry["taken_at"] = datetime.datetime.fromtimestamp(taken, datetime.timezone.utc).isoformat()
+    except OSError:
+        return entry
+    try:
+        record = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        pose = record.get("robot_pose")
+        entry["pose"] = None if pose is None else [float(pose[0]), float(pose[1])]
+        entry["box"] = record.get("box")
+    except (OSError, ValueError, TypeError, IndexError, AttributeError):
+        pass  # a plain photo (a plan mission) has no record beside it
+    return entry
 
 
 def tag_text(label, score=None, similarity=None):
@@ -33,8 +82,6 @@ def draw_tag(image, box, text, colour=(0, 0, 255)):
 
 def write_photo_record(path, bgr, box, label, identity, pose, score=None, similarity=None):
     """Write <name>.png (boxed), <name>_clean.png (the frame the model saw) and <name>.json (what was decided)."""
-    import json
-
     path = Path(path)
     annotated = bgr.copy()
     x1, y1, x2, y2 = (int(round(v)) for v in box)
@@ -50,8 +97,6 @@ def write_photo_record(path, bgr, box, label, identity, pose, score=None, simila
 
 def write_diagnostic(folder, name, data):
     """Write one diagnostic record as JSON (for example a closer look): what was seen, decided and where."""
-    import json
-
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.json").write_text(json.dumps(data, indent=1, default=str), encoding="utf-8")

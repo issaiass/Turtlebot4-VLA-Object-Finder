@@ -29,6 +29,8 @@ assets. The project uses the warehouse world only; the earlier small-room scene 
 
 ## Runtime layout
 
+<div align="center">
+
 ```mermaid
 flowchart TD
     B[Browser: image, instruction, progress, cancel]
@@ -58,6 +60,8 @@ flowchart TD
     O <-->|ROS action: navigate_to_pose| N
     N -->|velocity command via bridge| R
 ```
+
+</div>
 
 All ROS processes share one configured `ROS_DOMAIN_ID` and DDS configuration.
 The project uses Linux host networking so ROS discovery works across containers.

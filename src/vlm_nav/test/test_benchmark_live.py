@@ -1,7 +1,10 @@
 """The pure parts of scripts/runtime/benchmark_live.py: reading the stored position and classifying a trial."""
 import json
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path = [str(Path(__file__).resolve().parents[3] / "scripts" / "runtime")] + sys.path
 
@@ -109,3 +112,34 @@ def test_a_robot_that_cannot_get_home_gets_one_simulation_reset_which_is_recorde
     scenario = {"instruction": "find it", "truth": {"name": "it", "x": 0.0, "y": 0.0}}
     trial = benchmark_live.run_trial(gateway=gateway, scenario=scenario, home=(-3.0, -1.0), debug_dir=tmp_path)
     assert (gateway.resets, trial["sim_reset"], trial["status"]) == (1, True, "not_started")
+
+
+def test_the_result_file_is_given_to_the_run_index_in_the_gateway(tmp_path, monkeypatch):
+    calls = []
+
+    def run(command, **options):
+        calls.append((command, options))
+        return subprocess.CompletedProcess(command, returncode=0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(benchmark_live.subprocess, "run", run)
+    path = tmp_path / "benchmark-live-x.json"
+    path.write_text("{}", encoding="utf-8")
+    assert benchmark_live.publish_to_index(compose=str(tmp_path), path=path)
+    ((command, options),) = calls
+    assert command[-6:-2] == ["gateway", "bash", "-c", benchmark_live.INDEX_SCRIPT]
+    assert command[-2:] == ["benchmark-live-x.json", ""] and options["input"] == b"{}"
+
+
+@pytest.mark.parametrize("failure", [OSError("no docker"), subprocess.TimeoutExpired(cmd="docker", timeout=1), None])
+def test_a_failure_of_the_index_does_not_stop_the_benchmark(tmp_path, monkeypatch, capsys, failure):
+    def run(command, **options):
+        if failure is not None:
+            raise failure
+        return subprocess.CompletedProcess(command, returncode=1, stdout=b"", stderr=b"gateway is not running")
+
+    monkeypatch.setattr(benchmark_live.subprocess, "run", run)
+    path = tmp_path / "r.json"
+    path.write_text("{}", encoding="utf-8")
+    assert not benchmark_live.publish_to_index(compose=str(tmp_path), path=path)
+    assert "not in the run index" in capsys.readouterr().out
+
