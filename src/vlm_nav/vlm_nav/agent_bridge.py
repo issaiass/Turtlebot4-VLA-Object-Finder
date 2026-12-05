@@ -2,7 +2,8 @@
 
 The gateway is the only client. The bridge binds to 127.0.0.1, and every call except /health needs the
 shared token in the X-Agent-Token header. Motion calls share one lock, so two goals never drive at once.
-Stop does not take that lock: an operator stop reaches the robot while a navigation goal is running.
+Stop does not take that lock: an operator stop reaches the robot while a navigation goal is running. Nor do the
+view_approval calls, which answer a look that waits for permission to drive.
 """
 
 import argparse
@@ -16,6 +17,7 @@ from flask import Flask, jsonify, request
 
 from vlm_nav.envelope import EnvelopeError, load_checked
 from vlm_nav.perception import SensorReason
+from vlm_nav.reasons import RejectedInput
 
 TOKEN_HEADER = "X-Agent-Token"
 
@@ -91,6 +93,32 @@ def create_bridge(executor, token, zones=None):
     def end_search():
         reached = executor.end_search() if hasattr(executor, "end_search") else False
         return jsonify({"reached": bool(reached)})
+
+    # Permission for the drives added to a look. These calls arrive while /look or /scan holds the motion lock.
+    # An executor that cannot ask refuses the first call, so that a run needing approval does not start.
+    @app.post("/view_approval")
+    def view_approval():
+        required = body().get("required")
+        if not isinstance(required, bool):
+            raise BadRequest("required must be true or false.")
+        executor.require_view_approval(required)
+        return jsonify({"required": required})
+
+    @app.get("/view_approval/pending")
+    def view_pending():
+        waiting = executor.pending_view_drive()
+        return jsonify({"pending": None if waiting is None else {"id": waiting.id, "text": waiting.text}})
+
+    @app.post("/view_approval/answer")
+    def view_answer():
+        data = body()
+        if not isinstance(data.get("allow"), bool):
+            raise BadRequest("allow must be true or false.")
+        try:
+            executor.answer_view_drive(str(data.get("id")), data["allow"])
+        except RejectedInput as error:
+            return jsonify({"error": error.message}), 409
+        return jsonify({"allow": data["allow"]})
 
     @app.post("/decide")
     def decide():

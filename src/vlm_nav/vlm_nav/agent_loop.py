@@ -5,8 +5,8 @@ records what happened, and goes on until the goal is met, a budget ends, the ope
 or the agent asks the operator. The model never moves the robot directly.
 
 With `approve` set (per-action approval, task 28-G.5) every action, and every drive this loop adds to an action to
-see better, waits for the operator's answer first. The robot's own better looks inside a `look` are not
-asked, nor are `finish`, `stop`, and `ask_user`, which start nothing.
+see better, waits for the operator's answer first; so does each drive the robot itself wants during a `look`
+(view_drive). `finish`, `stop`, and `ask_user` start nothing and are not asked.
 
 The goal (agent_goal.MissionGoal) lists targets, each with optional attributes and a relation to
 an earlier target, and final actions done in order after every target is found. `finish` is
@@ -168,9 +168,17 @@ class AgentLoop:
         action, and either finish (only when every target and end action is done) or act and record the result.
         """
         try:
+            if self.approve is not None:
+                self._ask_for_view_drives(self._allow_view_drive)
             return self._steps(instruction)
         except NotApproved as refusal:
             return self._not_approved(refusal)
+        finally:
+            if self.approve is not None:
+                try:
+                    self._ask_for_view_drives(None)
+                except OSError as error:  # the next run's clear_stop ends it on the robot too
+                    self._log("tool_error", action="view_approval", message=str(error))
 
     def _steps(self, instruction):
         started = self.clock()
@@ -243,10 +251,7 @@ class AgentLoop:
     def _describe(self, action):
         """What the operator is asked to approve, including whether the robot moves."""
         if action.name == "look":
-            return (
-                "look: the robot turns to see around it and checks for the targets; for a better view of a possible "
-                "target it may also drive a few metres without asking again"
-            )
+            return "look: the robot turns to see around it and checks for the targets; a drive is asked separately"
         if action.name == "search_step":
             strategy = action.args["strategy"] if self.views_seen else "greedy"  # as _search does
             return f"search_step ({strategy}): drive to a new viewpoint"
@@ -263,6 +268,17 @@ class AgentLoop:
             where = f' at ({hit["x"]:.1f}, {hit["y"]:.1f})' if hit else ""
             return f'remember: store "{action.args["name"]}"{where}; the robot does not move'
         return f"{action.name} {action.args}"
+
+    def _ask_for_view_drives(self, handler):
+        """A robot that drives on its own inside a look (the real one) asks `handler` first. A robot that cannot
+        be told to ask raises, and the run does not go on."""
+        if hasattr(self.executor, "set_view_drive_handler"):
+            self.executor.set_view_drive_handler(handler)
+
+    def _allow_view_drive(self, text):
+        """Ask for a drive the robot wants during a look. False skips it: the search ran out of time."""
+        self._require(text)
+        return not self._search_expired()
 
     def _require(self, text):
         """Wait until the operator allows what `text` describes; raise NotApproved otherwise.

@@ -5,12 +5,18 @@ existing retry and failure handling applies. Keys and values match what AgentLoo
 """
 
 import json
+import threading
+import time
 import types
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from vlm_nav.envelope import parse as parse_envelope
+
+
+VIEW_POLL_S = 0.5  # how often a running look is checked for a drive that waits for permission
+LONGEST_WAIT_S = 3600.0  # socket limit of a watched look; its own time, waits aside, is still limited by `timeout`
 
 
 class AgentBridgeError(OSError):
@@ -36,6 +42,7 @@ class RemoteAgentExecutor:
         self.require_gpu = bool(require_gpu)  # GPU profile: a run is refused while the model is on the CPU
         self._world = None
         self.last_reasons = []  # reason codes of sensor failures during the last scan
+        self._view_handler = None  # asked before each drive the robot adds to a look
 
     @property
     def world(self):
@@ -45,7 +52,7 @@ class RemoteAgentExecutor:
             self._world = types.SimpleNamespace(zones={name: tuple(xy) for name, xy in zones.items()})
         return self._world
 
-    def _call(self, method, path, data=None):
+    def _call(self, method, path, data=None, timeout=None):
         payload = None if data is None else json.dumps(data).encode()
         request = urllib.request.Request(
             self.base_url + path,
@@ -54,7 +61,7 @@ class RemoteAgentExecutor:
             headers={"Content-Type": "application/json", "X-Agent-Token": self.token},
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=timeout or self.timeout) as response:
                 return json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as error:
             detail, code = "", None
@@ -123,11 +130,69 @@ class RemoteAgentExecutor:
     def face(self, spot):
         return bool(self._call("POST", "/face", {"x": float(spot[0]), "y": float(spot[1])})["ok"])
 
+    def set_view_drive_handler(self, handler):
+        """Make the robot ask before each drive it adds to a look. `handler(text)` returns True to allow it, False
+        to skip it, or raises to end the run; the robot is then stopped. None ends the asking."""
+        self._call("POST", "/view_approval", {"required": handler is not None})
+        self._view_handler = handler
+
+    def _looking(self, path, body):
+        """A look or scan. While it runs, a drive the robot wants to add is put to the handler, in this thread."""
+        handler = self._view_handler
+        if handler is None:
+            return self._call("POST", path, body)
+        results, failures = [], []
+
+        def request():
+            try:
+                results.append(self._call("POST", path, body, timeout=LONGEST_WAIT_S))
+            except Exception as error:  # handed to the calling thread
+                failures.append(error)
+
+        worker = threading.Thread(target=request, daemon=True)
+        started, waited, asked = time.monotonic(), 0.0, set()
+        worker.start()
+        while worker.is_alive():
+            worker.join(VIEW_POLL_S)
+            if not worker.is_alive():
+                break
+            if time.monotonic() - started - waited > self.timeout:
+                raise AgentBridgeError(f"agent bridge gave no answer for {path} in {self.timeout:.0f} s")
+            try:
+                pending = self._call("GET", "/view_approval/pending")["pending"]
+            except AgentBridgeError:
+                continue  # unanswered, the robot does not drive; the look itself reports a lost bridge
+            if not pending or pending["id"] in asked:
+                continue
+            asked.add(pending["id"])
+            asked_at = time.monotonic()
+            try:
+                allow = bool(handler(pending["text"]))
+            except BaseException:
+                self._end_refused_look(worker)
+                raise
+            waited += time.monotonic() - asked_at
+            try:
+                self._call("POST", "/view_approval/answer", {"id": pending["id"], "allow": allow})
+            except AgentBridgeError:
+                pass  # the robot no longer waits (stopped, or the answer was lost): it does not drive
+        if failures:
+            raise failures[0]
+        return results[0]
+
+    def _end_refused_look(self, worker):
+        """The drive was refused: stop the robot, which releases the waiting look, and let that look end."""
+        try:
+            self.request_stop()
+        except AgentBridgeError:
+            pass  # unanswered, the robot does not drive
+        worker.join(self.timeout)
+
     def look(self, label, attributes):
-        return self._call("POST", "/look", {"label": label, "attributes": list(attributes)})["sightings"]
+        return self._looking("/look", {"label": label, "attributes": list(attributes)})["sightings"]
 
     def scan(self, queries, headings=8):
         body = {"queries": [{"label": label, "attributes": list(attributes)} for label, attributes in queries]}
-        data = self._call("POST", "/scan", body)
+        data = self._looking("/scan", body)
         self.last_reasons = list(data.get("reasons", []))
         return {(row["label"], tuple(row["attributes"])): row["sightings"] for row in data["results"]}

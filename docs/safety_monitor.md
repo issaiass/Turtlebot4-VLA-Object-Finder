@@ -39,9 +39,14 @@ Measured in simulation on 2026-12-04, from the call to the agent bridge: a drive
 
 ## Per-action approval (optional, task 28-G.5)
 
-Off by default and chosen when a mission is created. Every action of the agent, and every drive the agent loop adds to
-one, waits for **Approve** or **Deny**; `finish`, `stop`, and `ask_user` start nothing and are not asked. It is
-**not an approval of every motion**: see the first two known gaps.
+Off by default and chosen when a mission is created. Every action of the agent, every drive the agent loop adds to
+one, and every drive the robot wants during a `look` (`view_drive`) waits for **Approve** or **Deny**; `finish`,
+`stop`, and `ask_user` start nothing and are not asked. It is **not an approval of every motion**: the turns inside an
+approved look, and recoveries inside an approved drive, are not asked.
+
+For a drive inside a look the robot waits mid-look: the gateway reads the request through the agent bridge and answers
+it. With no answer the robot does not drive; after 5.5 minutes of silence it also ends the look. A bridge or robot
+that cannot ask makes the run stop before it starts.
 
 - Deny, or 5 minutes without an answer, runs nothing and pauses the mission.
 - Each answer names one waiting action, so a late or repeated answer cannot approve another one.
@@ -70,7 +75,7 @@ steps or 40 minutes. A model call already in progress is not interrupted.
 
 | Gap | Consequence | Plan |
 |---|---|---|
-| An approved `look` includes the robot's own better looks | The robot may turn and drive (closer, up to 4 m beyond the depth range; back; or to the side) without asking. Seen in simulation on 2026-12-05 | to decide |
+| The turns inside an approved `look` are not asked | The robot turns through the headings, and toward a possible target | accepted (2026-12-05) |
 | Per-action approval does not cover what happens inside an approved drive | Nav2 recoveries and the back-out run without asking | none |
 | Per-action approval is enforced in the gateway's agent loop, not on the robot | Whoever holds the agent token can command the bridge directly | none |
 | Answers are recorded in the mission's event log, which lives in the gateway's memory | They are lost at a restart unless the debug bundle was downloaded | 23.1 |

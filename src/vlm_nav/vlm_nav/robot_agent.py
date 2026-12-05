@@ -95,6 +95,7 @@ KEEP_AWAY_M = 1.0  # a closer look stops at least this far from the candidate
 DEPTH_APPROACH_M = 4.0  # a sighting beyond the depth range: move this far toward it, then look again
 NO_TARGET_FRAMES_PER_MISSION = 200  # diagnostic frames kept per mission: a long search must not fill the cap
 from vlm_nav.plan import OccupancyView
+from vlm_nav.view_drive import ViewDrivePermit
 from vlm_nav.search_limit import SearchDeadline
 
 GOAL_SUCCEEDED = 4
@@ -147,6 +148,7 @@ class RobotExecutor(Node):
         self._map = None
         self._stop = False
         self._search_limit = SearchDeadline()  # limits the motion of the running search action
+        self._view_permit = ViewDrivePermit()  # asked before a drive for a better view, with per-action approval
         self._backouts = 0  # back-outs used in the current mission (escape.MAX_BACKOUTS)
         self._goal = None
         self._pushing = False  # True while the back-out drives
@@ -241,6 +243,7 @@ class RobotExecutor(Node):
     def request_stop(self):
         """Stop the robot. True when a drive, a turn, or a back-out was running."""
         self._stop = True
+        self._view_permit.cancel()  # a drive waiting for permission is refused
         with self._lock:
             handle = self._goal
         moving = handle is not None or self._pushing
@@ -254,6 +257,25 @@ class RobotExecutor(Node):
             raise EnvelopeError("this robot executor was started without an operating envelope")
         return self._envelope
 
+    def require_view_approval(self, required):
+        """With per-action approval, every drive added to a look waits for the operator. `clear_stop` ends this."""
+        self._view_permit.require(required)
+
+    def pending_view_drive(self):
+        return self._view_permit.pending()
+
+    def answer_view_drive(self, request_id, allowed):
+        self._view_permit.answer(request_id, allowed)
+
+    def _drive_for_a_view(self, target, why):
+        """A drive the robot adds to a look to see better. False when it is not allowed or fails."""
+        return self._view_permit.drive(
+            f"better view during a look, {why}: drive to ({target[0]:.1f}, {target[1]:.1f})",
+            stopped=lambda: self._stop,
+            stop=self.request_stop,
+            navigate=lambda: self.navigate(target),
+        )
+
     def start_search(self, seconds):
         self._search_limit.start(seconds)
 
@@ -266,6 +288,7 @@ class RobotExecutor(Node):
 
     def clear_stop(self):
         self._stop = False
+        self._view_permit.require(False)  # a run that needs approval asks for it again
         self._search_limit.end()  # a limit left by an earlier mission must not cut this one short
         self._backouts = 0  # a new mission starts with its back-out allowance
         self._no_target_budget = NO_TARGET_FRAMES_PER_MISSION  # and its own allowance of diagnostic frames
@@ -664,7 +687,8 @@ class RobotExecutor(Node):
                     target = self._approach(box=box, k=k, step=DEPTH_APPROACH_M)
                     self._closer_look = True
                     try:
-                        if target is not None and self.navigate(target):
+                        why = f"the {label} is beyond the depth range"
+                        if target is not None and self._drive_for_a_view(target, why):
                             return self.look(label, attributes)
                     finally:
                         self._closer_look = False
@@ -694,8 +718,8 @@ class RobotExecutor(Node):
                     "partly_hidden": str(exc),
                 }
                 try:
-                    if not self.navigate(target):
-                        record["result"] = "navigation failed; no sighting"
+                    if not self._drive_for_a_view(target, f"the {label} is partly hidden"):
+                        record["result"] = "navigation failed or not allowed; no sighting"
                         write_diagnostic(self.photo_dir / "diagnostics", f"closer_{self._closer_count:03d}", record)
                         return []
                     after = self.look(label, attributes)
@@ -747,7 +771,8 @@ class RobotExecutor(Node):
             if target is None or not self._approaches.allow(self.pose):
                 return []
             self.get_logger().info(f"better look at {label} (score {score}): moving {step:.1f} m closer")
-            if not (self.navigate(target) and self._face(target[2])):
+            why = f"closer to a possible {label}"
+            if not (self._drive_for_a_view(target, why) and self._face(target[2])):
                 return []
             return self._look_deeper(label, attributes)
         if action == SIDE and spot is not None:
@@ -781,7 +806,7 @@ class RobotExecutor(Node):
         self.get_logger().info(
             f"better look at {label} (score {score}): stepping back to ({target[0]:.2f}, {target[1]:.2f})"
         )
-        if not (self.navigate(target) and self._face(target[2])):
+        if not (self._drive_for_a_view(target, f"back from a possible {label}") and self._face(target[2])):
             return []
         return self._look_deeper(label, attributes)
 
@@ -798,7 +823,7 @@ class RobotExecutor(Node):
         self.get_logger().info(
             f"better look at {label} (score {score}): looking from the side at ({target[0]:.2f}, {target[1]:.2f})"
         )
-        if not (self.navigate(target) and self._face(target[2])):
+        if not (self._drive_for_a_view(target, f"beside a possible {label}") and self._face(target[2])):
             return []
         return self._look_deeper(label, attributes)
 
@@ -868,7 +893,7 @@ class RobotExecutor(Node):
         found = {query: [] for query in queries}
         self.last_reasons = []
         for index in range(headings):
-            if self._search_limit.expired():
+            if self._stop or self._search_limit.expired():
                 break  # what the earlier headings saw is returned
             if index:
                 self.rotate(360.0 / headings)

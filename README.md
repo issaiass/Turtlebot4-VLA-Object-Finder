@@ -782,7 +782,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (686 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (699 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -866,8 +866,8 @@ In the GPU setup, **Run mission** is refused while the model is on the CPU (`MOD
 Without the box ticked you approve the goal once and the agent acts on its own. With it ticked, the agent shows each
 action and waits: a look, a drive, a turn, or storing an object.
 
-**An approved look can drive the robot.** To see a possible target better, the robot may turn, move closer (up to 4 m
-for something beyond the depth range), step back, or look from the side, without asking again.
+An approved look turns the robot. **Each drive it wants during a look** (closer to a possible target, up to 4 m for
+one beyond the depth range, back, or to the side) is asked separately, while the look waits.
 
 - **Approve** runs that action. **Approve all remaining** also runs every later one of this run without asking.
 - **Deny** does not run it and pauses the mission. So does 5 minutes without an answer.
@@ -875,9 +875,10 @@ for something beyond the depth range), step back, or look from the side, without
 - Waiting does not count against the mission time or the search time limit.
 - Recovery moves inside an approved drive (Nav2 recoveries and the back-out) are not asked either.
 
-A long search takes about 20 to 25 actions. Besides unit tests and a browser check against the mock warehouse, one
-mission ran this way on the simulated robot on 2026-12-05 ([docs/validation.md](docs/validation.md)): nothing moved
-while an action waited, Deny and STOP held, and **Approve all remaining** finished it.
+A long search takes about 20 to 25 actions, plus the drives inside looks. Besides unit tests and a browser check
+against the mock warehouse, two missions ran this way on the simulated robot on 2026-12-05
+([docs/validation.md](docs/validation.md)): nothing moved while an action or a drive inside a look waited, Deny and
+STOP held, and **Approve all remaining** finished them.
 
 ### 6. Email (only with your approval)
 

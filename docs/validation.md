@@ -1505,3 +1505,26 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
   uses `greedy` for it.
 - Not exercised live: the 5-minute timeout, a drive that the agent loop adds to a look, the web page against the
   robot.
+
+## 2026-12-05 asking for the drives inside a look, without the robot
+
+- The operator chose that each drive the robot wants during a look is asked. Added `view_drive.py`, three
+  `view_approval` calls on the agent bridge, and polling in the gateway's client while a look runs.
+- 699 Python tests (13 new in `test_view_drive.py`), lint, and both mock missions passed in `.venv`. The tests use a
+  stand-in robot behind the real bridge over HTTP; `robot_agent.py` needs ROS, so its look methods are only checked
+  from the source to drive through the permit alone.
+- Not run on the simulated robot.
+
+## 2026-12-05 the drives inside a look, on the simulated robot
+
+- Images rebuilt from the working tree on top of `1c91a7d` (the change described in the entry above). Run by the
+  assistant at the operator's request, inside the gateway container, **not** through the web page, so no PIN login
+  was used. Mission `d2cde35e4425`, "find the blue barrel and come home".
+- First look approved: the robot asked before driving closer to a possible blue barrel. Held 12 s mid-look, then
+  denied: Gazebo ground truth showed 0.000 m and 0.0 degrees while it waited and in the 8 s after; the mission paused.
+- Resumed, **Approve all remaining**: five drives inside looks were put to the gate, each answered by that approval,
+  and made. Done, barrel stored at (0.30, -1.65), 0.22 m from the spawn position, robot home, about 7 minutes in all.
+  No rejected input in the journal, no traceback.
+- Not exercised live: a single **Approve** of a drive inside a look, STOP while such a drive waited, holding one for
+  longer than the 3-minute search limit, no answer, and the web page against the robot. Unit tests cover the first
+  four.
