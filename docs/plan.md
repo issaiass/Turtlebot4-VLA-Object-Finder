@@ -1239,3 +1239,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: task 28-G.3: operating envelope file, checked when the agent starts.
 - 2026-12-04: tasks 28-G.4, 28-G.6, 27-S.3. Found and fixed: a stop arriving while a goal was being accepted did
   not cancel it. Found, open: a login expires after 30 minutes, shorter than the 40-minute mission limit.
+- 2026-12-04: a login valid when a mission run begins now stays valid until the run ends (operator chose this).

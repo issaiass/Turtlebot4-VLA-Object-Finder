@@ -60,11 +60,17 @@ class RateLimiter:
 
 
 class Sessions:
-    """Login sessions: random tokens with an expiry time."""
+    """Login sessions: random tokens with an expiry time.
+
+    While a mission run is under way (`hold` to `release`), a session that was valid when the run began stays valid,
+    so that Stop is not refused because the login ran out in the middle of a long mission. A session used during a
+    run also gets a new expiry. A login that had already expired is not brought back.
+    """
 
     def __init__(self, ttl_seconds=30 * 60, clock=time.monotonic):
         self.ttl, self.clock = ttl_seconds, clock
         self._tokens = {}
+        self._holds = {}  # one entry per run under way: its key -> when it began
 
     def create(self):
         """Create a new session and return its token."""
@@ -77,10 +83,27 @@ class Sessions:
         expiry = self._tokens.get(token or "")
         if expiry is None:
             return False
-        if self.clock() > expiry:
+        now = self.clock()
+        starts = list(self._holds.values())
+        if now > expiry and (not starts or expiry < min(starts)):
             self._tokens.pop(token, None)
             return False
+        if starts:
+            self._tokens[token] = max(expiry, now + self.ttl)
         return True
+
+    def hold(self):
+        """A run begins. Returns the key to give to release()."""
+        key = object()
+        self._holds[key] = self.clock()
+        return key
+
+    def release(self, key):
+        self._holds.pop(key, None)
+
+    @property
+    def held(self):
+        return bool(self._holds)
 
     def revoke(self, token):
         """End a session early (logout)."""

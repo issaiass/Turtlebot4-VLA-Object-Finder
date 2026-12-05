@@ -59,6 +59,58 @@ def test_session_expires_and_can_be_revoked():
     assert not sessions.valid(None)
 
 
+def test_a_session_valid_when_a_run_begins_lasts_through_it_without_being_used():
+    clock = Clock()
+    sessions = Sessions(ttl_seconds=10, clock=clock)
+    token = sessions.create()
+    clock.now = 9.0
+    run = sessions.hold()
+    clock.now = 500.0
+    assert sessions.valid(token)
+    sessions.release(run)
+    clock.now = 511.0
+    assert not sessions.valid(token)
+
+
+def test_an_idle_session_ends_when_the_run_is_over():
+    clock = Clock()
+    sessions = Sessions(ttl_seconds=10, clock=clock)
+    token = sessions.create()
+    run = sessions.hold()
+    clock.now = 500.0
+    sessions.release(run)
+    assert not sessions.valid(token)
+
+
+def test_a_login_that_expired_before_the_run_is_not_brought_back():
+    clock = Clock()
+    sessions = Sessions(ttl_seconds=10, clock=clock)
+    token = sessions.create()
+    clock.now = 11.0
+    sessions.hold()
+    assert not sessions.valid(token)
+
+
+def test_logout_ends_a_session_during_a_run():
+    sessions = Sessions(ttl_seconds=10, clock=Clock())
+    token = sessions.create()
+    sessions.hold()
+    sessions.revoke(token)
+    assert not sessions.valid(token)
+
+
+def test_overlapping_runs_hold_until_the_last_one_ends():
+    clock = Clock()
+    sessions = Sessions(ttl_seconds=10, clock=clock)
+    token = sessions.create()
+    first, second = sessions.hold(), sessions.hold()
+    sessions.release(first)
+    clock.now = 50.0
+    assert sessions.held and sessions.valid(token)
+    sessions.release(second)
+    assert not sessions.held
+
+
 def test_cookie_is_http_only_secure_and_strict():
     cookie = session_cookie("abc", 1800)
     for flag in ("HttpOnly", "Secure", "SameSite=Strict", "Max-Age=1800"):

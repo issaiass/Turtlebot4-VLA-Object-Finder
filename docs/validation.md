@@ -1417,3 +1417,13 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 - Parked in simulation, with stand-in Nav2 clients so that no goal was sent: a stop during acceptance cancelled the
   drive and the spin once each. The race was not provoked with a real Nav2 goal and a moving robot.
 - Open: a login expires 30 minutes after the PIN entry, so Stop can be refused late in a 40-minute mission.
+
+## 2026-12-04 login held during a mission run
+
+- A login that was valid when a run began stays valid until the run ends; one used during the run gets a new
+  expiry; an idle one has expired afterwards. A login that expired before the run is not brought back, and logout
+  still ends it. The browser cookie now lasts 90 minutes; the gateway alone decides whether a login is valid.
+- 633 Python tests (7 new) and lint pass; both mock missions pass. One test posts Stop through the HTTP routes after
+  the login time has passed inside a run, with a run that ends and with one that fails.
+- Deployed: the gateway serves the page and answers 401 to a Stop without a login.
+- Not run: a real mission longer than 30 minutes from a browser or phone.

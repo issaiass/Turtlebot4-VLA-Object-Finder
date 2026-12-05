@@ -338,7 +338,7 @@ The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (
 |---|---|
 | Inputs | HTTP requests and the `vlm_session` cookie; `PIN_HASH`, `MISSION_STORE`, zones (YAML), `GMAIL_APP_PASSWORD` (environment) |
 | Outputs | JSON responses with reason codes, NDJSON event stream, PDF file names, send results |
-| Internal variables | `Sessions` (token → expiry), `RateLimiter` (failures per client, 5 per 60 s), `zone_poses`, `report_dir`, `send.log` path |
+| Internal variables | `Sessions` (token → expiry, held while a mission runs), `RateLimiter` (failures per client, 5 per 60 s), `zone_poses`, `report_dir`, `send.log` path |
 
 </details>
 
@@ -780,7 +780,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (626 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (633 at the last run, 2026-12-04, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -802,6 +802,9 @@ PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth      # type the PIN, press Enter;
 
 Put the printed value in `.env` as `PIN_HASH=`, with each `$` written as `$$`. The PIN must be
 at least 6 characters. Never put the PIN itself in `.env`.
+
+A login lasts 30 minutes from the PIN entry. While a mission is running, a login that was valid when the run began
+stays valid, so that Stop keeps working; after the run, an idle login has expired.
 
 ### 3b. Create the HTTPS certificate
 

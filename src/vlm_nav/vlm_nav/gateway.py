@@ -40,6 +40,7 @@ ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 
 
 
 MAX_VOICE_BYTES = 5 * 1024 * 1024
+COOKIE_RUN_ALLOWANCE_S = 60 * 60  # longer than the 40-minute mission limit
 
 
 def create_app(
@@ -61,6 +62,24 @@ def create_app(
     app = Flask(__name__, static_folder=None)
     web_root = Path(web_root)
     sessions = Sessions(ttl_seconds=session_ttl)
+    # The browser keeps the cookie longer than an idle session lasts, so that a phone that slept through part of a
+    # run can still send Stop. The server alone decides whether the session is valid.
+    cookie_age = session_ttl + COOKIE_RUN_ALLOWANCE_S
+
+    def start_run(work, *args, **options):
+        """Run a mission, in the background unless the app was made without threads, holding the logins meanwhile."""
+        key = sessions.hold()
+
+        def held():
+            try:
+                work(*args, **options)
+            finally:
+                sessions.release(key)
+
+        if background:
+            threading.Thread(target=held, daemon=True).start()
+        else:
+            held()
     login = Login(pin_hash, sessions, RateLimiter(limit=5, window=60))
     zone_poses = dict(zones)
     report_dir = Path(report_dir)
@@ -82,7 +101,10 @@ def create_app(
                 return jsonify({"error": {"code": PIN_INVALID, "message": "Access is limited to the LAN."}}), 403
             if not sessions.valid(request.cookies.get("vlm_session")):
                 return jsonify({"error": {"code": PIN_INVALID, "message": "Log in with your PIN first."}}), 401
-            return handler(*args, **kwargs)
+            response = app.make_response(handler(*args, **kwargs))
+            if sessions.held:  # the browser must not drop the cookie while the server keeps the session
+                response.headers["Set-Cookie"] = session_cookie(request.cookies["vlm_session"], cookie_age)
+            return response
 
         wrapper.__name__ = handler.__name__
         return wrapper
@@ -102,7 +124,7 @@ def create_app(
         pin = (request.get_json(silent=True) or {}).get("pin", "")
         token = login.attempt(request.remote_addr or "unknown", str(pin))
         response = jsonify({"ok": True})
-        response.headers["Set-Cookie"] = session_cookie(token, session_ttl)
+        response.headers["Set-Cookie"] = session_cookie(token, cookie_age)
         return response
 
     @app.post("/api/logout")
@@ -160,11 +182,7 @@ def create_app(
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
         service.check_model_device(mission_id, agent_executor)  # before any motion
         service.claim_agent_run(mission_id)
-        args = (mission_id, agent_executor, report_dir, True)
-        if background:
-            threading.Thread(target=service.run_agent, args=args, daemon=True).start()
-        else:
-            service.run_agent(*args)
+        start_run(service.run_agent, mission_id, agent_executor, report_dir, claimed=True)
         return jsonify(_summary(mission, service)), 202
 
     @app.get("/api/missions/<mission_id>")
@@ -194,10 +212,7 @@ def create_app(
         mission = service.get(mission_id)
         if mission.state.value != "running":
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the route before running it.")
-        if background:
-            threading.Thread(target=_run_safely, args=(service, mission_id, report_dir), daemon=True).start()
-        else:
-            _run_safely(service, mission_id, report_dir)
+        start_run(_run_safely, service, mission_id, report_dir)
         return jsonify(_summary(mission)), 202
 
     @app.post("/api/missions/<mission_id>/stop")

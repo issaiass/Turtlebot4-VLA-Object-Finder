@@ -26,6 +26,7 @@ search, repeats, and corrections.
 ## The stop path
 
 1. **Stop** on the mission page (or `POST /api/missions/<id>/stop`) needs a logged-in session on the local network.
+   A login lasts 30 minutes, but one that was valid when a run began stays valid until the run ends.
 2. The gateway pauses the mission and calls the agent bridge, also when the mission record refuses the stop.
 3. The bridge sets the robot's stop flag without waiting for the current motion, and cancels the Nav2 drive or spin.
    A goal accepted while the stop arrived is cancelled as soon as it is accepted.
@@ -56,7 +57,8 @@ steps or 40 minutes. A model call already in progress is not interrupted.
 
 | Gap | Consequence | Plan |
 |---|---|---|
-| A login lasts 30 minutes from the PIN entry and is not extended by use; a mission may run 40 minutes | Late in a long mission, Stop is refused until the operator logs in again | not planned yet |
+| A restart of the gateway ends every login and forgets the run | Stop needs a new login, and the earlier mission can no longer be addressed by the new gateway | none |
+| A login that was valid when a run began lasts as long as that run, used or not | An unattended device stays able to command the robot until the run ends | accepted (2026-12-04) |
 | No watchdog on the command stream or on the gateway | If the gateway or its link dies, the current drive continues until Nav2 ends it or 120 s pass | 32.1 |
 | Stop depends on the gateway, the bridge, and ROS being alive | No independent or hardware emergency stop | not planned (hardware) |
 | Low obstacles are known only where the camera has looked | One behind the robot that was never in view is unseen | none |

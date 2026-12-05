@@ -139,3 +139,37 @@ def test_a_goal_accepted_after_a_stop_is_cancelled(stop, cancels):
     hold_goal(owner, handle)
     assert owner._goal is handle and handle.cancels == cancels
 
+
+class Clock:
+    now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.mark.parametrize("fail", [False, True], ids=["run ends", "run fails"])
+def test_stop_is_accepted_after_the_login_time_has_passed_during_a_run(tmp_path, fail):
+    service, world, client = gateway(tmp_path, zone=list(ZONES)[0], envelope=lambda: parse(SHIPPED))
+    sessions = client.application.config["sessions"]
+    sessions.clock = clock = Clock()
+    client.post("/api/login", json={"pin": "000111"})
+    mission = client.post("/api/agent/missions", json={"text": "find the red chair"}).get_json()["id"]
+    client.post(f"/api/missions/{mission}/approve")
+    seen = []
+
+    def long_decide(prompt):
+        clock.now += 2000.0  # past the 30 minutes of a login
+        seen.append(client.post(f"/api/missions/{mission}/stop"))
+        if fail:
+            raise RuntimeError("the run breaks")
+        return '{"action": "ask_user", "args": {"message": "stopped"}}'
+
+    world.envelope = lambda: None
+    world.decide = long_decide
+    client.post(f"/api/missions/{mission}/agent/run")
+    assert seen[0].status_code == 200 and "Max-Age=5400" in seen[0].headers["Set-Cookie"]
+    assert world.stops == 1
+    assert not sessions.held  # the hold ends with the run, however it ended
+    clock.now += 2000.0
+    assert client.get("/api/status").status_code == 401
+
