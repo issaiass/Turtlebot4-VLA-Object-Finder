@@ -1045,7 +1045,7 @@ Design, built and tested in simulation 2026-12-05: [watchdog_design.md](watchdog
 | 32-W.1 | Stop the robot when no velocity command arrives within a set timeout | Done (2026-12-05): 0.5 s at the simulated base, with a gateway lease and a restart on a dead bridge |
 | 32-W.2 | Test: cutting the command stream in simulation stops the robot within the timeout and records the reason | Done (2026-12-05): at rest 0.59 s after the last command, reason logged |
 | 32-W.3 | After a restart away from the start pose, refuse missions and motion until the operator confirms the position | Done (2026-12-05): refused in simulation 4.7 m from home, no movement |
-| 32-W.4 | Nav2 comes up after the application restarts on its own | Pending |
+| 32-W.4 | Nav2 comes up after the application restarts on its own | Done (2026-12-05): 15 of 15 application restarts in simulation |
 
 ### 32.2 Robot model identification (item 5)
 

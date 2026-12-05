@@ -31,12 +31,12 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Pending** | 0 | 12 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Pending** | 0 | 7 | 4 |
-| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 3 | 5 | 5 |
+| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 4 | 4 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **41** | **152** | **37** |
+| | **Total (lowest-level items)** | | | **42** | **151** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -397,7 +397,7 @@ As an owner, I want the robot to stop safely when control is lost.
 | 32.1 Command watchdog | 32-W.1 Stop the robot when no velocity command arrives within a set timeout | Done |
 | 32.1 Command watchdog | 32-W.2 Test: cutting the command stream in simulation stops the robot within the timeout and records the reason | Done |
 | 32.1 Command watchdog | 32-W.3 After a restart away from the start pose, refuse missions and motion until the operator confirms the position | Done |
-| 32.1 Command watchdog | 32-W.4 Nav2 comes up after the application restarts on its own | Pending |
+| 32.1 Command watchdog | 32-W.4 Nav2 comes up after the application restarts on its own | Done |
 | 32.2 Robot model identification | 32-I.1 Short identification run in simulation to measure speed and acceleration limits | Pending |
 | 32.2 Robot model identification | 32-I.2 Use the measured limits as the values in the operating envelope (section 28, task 28-G.3) | Pending |
 | 32.2 Robot model identification | 32-I.3 Repeat on hardware when task 10.5 or section 19 hardware work exists | Later / optional |

@@ -119,6 +119,10 @@ controller_server:
 local_costmap:
   local_costmap:
     ros__parameters:
+      # Wait for the first transforms instead of giving up. Nav2 counts this in simulation time, and a node of an
+      # application restarted on its own jumps from 0 to the running simulation's time: the default of 60 s then
+      # expires at once and bring-up is aborted (task 32-W.4). Until the transform arrives, Nav2 reads not ready.
+      initial_transform_timeout: 1.0e+9
       update_frequency: 3.0
       publish_frequency: 1.0
       global_frame: odom
@@ -166,6 +170,10 @@ local_costmap:
 global_costmap:
   global_costmap:
     ros__parameters:
+      # Wait for the first transforms instead of giving up. Nav2 counts this in simulation time, and a node of an
+      # application restarted on its own jumps from 0 to the running simulation's time: the default of 60 s then
+      # expires at once and bring-up is aborted (task 32-W.4). Until the transform arrives, Nav2 reads not ready.
+      initial_transform_timeout: 1.0e+9
       update_frequency: 3.0
       publish_frequency: 1.0
       global_frame: map

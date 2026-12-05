@@ -107,5 +107,5 @@ on only in the simulation application (`check_start_position`), where the start 
 Rejected: restoring the last saved position, which is wrong whenever the robot or the simulation moved meanwhile.
 
 Tested in simulation 2026-12-05 with the robot 4.7 m from home ([validation.md](validation.md)): every motion was
-refused. That restart also left Nav2 down (task 32-W.4), so a confirmed robot could still not drive until the whole
-stack was restarted.
+refused. That restart also left Nav2 down, fixed the same day (task 32-W.4): the costmaps now wait for their first
+transforms.

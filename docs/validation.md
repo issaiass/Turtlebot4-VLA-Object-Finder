@@ -1589,3 +1589,30 @@ the "about 2 m" proposed), then only the application container was restarted.
   not confirmed, is the costmap timing its wait in simulation time while the new node's clock jumps to the running
   simulation's time. Task 32-W.4.
 - Not run: a mission after a confirmation, and the new cards in a browser against the running stack.
+
+## 2026-12-05 Nav2 bring-up after an application restart (task 32-W.4)
+
+Only the application container was restarted, with the robot parked at home; no motion.
+
+| Build | Restarts | Nav2 up | Simulation clock |
+|---|---|---|---|
+| `e888e14` | 6 | 5 (one aborted: `global_costmap`, no `base_link` to `map` transform) | about 2,500 s at the start |
+| with the fix | 15 | 15, ready each time | 109 s to 339 s |
+
+- **Cause:** both costmaps ran with `initial_transform_timeout` 60 s (read from the node), and the aborted bring-up
+  gave up after about 1.5 s of waiting. The wait is counted in simulation time; a new node's clock starting at 0 and
+  jumping to the simulation's age fits this. The jump itself was not recorded.
+- **Fix:** `initial_transform_timeout: 1.0e+9` for both costmaps in `nav2.yaml`.
+- With the fix, bring-up waited up to 6 times (about 3 s) for a transform; the earlier failures came after 3 and 5.
+- 764 Python tests (2 new in `test_nav2_startup.py`) and lint passed in `.venv`. Images rebuilt.
+- Not run: a restart with the robot away from home on this build.
+
+## 2026-12-05 full mission on the build with the Nav2 fix
+
+Approved by the operator. "find the blue barrel and come home" (`812b8358139e`), run in the gateway container through
+the mission service, including the gateway's start position check, not through the HTTPS page.
+
+- Start position trusted; done in 373 s. Blue barrel at (0.29, -1.61), 0.26 m from its spawn position; robot back
+  0.12 m from home (Gazebo).
+- No base watchdog stop, no lease expiry, no position refusal, and no traceback in the simulation, application, or
+  gateway logs. Ready and stationary afterwards.

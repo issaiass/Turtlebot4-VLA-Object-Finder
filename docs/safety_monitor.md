@@ -97,7 +97,7 @@ steps or 40 minutes. A model call already in progress is not interrupted.
 | A restart of the gateway ends every login and forgets the run | Stop needs a new login, and the earlier mission can no longer be addressed by the new gateway | none |
 | A login that was valid when a run began lasts as long as that run, used or not | An unattended device stays able to command the robot until the run ends | accepted (2026-12-04) |
 | After an application restart away from home, the map position stays wrong | The robot refuses to move, but only the operator can tell whether to confirm; a wrong confirmation lets it act on wrong positions | none |
-| **Nav2 does not always come up when only the application restarts** | Seen in 1 of 3 such restarts: Nav2 bring-up aborted while the container stayed "healthy". The robot reports not ready and does not drive until the whole stack is restarted | 32-W.4 |
+| Nav2 now waits without limit for its first transforms | If a transform never arrives, bring-up does not fail: the robot stays not ready until it does or the stack is restarted | none |
 | Goals sent to Nav2 directly (RViz) skip the start position check | They use the unconfirmed position | none |
 | The watchdog stop times come from one drive each, at 0.20 m/s in open floor | They are not a bound | none |
 | If the base watchdog node dies, the base gets no new command | It may keep the last one; the simulation shuts down with the node | none |
