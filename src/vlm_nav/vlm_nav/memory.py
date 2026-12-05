@@ -83,12 +83,16 @@ class PhotoMemory:
                 self.client.create_collection(self.collection, VectorParams(size=dim, distance=Distance.COSINE))
             self._dim = dim
 
-    def add(self, photo_path, caption, labels, verdicts, pose, sha256):
+    def add(self, photo_path, caption, labels, verdicts, pose, sha256, record=None):
+        """Store a photo's vector and what is known about it. Adding the same file again replaces the entry.
+
+        `record` names the photo in the mission record when the embedded file is another one (the clean frame).
+        """
         from qdrant_client.models import PointStruct
 
         vector = np.asarray(self.embed(photo_path), dtype=np.float32)
         self._ensure(int(vector.shape[0]))
-        point_id = str(uuid.uuid4())
+        point_id = str(uuid.uuid5(namespace=uuid.NAMESPACE_URL, name=str(record or photo_path)))
         payload = {
             "photo": str(photo_path),
             "caption": caption,
@@ -97,9 +101,22 @@ class PhotoMemory:
             "pose": list(pose),
             "sha256": sha256,
             "taken_at": self.clock(),
+            "record": str(record or photo_path),
         }
         self.client.upsert(self.collection, [PointStruct(id=point_id, vector=vector.tolist(), payload=payload)])
         return point_id
+
+    def indexed(self):
+        """The payload of every stored photo, by its record name."""
+        found, offset = {}, None
+        if not self.client.collection_exists(self.collection):
+            return found
+        while True:
+            points, offset = self.client.scroll(self.collection, limit=256, offset=offset, with_payload=True)
+            for point in points:
+                found[point.payload.get("record", point.payload["photo"])] = point.payload
+            if offset is None:
+                return found
 
     def search_image(self, photo_path, k=3):
         """Return the stored photos most similar to the given image file (cosine similarity, best first)."""
@@ -107,7 +124,7 @@ class PhotoMemory:
 
     def search_vector(self, vector, k=3):
         """Return the stored photos most similar to an embedding vector. Empty when nothing is stored yet."""
-        if self._dim is None:
+        if not self.client.collection_exists(self.collection):  # a stored collection, also after a restart
             return []
         hits = self.client.query_points(
             self.collection, query=np.asarray(vector, dtype=np.float32).tolist(), limit=k

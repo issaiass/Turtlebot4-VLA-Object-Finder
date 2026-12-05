@@ -1662,3 +1662,77 @@ No robot motion, and no benchmark run.
 - The real store's index still held the simulation mission after the containers were recreated. No benchmark result
   was added to it.
 - Not run: a live benchmark with the publishing in place.
+
+## 2026-12-05 photo search baseline (plan tasks 21-A.1 to 21-A.4)
+
+Query set: `benchmark/photo_queries.json`, version 1, 18 queries over 233 photos (26 labelled frames, 207 clean robot
+photos, all from the simulator). Expected photos labelled by eye by the assistant; the operator confirmed the set and
+the rules. Objects under about 30 pixels count neither for nor against a result; the example photo is left out.
+
+Command: `PYTHONPATH=src/vlm_nav ./.venv/bin/python scripts/dev/photo_search_baseline.py` (host `.venv`: the
+containers do not have `fastembed` or `qdrant-client`). Image search: `PhotoMemory` with
+`Qdrant/clip-ViT-B-32-vision` in an in-memory Qdrant collection. Caption text: word matching over the stored searched label and
+identity answer (214 of 233 photos have one); tied photos are scored as if in random order.
+No new caption was generated. Full output: `artifacts/search/baseline.json` (local).
+
+Each cell: precision@5 / recall@5 / hits as a share of the most that fits in five results.
+
+| Query | Matches | Image | Image, no near photos | Caption text |
+|---|---|---|---|---|
+| q01 red chair | 124 | 1.00 / 0.04 / 1.00 | n/a | 1.00 / 0.04 / 1.00 |
+| q02 red chair close up | 25 | 0.00 / 0.00 / 0.00 | n/a | 0.23 / 0.05 / 0.23 |
+| q03 red chair next to an orange cone | 4 | 0.20 / 0.25 / 0.25 | 0.00 / 0.00 / 0.00 | 0.03 / 0.04 / 0.04 |
+| q04 partly hidden red chair | 13 | 0.20 / 0.08 / 0.20 | n/a | 0.03 / 0.01 / 0.03 |
+| q05 green crate | 34 | 1.00 / 0.15 / 1.00 | 1.00 / 0.16 / 1.00 | 1.00 / 0.15 / 1.00 |
+| q06 green crate with a grey stripe | 10 | 0.80 / 0.40 / 0.80 | 0.00 / 0.00 / 0.00 | 0.80 / 0.40 / 0.80 |
+| q07 blue barrel | 8 | 0.20 / 0.12 / 0.20 | 0.00 / 0.00 / 0.00 | 1.00 / 0.62 / 1.00 |
+| q08 orange cone | 25 | 0.80 / 0.16 / 0.80 | 0.60 / 0.12 / 0.60 | 1.00 / 0.20 / 1.00 |
+| q09 orange cone behind a person's legs | 11 | 1.00 / 0.46 / 1.00 | 0.80 / 1.00 / 1.00 | 0.73 / 0.33 / 0.73 |
+| q10 yellow box | 22 | 0.20 / 0.04 / 0.20 | 0.20 / 0.04 / 0.20 | 1.00 / 0.23 / 1.00 |
+| q11 yellow box with a dark square | 11 | 1.00 / 0.46 / 1.00 | n/a | 0.22 / 0.10 / 0.22 |
+| q12 plain yellow box | 10 | 0.60 / 0.30 / 0.60 | 0.20 / 0.12 / 0.20 | 0.67 / 0.33 / 0.67 |
+| q13 cardboard box on the floor | 16 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.09 / 0.03 / 0.09 |
+| q14 person sitting | 18 | 1.00 / 0.28 / 1.00 | 1.00 / 0.46 / 1.00 | 1.00 / 0.28 / 1.00 |
+| q15 person standing | 35 | 0.80 / 0.11 / 0.80 | 0.40 / 0.06 / 0.40 | 0.00 / 0.00 / 0.00 |
+| q16 empty blue chair | 11 | 0.80 / 0.36 / 0.80 | 0.60 / 0.38 / 0.60 | 0.64 / 0.29 / 0.64 |
+| q17 red chair and green crate together | 5 | 0.60 / 0.60 / 0.60 | 0.40 / 0.67 / 0.67 | 0.04 / 0.04 / 0.04 |
+| q18 forklift | 0 | n/a | n/a | n/a |
+
+| Mean | precision@5 | recall@5 | share of possible |
+|---|---|---|---|
+| Image, 17 queries | 0.60 | 0.22 | 0.60 |
+| Image, no near photos, 13 queries | 0.40 | 0.23 | 0.44 |
+| Caption text, 17 queries | 0.56 | 0.18 | 0.56 |
+| Image with near photos, the same 13 queries | 0.61 | 0.25 | 0.62 |
+
+Failures and limits:
+- Image search found nothing right for "red chair close up" and "cardboard box on the floor", and 1 of 5 for the
+  blue barrel and the yellow box. With near photos removed, the blue barrel and the striped crate drop to 0.
+- "Partly hidden red chair": image search 1 right in 5, with 2 yellow-box decoy photos in the five; caption text
+  0.03. Most of these photos are labelled frames without a stored caption.
+- "Person standing": caption text 0, because no stored caption says "standing".
+- Caption text returns something for every query that has a match, often over 100 photos, because one shared word is
+  enough. "Forklift" returned nothing.
+- Robot photos repeat nearly the same view, so image scores with near photos overstate search over new views. The
+  labelled-frame examples have no stored position, so that column is n/a for them.
+- One run on one simulated warehouse. recall@5 is low by construction where a query has many matches.
+
+## 2026-12-05 photo search (plan tasks 21-B.1 to 21-B.6)
+
+Checks: 817 tests pass in `.venv` (12 new in `test_photosearch.py`, with a fake embedder); lint shows no new
+violations. The baseline script now scores the text search of `vlm_nav.photosearch` itself, and its output is
+byte-identical to the recorded baseline. The new tests were not run in a container: no image has both pytest and
+`qdrant-client`.
+
+Live, `search` service beside the running simulation stack (which was not restarted):
+- First start: 207 photos added; the log line appeared 51 s after start. Memory about 450 MB after indexing (limit 2 GB), no restart. After a
+  restart: 0 added, 207 unchanged, about 93 MB while the model is not loaded.
+- `text "blue barrel"`: the photo of mission e088064bc884 first, `CONFIRMED`, with mission, report and SHA-256.
+- `label "forklift"`: "no matches for this label". `text "green chair"`: says the matches are only partial.
+- `image` with a labelled frame that is not in the index (f10, red chair): the three nearest are red chair photos,
+  about 2 s including loading the model. This is one example, not a measure; see the baseline above.
+
+Limits:
+- Image search has no similarity cut-off, so it returns the nearest photos even when none is a good match.
+- 206 of the 207 photos indexed live are `unverified`: only one mission has a record.
+- A new photo appearing while the service watches was tested with the fake embedder, not live (no robot motion).

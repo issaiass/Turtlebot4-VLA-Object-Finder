@@ -19,7 +19,7 @@ HELP
 }
 
 stop_demo() {
-    docker compose -f "$ROOT/compose.yaml" --profile mock --profile simulation --profile external down
+    docker compose -f "$ROOT/compose.yaml" --profile mock --profile simulation --profile external --profile search down
     if docker container inspect "$GUI_CONTAINER" >/dev/null 2>&1; then
         docker stop "$GUI_CONTAINER" >/dev/null
     fi

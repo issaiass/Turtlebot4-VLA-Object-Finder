@@ -20,7 +20,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **In progress** | 4 | 5 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
-| 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Pending** | 0 | 18 | 0 |
+| 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **In progress** | 10 | 8 | 0 |
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Pending** | 0 | 15 | 1 |
@@ -36,7 +36,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **54** | **141** | **37** |
+| | **Total (lowest-level items)** | | | **64** | **131** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -189,22 +189,22 @@ As an operator, I want to search and compare past runs.
 | Tasks | 20.12 Done condition: the query in 20.8 returns the expected rows on a simulation run | Done |
 | Tasks | 20.13 Done condition: the benchmark of epic 11 writes its results into the index (needs a table) | Done |
 
-## Epic 21: Photo and mission search (Pending)
+## Epic 21: Photo and mission search (In progress)
 
 As an operator, I want to find past sightings with their evidence.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Phase A: Query set and baseline (before any new search method) | 21-A.1 Write 15 to 20 queries, one per label or label-and-condition (for example "red chair," "partly hidden chair," "decoy yellow box") | Pending |
-| Phase A: Query set and baseline (before any new search method) | 21-A.2 For each query, list the photos that should match, from the labelled frames and simulator runs | Pending |
-| Phase A: Query set and baseline (before any new search method) | 21-A.3 Include the known failures: partly hidden chairs (recall 0.64) and the decoy case | Pending |
-| Phase A: Query set and baseline (before any new search method) | 21-A.4 Record the baseline in `docs/validation.md`: recall@5 and precision@5 for image-to-image and caption text | Pending |
-| Phase B: Photo search | 21-B.1 Wire `PhotoMemory.add()` into photo capture: caption, labels, verdicts, pose, hash | Pending |
-| Phase B: Photo search | 21-B.2 Image-to-image search: given a photo, return the top matches with scores | Pending |
-| Phase B: Photo search | 21-B.3 Caption and label text search (plain matching first; BM25 only if the baseline shows a gap) | Pending |
-| Phase B: Photo search | 21-B.4 Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Pending |
-| Phase B: Photo search | 21-B.5 Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Pending |
-| Phase B: Photo search | 21-B.6 If the label was never detected in the indexed runs, return "no matches for this label" | Pending |
+| Phase A: Query set and baseline (before any new search method) | 21-A.1 Write 15 to 20 queries, one per label or label-and-condition (for example "red chair," "partly hidden chair," "decoy yellow box") | Done |
+| Phase A: Query set and baseline (before any new search method) | 21-A.2 For each query, list the photos that should match, from the labelled frames and simulator runs | Done |
+| Phase A: Query set and baseline (before any new search method) | 21-A.3 Include the known failures: partly hidden chairs (recall 0.64) and the decoy case | Done |
+| Phase A: Query set and baseline (before any new search method) | 21-A.4 Record the baseline in `docs/validation.md`: recall@5 and precision@5 for image-to-image and caption text | Done |
+| Phase B: Photo search | 21-B.1 Wire `PhotoMemory.add()` into photo capture: caption, labels, verdicts, pose, hash | Done |
+| Phase B: Photo search | 21-B.2 Image-to-image search: given a photo, return the top matches with scores | Done |
+| Phase B: Photo search | 21-B.3 Caption and label text search (plain matching first; BM25 only if the baseline shows a gap) | Done |
+| Phase B: Photo search | 21-B.4 Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Done |
+| Phase B: Photo search | 21-B.5 Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Done |
+| Phase B: Photo search | 21-B.6 If the label was never detected in the indexed runs, return "no matches for this label" | Done |
 | Phase C: Mission search | 21-C.1 Filters: mission, date range, label, verdict | Pending |
 | Phase C: Mission search | 21-C.2 List view: mission text, status, stop count, confirmed-detection count | Pending |
 | Phase C: Mission search | 21-C.3 Open a mission to see its stops and photos, using the Phase B result card | Pending |

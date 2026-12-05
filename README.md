@@ -217,6 +217,7 @@ bash scripts/runtime/workshop.sh stop
 | `application` | ROS 2 navigator, Nav2, web bridge | 8000 | Single-instruction navigation |
 | `gateway` | ROS 2 image, Flask | 8443 (bound to `LAN_HOST`) | Missions, PIN login, reports |
 | `inference` | Ollama 0.40.18 | 8081 (localhost) | Vision model |
+| `search` (optional) | Python, CLIP, local Qdrant | none (no network) | Photo search over past sightings |
 
 **Network:** ROS 2 and Gazebo traffic stay on this computer (`docker/fastdds_local.xml`, `GZ_IP`). The mission
 gateway is the only service meant for the network. External mode is the exception: it joins a robot elsewhere, so
@@ -692,6 +693,38 @@ docker compose -f compose.yaml -f compose.gpu.yaml --profile simulation exec -T 
 
 Replace `result.json` with the name it should have in the store; the same name again replaces the earlier result.
 
+### Score photo search
+
+`benchmark/photo_queries.json` holds 18 search queries over 233 simulator photos. The photos are local
+(`artifacts/search/corpus/`, not in git), so this runs only where they exist. The first run downloads the CLIP image
+model (about 340 MB, into `/tmp/fastembed_cache`):
+
+```bash
+PYTHONPATH=src/vlm_nav ./.venv/bin/python scripts/dev/photo_search_baseline.py
+```
+
+The 2026-12-05 baseline is in `docs/validation.md`.
+
+### Search past photos
+
+The optional `search` service finds past sightings. It only reads the mission records and the robot photos, has no
+network, and can run beside the stack or without it. The first build downloads the image model into the image
+(about 340 MB; the image is about 1.1 GB). Memory in use was about 450 MB after indexing 207 photos.
+
+```bash
+S="docker compose --profile search"
+$S build search && $S up -d search           # indexes the photos, then looks for new ones every 30 s
+$S exec search python -m vlm_nav.photosearch text "blue barrel"
+$S exec search python -m vlm_nav.photosearch label "forklift"          # "no matches for this label"
+$S exec search python -m vlm_nav.photosearch image /ws/agent_photos/blue_barrel_0104.png --label "blue barrel"
+$S cp my_photo.png search:/tmp/ && $S exec search python -m vlm_nav.photosearch image /tmp/my_photo.png
+```
+
+Each result shows its verdict (`CONFIRMED`, `unverified` or `REJECTED`), when and where it was taken, the mission and
+its report, and the photo's SHA-256. A photo that no mission record mentions is `unverified`. `text` matches words in
+the stored label and identity answer, and says when the matches are only partial. Image search has no similarity
+cut-off: it always returns the nearest photos, even when none is a good match. There is no web page for it yet.
+
 ## 6. Stop
 
 ```bash
@@ -824,7 +857,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (797 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (817 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

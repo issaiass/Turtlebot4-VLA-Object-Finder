@@ -570,21 +570,42 @@ image-to-image search. Seed data: the labelled frames in `artifacts/labelled/`.
 
 | Task | Work | Status |
 |---|---|---|
-| 21-A.1 | Write 15 to 20 queries, one per label or label-and-condition (for example "red chair," "partly hidden chair," "decoy yellow box") | Pending |
-| 21-A.2 | For each query, list the photos that should match, from the labelled frames and simulator runs | Pending |
-| 21-A.3 | Include the known failures: partly hidden chairs (recall 0.64) and the decoy case | Pending |
-| 21-A.4 | Record the baseline in `docs/validation.md`: recall@5 and precision@5 for image-to-image and caption text | Pending |
+| 21-A.1 | Write 15 to 20 queries, one per label or label-and-condition (for example "red chair," "partly hidden chair," "decoy yellow box") | Done 2026-12-05 |
+| 21-A.2 | For each query, list the photos that should match, from the labelled frames and simulator runs | Done 2026-12-05 |
+| 21-A.3 | Include the known failures: partly hidden chairs (recall 0.64) and the decoy case | Done 2026-12-05 |
+| 21-A.4 | Record the baseline in `docs/validation.md`: recall@5 and precision@5 for image-to-image and caption text | Done 2026-12-05 |
+
+As drafted (2026-12-05): `benchmark/photo_queries.json` holds 18 queries over a frozen set of 233 photos (26
+labelled frames and 207 clean robot photos, each with its SHA-256). Objects under about 30 pixels are ignored by the
+score. The photos stay local in `artifacts/search/corpus/`; `artifacts/search/review/index.html` shows every query
+with its photos. The expected photos were labelled by eye by the assistant; the operator confirmed
+the set and its rules on 2026-12-05. `scripts/dev/photo_search_baseline.py` scores it. Baseline (precision@5):
+image to image 0.60 over 17 queries, 0.40 over 13 queries once photos taken within 0.5 m of the example are removed
+(0.62 on the same 13 with them); caption text 0.56. Details in `docs/validation.md`.
 
 ### Phase B: Photo search
 
 | Task | Work | Status |
 |---|---|---|
-| 21-B.1 | Wire `PhotoMemory.add()` into photo capture: caption, labels, verdicts, pose, hash | Pending |
-| 21-B.2 | Image-to-image search: given a photo, return the top matches with scores | Pending |
-| 21-B.3 | Caption and label text search (plain matching first; BM25 only if the baseline shows a gap) | Pending |
-| 21-B.4 | Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Pending |
-| 21-B.5 | Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Pending |
-| 21-B.6 | If the label was never detected in the indexed runs, return "no matches for this label" | Pending |
+| 21-B.1 | Wire `PhotoMemory.add()` into photo capture: caption, labels, verdicts, pose, hash | Done 2026-12-05 |
+| 21-B.2 | Image-to-image search: given a photo, return the top matches with scores | Done 2026-12-05 |
+| 21-B.3 | Caption and label text search (plain matching first; BM25 only if the baseline shows a gap) | Done 2026-12-05 |
+| 21-B.4 | Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Done 2026-12-05 |
+| 21-B.5 | Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Done 2026-12-05 |
+| 21-B.6 | If the label was never detected in the indexed runs, return "no matches for this label" | Done 2026-12-05 |
+
+As built (2026-12-05):
+- An optional `search` service (compose profile `search`) runs `photosearch sync --watch 30`. It reads the mission
+  records and the robot photo folder, both read-only, and keeps vectors in its own volume. It is a separate
+  container because the image model needs about 710 MB and the gateway, which controls missions, is limited to
+  768 MB.
+- Photos are picked up from the saved files, not inside the capture code, so a mission cannot be slowed or stopped
+  by search. While the service is not running, nothing is indexed; it catches up when it starts.
+- The caption is what is stored today: the searched label, the findings' labels and the identity answer.
+- A photo that no mission record mentions is `unverified`. The robot saves no sighting photo for a rejected
+  candidate, so `rejected` appears only on photos that a mission record holds.
+- Results are text or JSON from the command line. The report is given as its file path; links come with the web
+  page (phase D).
 
 ### Phase C: Mission search
 
@@ -1273,3 +1294,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-05: section 20: run index built (20.1 to 20.8, 20.10, 20.11); tasks 20.12 and 20.13 added for the rest of its done condition.
 - 2026-12-05: task 20.12 checked with one simulation mission.
 - 2026-12-05: task 20.13: benchmark results are kept in the store and indexed.
+- 2026-12-05: section 21 phase B: photo search built as an optional service.

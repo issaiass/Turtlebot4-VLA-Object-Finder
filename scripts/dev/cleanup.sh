@@ -36,7 +36,7 @@ ask() {
 }
 
 stop_containers() {
-    docker compose -f "$ROOT/compose.yaml" --profile mock --profile simulation --profile external down
+    docker compose -f "$ROOT/compose.yaml" --profile mock --profile simulation --profile external --profile search down
     if docker container inspect "$GUI_CONTAINER" >/dev/null 2>&1; then docker rm -f "$GUI_CONTAINER" >/dev/null; fi
 }
 
@@ -56,7 +56,7 @@ remove_cache() { rm -rf -- "$1"; }
 
 echo "Cleanup of demo data. Each item is asked separately. Enter keeps an item."
 
-ask "Containers" "Stops the workshop containers (mock, simulation, application, gateway, inference, audio) and the GUI container. Images are kept." \
+ask "Containers" "Stops the workshop containers (mock, simulation, application, gateway, inference, audio, search) and the GUI container. Images are kept." \
     "running workshop containers" stop_containers
 
 if [[ -d data ]]; then
@@ -66,6 +66,10 @@ fi
 if docker volume inspect vlm-workshop-missions >/dev/null 2>&1; then
     ask "Mission data" "Deletes the Docker volume vlm-workshop-missions (mission records inside the containers). This cannot be undone." \
         "mission volume vlm-workshop-missions" remove_volume vlm-workshop-missions
+fi
+if docker volume inspect vlm-workshop-search-index >/dev/null 2>&1; then
+    ask "Search" "Deletes the Docker volume vlm-workshop-search-index (photo vectors). The search service makes it again from the photos." \
+        "photo search index volume vlm-workshop-search-index" remove_volume vlm-workshop-search-index
 fi
 ask "Mission data" "Deletes the photos taken by the robot inside the application container (/ws/agent_photos). Photos are evidence: copy them out first." \
     "robot photos inside the application container" remove_photos_in_container

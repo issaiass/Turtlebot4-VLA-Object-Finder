@@ -161,7 +161,28 @@ services:
       FASTDDS_BUILTIN_TRANSPORTS: UDPv4
       ROS_AUTOMATIC_DISCOVERY_RANGE: SUBNET
     command: [ros2, launch, vlm_nav_bringup, app.launch.py, 'use_sim_time:=false', 'web_port:=${WEB_PORT:-8000}']
+  # Photo search (plan section 21). Opt in: docker compose --profile search up -d search
+  # It only reads the mission records and the robot photos, has no network, and has its own memory limit: the image
+  # model needs about 710 MB, which does not fit beside mission control in the gateway.
+  search:
+    image: vlm-workshop-search:local
+    build:
+      context: .
+      dockerfile: docker/search.Dockerfile
+    profiles: [search]
+    network_mode: none
+    init: true
+    restart: unless-stopped
+    mem_limit: ${SEARCH_MEMORY:-2g}
+    memswap_limit: ${SEARCH_MEMORY:-2g}
+    volumes:
+      - missions:/data:ro
+      - agent-photos:/ws/agent_photos:ro
+      - search-index:/search
+    command: [python, -m, vlm_nav.photosearch, sync, --watch, '30']
 volumes:
+  search-index:
+    name: vlm-workshop-search-index  # photo vectors; can be deleted and made again from the photos
   missions:
     name: vlm-workshop-missions  # mission records, photos, reports, journal, settings
   agent-photos:
