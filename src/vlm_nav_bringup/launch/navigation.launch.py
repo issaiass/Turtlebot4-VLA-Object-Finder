@@ -5,10 +5,12 @@ from pathlib import Path
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, RegisterEventHandler, Shutdown
+from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
+from vlm_nav.agent_bridge import restart_needed
 
 
 def without_depth_layer(params):
@@ -67,12 +69,22 @@ def launch_navigation(context):
                       name='lifecycle_manager_navigation', output='screen',
                       parameters=[{'use_sim_time': True,'autostart': True,'node_names': names}]))
     # The agent bridge is a separate node in this container: the gateway calls it over 127.0.0.1 with the token.
-    nodes.append(Node(package='vlm_nav', executable='agent_bridge', name='vlm_agent_bridge', output='screen',
-                      arguments=['--zones', str(share/'config/zones.yaml'),
-                                 '--envelope', str(share/'config/envelope.yaml'), '--nav2', params]))
+    agent = Node(package='vlm_nav', executable='agent_bridge', name='vlm_agent_bridge', output='screen',
+                 arguments=['--zones', str(share/'config/zones.yaml'),
+                            '--envelope', str(share/'config/envelope.yaml'), '--nav2', params])
+    nodes.append(agent)
+    # A bridge that dies cannot cancel the drive it started: the application is shut down (its container restarts)
+    # and the base watchdog stops the robot. A bridge that never started, for example on a bad envelope, does not.
+    nodes.append(RegisterEventHandler(OnProcessExit(
+        target_action=agent,
+        on_exit=lambda event, context: [Shutdown(reason='the agent bridge died')]
+        if restart_needed(event.returncode) else [])))
     return slam + nodes + [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(str(share/'launch/app.launch.py')),
-        launch_arguments={'params_file': str(share/'config'/('warehouse_mapping.yaml' if mapping else 'warehouse.yaml'))}.items())]
+        launch_arguments={'params_file': str(share/'config'/('warehouse_mapping.yaml' if mapping else 'warehouse.yaml')),
+                          # AMCL (or the new map) assumes the spawn pose; after a restart of this container alone
+                          # the robot may be elsewhere.
+                          'check_start_position': 'true'}.items())]
 
 
 def generate_launch_description():

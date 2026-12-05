@@ -29,6 +29,17 @@
     </section>
 
     <div id="app" hidden>
+      <section id="position-card" class="card waiting" hidden aria-labelledby="position-title">
+        <h2 id="position-title">Check where the robot is</h2>
+        <p id="position-text" role="status" aria-live="assertive"></p>
+        <p class="hint">Confirm only if the robot really is at that place. If it is not, or you cannot tell, restart
+          the whole stack instead.</p>
+        <label class="check">
+          <input id="position-checked" type="checkbox"> I have looked, and the robot is there
+        </label>
+        <button type="button" id="position-confirm" class="primary wide" disabled>Confirm position</button>
+      </section>
+
       <section class="card composer" aria-labelledby="compose-title">
         <h2 id="compose-title">New mission</h2>
         <form id="compose">

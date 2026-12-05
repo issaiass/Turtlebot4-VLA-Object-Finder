@@ -10,6 +10,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     args = [DeclareLaunchArgument('inference_url', default_value='http://127.0.0.1:8081'),
             DeclareLaunchArgument('use_sim_time', default_value='true'),
+            DeclareLaunchArgument('check_start_position', default_value='false', choices=['true', 'false']),
             DeclareLaunchArgument('web_bind', default_value='127.0.0.1'),
             DeclareLaunchArgument('web_port', default_value='8000'),
             DeclareLaunchArgument('params_file', default_value=str(Path(
@@ -18,7 +19,9 @@ def generate_launch_description():
     return LaunchDescription(args + [
         Node(package='vlm_nav', executable='navigator', name='vlm_navigator', output='screen',
              parameters=[LaunchConfiguration('params_file'), common,
-                         {'inference_url': LaunchConfiguration('inference_url')}]),
+                         {'inference_url': LaunchConfiguration('inference_url'),
+                          'check_start_position': ParameterValue(
+                              LaunchConfiguration('check_start_position'), value_type=bool)}]),
         Node(package='vlm_nav_web', executable='web_bridge', name='vlm_web', output='screen',
              parameters=[LaunchConfiguration('params_file'), common,
                          {'bind': LaunchConfiguration('web_bind'),

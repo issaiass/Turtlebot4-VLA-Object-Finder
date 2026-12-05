@@ -31,6 +31,7 @@ TASK_ROTATION_FAILED = "TASK_ROTATION_FAILED"
 TASK_SEARCH_TIMEOUT = "TASK_SEARCH_TIMEOUT"
 SETTING_INVALID = "SETTING_INVALID"
 MODEL_NOT_ON_GPU = "MODEL_NOT_ON_GPU"
+POSITION_UNCONFIRMED = "POSITION_UNCONFIRMED"
 
 ALL_CODES = frozenset(value for name, value in dict(globals()).items() if name.isupper() and isinstance(value, str))
 

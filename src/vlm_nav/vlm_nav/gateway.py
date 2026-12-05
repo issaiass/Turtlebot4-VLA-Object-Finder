@@ -17,6 +17,7 @@ Routes (all JSON; errors carry a reason code):
   GET  /api/missions/<id>/events?since=N   NDJSON, one event per line
   GET  /api/journal/<id>
   GET  /api/missions/<id>/debug   zip: mission, events, journal, photo hashes
+  GET  /api/position   POST /api/position/confirm {confirmed}   (the robot's assumed start position)
   GET  /api/settings   PUT /api/settings   {report_recipient, sender_address}
   GET  /                              the phone-first page
 
@@ -35,11 +36,13 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 from vlm_nav.debug_bundle import build_bundle
 from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
-from vlm_nav.reasons import RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED
+from vlm_nav.reasons import (
+    RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED, POSITION_UNCONFIRMED,
+)
 from vlm_nav.settings import gmail_app_password
 
 DEFAULT_WEB = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
-ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 409}
+ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 409, POSITION_UNCONFIRMED: 409}
 
 
 MAX_VOICE_BYTES = 5 * 1024 * 1024
@@ -151,6 +154,19 @@ def create_app(
             }
         )
 
+    @app.get("/api/position")
+    @require_session
+    def api_position():
+        """Whether the robot's assumed start position is trusted. `supported` is False without that check."""
+        report = service.start_position()
+        return jsonify({"supported": False, "trusted": True} if report is None else {"supported": True, **report})
+
+    @app.post("/api/position/confirm")
+    @require_session
+    def api_position_confirm():
+        body = request.get_json(silent=True) or {}
+        return jsonify({"supported": True, **service.confirm_start_position(body.get("confirmed"))})
+
     @app.post("/api/missions")
     @require_session
     def api_create():
@@ -186,7 +202,8 @@ def create_app(
         mission = service.get(mission_id)
         if mission.state.value != "running":
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the goal before running the agent.")
-        service.check_model_device(mission_id, agent_executor)  # before any motion
+        service.check_start_position(mission_id)  # before any motion
+        service.check_model_device(mission_id, agent_executor)
         service.claim_agent_run(mission_id)
         start_run(service.run_agent, mission_id, agent_executor, report_dir, claimed=True)
         return jsonify(_summary(mission, service)), 202
@@ -218,6 +235,7 @@ def create_app(
         mission = service.get(mission_id)
         if mission.state.value != "running":
             raise RejectedInput(MISSION_STATE_INVALID, "Approve the route before running it.")
+        service.check_start_position(mission_id)  # before any motion
         start_run(_run_safely, service, mission_id, report_dir)
         return jsonify(_summary(mission)), 202
 

@@ -33,7 +33,8 @@
   ros_type_name: tf2_msgs/msg/TFMessage
   gz_type_name: gz.msgs.Pose_V
   direction: GZ_TO_ROS
-- ros_topic_name: /cmd_vel
+# The base listens to the command watchdog only, which relays /cmd_vel (docs/watchdog_design.md).
+- ros_topic_name: /cmd_vel_base
   gz_topic_name: /cmd_vel
   ros_type_name: geometry_msgs/msg/Twist
   gz_type_name: gz.msgs.Twist

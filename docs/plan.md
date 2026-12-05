@@ -1038,10 +1038,14 @@ Items 2, 3, 4, and 7 are later options.
 
 ### 32.1 Command watchdog (item 1)
 
+Design, built and tested in simulation 2026-12-05: [watchdog_design.md](watchdog_design.md). After an application restart away from home, motion is refused until confirmed (32-W.3).
+
 | Task | Work | Status |
 |---|---|---|
-| 32-W.1 | Stop the robot when no velocity command arrives within a set timeout | Pending |
-| 32-W.2 | Test: cutting the command stream in simulation stops the robot within the timeout and records the reason | Pending |
+| 32-W.1 | Stop the robot when no velocity command arrives within a set timeout | Done (2026-12-05): 0.5 s at the simulated base, with a gateway lease and a restart on a dead bridge |
+| 32-W.2 | Test: cutting the command stream in simulation stops the robot within the timeout and records the reason | Done (2026-12-05): at rest 0.59 s after the last command, reason logged |
+| 32-W.3 | After a restart away from the start pose, refuse missions and motion until the operator confirms the position | Done (2026-12-05): refused in simulation 4.7 m from home, no movement |
+| 32-W.4 | Nav2 comes up after the application restarts on its own | Pending |
 
 ### 32.2 Robot model identification (item 5)
 
@@ -1243,3 +1247,6 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: task 28-G.7: failure categories in the benchmark; the mission log records whether Stop cancelled a
   motion.
 - 2026-12-05: task 28-G.5: optional approval of each agent action, with "Approve all remaining".
+- 2026-12-05: tasks 32-W.1 and 32-W.2: command watchdog, gateway lease, and restart on a dead bridge.
+- 2026-12-05: task 32-W.3 added: check of the start position after a restart.
+- 2026-12-05: task 32-W.4 added: Nav2 bring-up after an application restart, found while testing 32-W.3.

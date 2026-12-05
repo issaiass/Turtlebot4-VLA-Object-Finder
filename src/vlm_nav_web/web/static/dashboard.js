@@ -350,7 +350,7 @@ function setCheck(name, ok) {
 document.addEventListener('readiness', event => {
   const status = event.detail;
   const checks = (status && status.checks) || {};
-  ['camera', 'calibration', 'model', 'nav2', 'tf', 'odometry', 'clock'].forEach(name => setCheck(name, checks[name]));
+  ['camera', 'calibration', 'model', 'nav2', 'tf', 'odometry', 'start_position', 'clock'].forEach(name => setCheck(name, checks[name]));
   setCheck('service', Boolean(status && status.checks));
 });
 

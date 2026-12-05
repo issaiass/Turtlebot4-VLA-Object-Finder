@@ -11,15 +11,25 @@ import hmac
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from flask import Flask, jsonify, request
 
 from vlm_nav.envelope import EnvelopeError, load_checked
+from vlm_nav.gateway_lease import LONGEST_LEASE_S, Lease
 from vlm_nav.perception import SensorReason
-from vlm_nav.reasons import RejectedInput
+from vlm_nav.reasons import POSITION_UNCONFIRMED, RejectedInput
 
 TOKEN_HEADER = "X-Agent-Token"
+EXIT_NOT_STARTED = 2  # the bridge never served: a refused configuration, or a robot that did not become ready
+LEASE_CHECK_S = 0.2
+MOTION_PATHS = frozenset({"/navigate", "/rotate", "/face", "/look", "/scan", "/search_step"})
+
+
+def restart_needed(returncode):
+    """Whether the application must restart after the bridge exited: yes when it may have left a drive running."""
+    return returncode != EXIT_NOT_STARTED
 
 
 class BadRequest(ValueError):
@@ -34,6 +44,23 @@ def create_bridge(executor, token, zones=None):
     motion = threading.Lock()
     zone_poses = dict(zones or {})
 
+    def lease_expired():
+        print("GATEWAY_LEASE_EXPIRED: the gateway did not renew its lease; the robot is stopped", flush=True)
+        executor.request_stop()
+
+    lease = Lease(on_expire=lease_expired)
+    app.config["lease"] = lease
+
+    def watch_lease():
+        while True:
+            time.sleep(LEASE_CHECK_S)
+            try:
+                lease.check()
+            except Exception as error:  # noqa: BLE001 - the watch must go on for later runs
+                print(f"GATEWAY_LEASE_EXPIRED: stopping the robot failed: {error}", flush=True)
+
+    threading.Thread(target=watch_lease, daemon=True).start()
+
     @app.before_request
     def require_token():
         if request.path == "/health":
@@ -42,6 +69,19 @@ def create_bridge(executor, token, zones=None):
         if not hmac.compare_digest(supplied.encode(), token.encode()):
             return jsonify({"error": "unauthorized"}), 401
         return None
+
+    # Robot side of the start position check: an executor that has it refuses every motion while it is untrusted.
+    @app.before_request
+    def require_start_position():
+        if request.path not in MOTION_PATHS or not hasattr(executor, "start_position_trusted"):
+            return None
+        try:
+            if executor.start_position_trusted():
+                return None
+            message = "The robot's start position is not confirmed; it does not move."
+        except OSError as error:
+            message = f"The robot's start position cannot be read: {error}"
+        return jsonify({"error": message, "code": POSITION_UNCONFIRMED}), 409
 
     def body():
         data = request.get_json(silent=True)
@@ -202,8 +242,26 @@ def create_bridge(executor, token, zones=None):
         moving = executor.request_stop()  # not under the motion lock: stop must not wait for a goal
         return jsonify({"stopped": True, "motion": moving})
 
+    # The gateway lease of an agent run (docs/watchdog_design.md). None of these calls takes the motion lock.
+    @app.post("/lease/start")
+    def lease_start():
+        seconds = body().get("seconds")
+        if not isinstance(seconds, (int, float)) or not 0 < seconds <= LONGEST_LEASE_S:
+            raise BadRequest(f"seconds must be above 0 and at most {LONGEST_LEASE_S:g}.")
+        lease.start(seconds)
+        return jsonify({"seconds": seconds})
+
+    @app.post("/lease/renew")
+    def lease_renew():
+        return jsonify({"expired": lease.renew()})
+
+    @app.post("/lease/end")
+    def lease_end():
+        return jsonify({"expired": lease.end()})
+
     @app.post("/clear_stop")
     def clear_stop():
+        lease.end()  # a lease left by an earlier run must not stop this one
         executor.clear_stop()
         return jsonify({"stopped": False})
 
@@ -239,7 +297,7 @@ def main(argv=None):
         envelope = load_checked(args.envelope, zones, nav2_path=args.nav2)
     except EnvelopeError as error:
         print(f"AGENT REFUSES TO RUN: {error}", flush=True)
-        return 2
+        return EXIT_NOT_STARTED
 
     import rclpy
     from werkzeug.serving import make_server
@@ -249,7 +307,11 @@ def main(argv=None):
     rclpy.init(args=ros_args)
     executor = RobotExecutor(zones, args.inference, envelope=envelope)
     try:
-        executor.wait_ready()
+        try:
+            executor.wait_ready()
+        except TimeoutError as error:
+            print(f"AGENT NOT STARTED: {error}", flush=True)
+            return EXIT_NOT_STARTED
         app = create_bridge(executor, token, zones={name: zones[name] for name in envelope.zones})
         server = make_server("127.0.0.1", args.port, app, threaded=True)
         print(f"Agent bridge listening on 127.0.0.1:{args.port}", flush=True)

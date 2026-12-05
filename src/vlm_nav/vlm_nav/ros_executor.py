@@ -30,6 +30,7 @@ from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
 from vlm_nav.plan import OccupancyView, validate_route
 from vlm_nav.reasons import RejectedInput, WAYPOINT_UNREACHABLE
+from vlm_nav.start_position_client import StartPositionClient
 
 FRESH_SECONDS = 2.0
 ACTION_TIMEOUT = 120.0
@@ -72,6 +73,7 @@ class RosExecutor:
         )
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
+        self._start_position = StartPositionClient(self.node)
         self._executor = MultiThreadedExecutor()
         self._executor.add_node(self.node)
         threading.Thread(target=self._executor.spin, daemon=True).start()
@@ -100,6 +102,13 @@ class RosExecutor:
                 raise RejectedInput(WAYPOINT_UNREACHABLE, "Nav2 did not answer in time.")
             time.sleep(0.05)
         return future.result()
+
+    # --- start position ---------------------------------------------------------
+    def start_position(self):
+        return self._start_position.report()
+
+    def confirm_start_position(self):
+        self._start_position.confirm()
 
     # --- planning checks ------------------------------------------------------
     def check_route(self, proposed):

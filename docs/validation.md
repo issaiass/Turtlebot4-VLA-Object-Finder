@@ -1528,3 +1528,64 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 - Not exercised live: a single **Approve** of a drive inside a look, STOP while such a drive waited, holding one for
   longer than the 3-minute search limit, no answer, and the web page against the robot. Unit tests cover the first
   four.
+
+## 2026-12-05 command watchdog (tasks 32-W.1, 32-W.2)
+
+- **Baseline on `a871539`, robot moving:** the application container was paused during a drive. No velocity command
+  for 3.28 s; the base kept 0.200 m/s and moved 0.65 m (odometry). Gaps between moving commands before the pause:
+  median 0.100 s, maximum 0.197 s (129 gaps). The drive was stopped after the container resumed.
+- **Change:** base watchdog (0.5 s) in the simulation container, gateway lease (3 s) on the agent bridge, and a
+  restart of the application when the bridge dies.
+- 726 Python tests (27 new in `test_watchdog.py`) and lint passed in `.venv`. Images rebuilt and the stack started:
+  ready, and `ros2 topic info` shows the base's bridge subscribing to `/cmd_vel_base`, published by the watchdog only.
+- **Not run:** any motion with the watchdogs in place. 32-W.2 is open.
+
+## 2026-12-05 command watchdog with the robot moving
+
+Approved by the operator. Drives went from home toward (-8, -1) in open floor at 0.20 m/s; each thing was cut once the
+robot cruised. Times are from the cut, distances from odometry. One run of each.
+
+| Test | Result |
+|---|---|
+| Application container paused (3.8 s) | At rest after 0.64 s and 0.11 m (0.59 s after the last command). `BASE_WATCHDOG` logged at 0.51 s of silence |
+| Gateway container paused (7.3 s), drive holding the lease | At rest after 3.49 s and 0.63 m. `GATEWAY_LEASE_EXPIRED` logged; the client saw the lease lost and the stop flag set |
+| Agent bridge process ended (SIGKILL) | At rest after 1.01 s and 0.18 m. The launch shut down, the container restarted once, ready again |
+| Full mission "find the blue barrel and come home" (`ad38b14c3f5b`) | Done in 386 s, barrel 0.25 m from the spawn position; no watchdog trip, no lease expiry, no traceback |
+
+- **Found:** after the restart in the third test the robot reported ready at (-3.00, -1.00), the configured initial
+  pose, while Gazebo had it at (-4.78, -1.65): 1.9 m wrong. Any application restart does this; the new restart on a
+  dead bridge makes it happen by itself. The whole stack was restarted before the mission. Not fixed.
+- The gateway test used a script holding the lease; the mission log's lease message was checked in unit tests only.
+- The mission script ended with a C++ abort at interpreter exit, after its last line, as an earlier script of this
+  kind has done; the gateway and application logs show no error.
+
+## 2026-12-05 start position check after a restart (task 32-W.3)
+
+- The navigator decides from its first odometry; the gateway and the agent bridge refuse motion while unconfirmed.
+- 762 Python tests (36 new in `test_start_position.py`), lint, and both mock missions passed in `.venv`. Images rebuilt.
+- Stack, robot at home, no motion: ready and trusted after a full start (moved 0.0 m) and after restarting the
+  application alone; the gateway container read the report and sent a confirmation through the navigator's services.
+- **Not run:** a restart with the robot away from home, refusal and confirmation in that state, and the new cards in a
+  browser against the running stack.
+
+## 2026-12-05 start position check with the robot away from home
+
+Approved by the operator. One run. The robot drove from home to (-7.77, -1.08) (a full drive of 4.8 m, longer than
+the "about 2 m" proposed), then only the application container was restarted.
+
+| Check | Result |
+|---|---|
+| Readiness | Not ready: "the application started with the robot 4.7 m and 30 degrees from its start pose"; the robot believed it was at (-3.0, -1.0) |
+| Gateway check before a run (called in the gateway container, not through the HTTPS page) | Refused, `POSITION_UNCONFIRMED` |
+| Agent bridge `/navigate`, `/rotate`, `/look` | HTTP 409, `POSITION_UNCONFIRMED` |
+| Navigator goal "go home" | Aborted |
+| Movement during the refusals | None: the Gazebo pose was identical before and after |
+| Confirmation | Position trusted. **Readiness stayed false: Nav2 was down** |
+| Whole stack restarted | Ready, trusted, robot at home; no traceback in application or gateway logs |
+
+- **Found:** after that application restart Nav2 bring-up aborted 2 s after it began: the local costmap had no
+  `odom` to `base_link` transform in time, and the lifecycle manager did not retry. The container stayed "healthy".
+  Of three application-only restarts today (dead bridge, at home, away from home), this one failed. A likely cause,
+  not confirmed, is the costmap timing its wait in simulation time while the new node's clock jumps to the running
+  simulation's time. Task 32-W.4.
+- Not run: a mission after a confirmation, and the new cards in a browser against the running stack.

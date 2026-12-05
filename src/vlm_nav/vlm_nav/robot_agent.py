@@ -97,6 +97,7 @@ NO_TARGET_FRAMES_PER_MISSION = 200  # diagnostic frames kept per mission: a long
 from vlm_nav.plan import OccupancyView
 from vlm_nav.view_drive import ViewDrivePermit
 from vlm_nav.search_limit import SearchDeadline
+from vlm_nav.start_position_client import StartPositionClient
 
 GOAL_SUCCEEDED = 4
 # action_msgs/GoalStatus values -> outcome names used by navigate (escape.should_back_out)
@@ -164,6 +165,7 @@ class RobotExecutor(Node):
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         self._nav = ActionClient(self, NavigateToPose, "/navigate_to_pose")
+        self._start_position = StartPositionClient(self)
         # Lidar and velocity, used only to back out of a spot where the planner cannot start (see back_out).
         self._scan_min = 9.0
         self._scan_rear_min = 0.0  # blocked until a scan has been placed in the robot frame
@@ -226,6 +228,10 @@ class RobotExecutor(Node):
                 return True
             time.sleep(0.3)
         raise TimeoutError("Nav2 actions or the map were not available")
+
+    def start_position_trusted(self):
+        """False after an application restart away from the start pose, until the operator confirms."""
+        return self._start_position.report()["trusted"]
 
     def decide(self, prompt):
         return self.backend.complete(None, prompt, 256)

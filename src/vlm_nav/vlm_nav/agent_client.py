@@ -4,6 +4,7 @@ Calls raise AgentBridgeError (an OSError) when the bridge is unreachable or refu
 existing retry and failure handling applies. Keys and values match what AgentLoop reads.
 """
 
+import contextlib
 import json
 import threading
 import time
@@ -13,6 +14,7 @@ import urllib.parse
 import urllib.request
 
 from vlm_nav.envelope import parse as parse_envelope
+from vlm_nav.gateway_lease import LEASE_S, RENEW_S
 
 
 VIEW_POLL_S = 0.5  # how often a running look is checked for a drive that waits for permission
@@ -129,6 +131,34 @@ class RemoteAgentExecutor:
 
     def face(self, spot):
         return bool(self._call("POST", "/face", {"x": float(spot[0]), "y": float(spot[1])})["ok"])
+
+    @contextlib.contextmanager
+    def hold_lease(self, seconds=LEASE_S, every=RENEW_S):
+        """Hold the gateway lease while the block runs: without renewals the robot stops itself.
+
+        Yields an object whose `lost` is True, after the block, when the lease ran out or its end could not be asked.
+        """
+        self._call("POST", "/lease/start", {"seconds": seconds})
+        held, done = types.SimpleNamespace(lost=False), threading.Event()
+
+        def renew():
+            while not done.wait(every):
+                try:
+                    held.lost = self._call("POST", "/lease/renew", {}, timeout=every)["expired"] or held.lost
+                except OSError:
+                    pass  # the robot decides: without renewals it stops
+
+        thread = threading.Thread(target=renew, daemon=True)
+        thread.start()
+        try:
+            yield held
+        finally:
+            done.set()
+            thread.join()
+            try:
+                held.lost = self._call("POST", "/lease/end", {})["expired"] or held.lost
+            except OSError:
+                held.lost = True
 
     def set_view_drive_handler(self, handler):
         """Make the robot ask before each drive it adds to a look. `handler(text)` returns True to allow it, False

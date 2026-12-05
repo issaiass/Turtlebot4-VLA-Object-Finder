@@ -5,6 +5,7 @@ classification, the PDF, and the email gate. It reaches the robot only through a
 `MockExecutor` for tests and mock mode, and a ROS-backed executor in the running system.
 """
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -24,10 +25,14 @@ from vlm_nav.reasons import (
     RejectedInput,
     MISSION_STATE_INVALID,
     MODEL_NOT_ON_GPU,
+    POSITION_UNCONFIRMED,
     TOOL_ARG_INVALID,
     WAYPOINT_OUT_OF_BOUNDS,
 )
 from vlm_nav.report import build_report, summary_prompt
+
+
+LEASE_LOST = "The gateway lease ran out: the robot lost contact with the gateway and stopped itself."
 
 
 class MockExecutor:
@@ -288,7 +293,13 @@ class MissionService:
                 self._publish_step(mission, entry)
 
             loop.on_log = publish
-            report = loop.run(mission.text)
+            held = None
+            try:
+                with self._lease(agent_executor) as held:
+                    report = loop.run(mission.text)
+            finally:
+                if held is not None and held.lost:
+                    mission.log.append("agent.decision", {"text": LEASE_LOST, "kind": "lease_lost"})
         except Exception as error:  # the agent runs in a background thread: never let it fail silently
             mission.log.append("agent.decision", {"text": f"Agent stopped with an error: {error}", "kind": "error"})
             if mission.state is State.RUNNING:
@@ -326,6 +337,13 @@ class MissionService:
         else:
             mission.move(State.PAUSED)
         return report
+
+    @staticmethod
+    def _lease(agent_executor):
+        """The gateway lease for one run. A robot reached in the same process (the mock world) needs none."""
+        if hasattr(agent_executor, "hold_lease"):
+            return agent_executor.hold_lease()
+        return contextlib.nullcontext()
 
     def _publish_step(self, mission, entry):
         """Copy one agent log entry into the mission's event log while the agent runs."""
@@ -367,6 +385,44 @@ class MissionService:
         mission.log.append("agent.decision", {"text": message, "kind": "rejected"})
         self.journal.record(mission.id, "agent", "rejected", reason=MODEL_NOT_ON_GPU, detail={"message": message})
         raise RejectedInput(MODEL_NOT_ON_GPU, message)
+
+    def start_position(self):
+        """What the robot says about the position it assumed at its start; None for a robot without that check."""
+        if not hasattr(self.executor, "start_position"):
+            return None
+        try:
+            return self.executor.start_position()
+        except OSError as error:
+            return {"trusted": False, "reason": f"the start position cannot be read: {error}"}
+
+    def check_start_position(self, mission_id):
+        """Refuse to run a mission while the robot's start position is not trusted."""
+        report = self.start_position()
+        if report is None or report["trusted"]:
+            return
+        mission = self.get(mission_id)
+        message = (
+            f"The robot does not move: {report['reason']}. Confirm the position if the robot is really where the map "
+            "shows it; otherwise restart the whole stack."
+        )
+        mission.log.append("agent.decision", {"text": message, "kind": "rejected"})
+        detail = {"message": message}
+        self.journal.record(mission.id, "position", "rejected", reason=POSITION_UNCONFIRMED, detail=detail)
+        raise RejectedInput(POSITION_UNCONFIRMED, message)
+
+    def confirm_start_position(self, confirmed):
+        """The operator confirms the assumed position. Needs an explicit yes."""
+        if confirmed is not True:
+            raise RejectedInput(TOOL_ARG_INVALID, "Confirm that you have checked where the robot is.")
+        if not hasattr(self.executor, "confirm_start_position"):
+            raise RejectedInput(MISSION_STATE_INVALID, "This robot has no start position to confirm.")
+        before = self.start_position()
+        try:
+            self.executor.confirm_start_position()
+        except OSError as error:
+            raise RejectedInput(MISSION_STATE_INVALID, f"The position was not confirmed: {error}") from None
+        self.journal.record("robot", "position", "accepted", detail={"confirmed_position": before})
+        return self.start_position()
 
     def approve(self, mission_id):
         """Approve a proposed route or goal. Only one mission may run at a time."""

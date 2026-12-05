@@ -10,7 +10,8 @@
     { id: 'email', label: 'Email', glyph: '@' },
   ];
   const $ = (id) => document.getElementById(id);
-  const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false };
+  const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false,
+    positionTimer: null };
 
   function toast(message, bad = false) {
     const node = document.createElement('div');
@@ -45,8 +46,42 @@
     $('app').hidden = !signedIn;
     $('logout').hidden = !signedIn;
     setPill(signedIn ? 'connected' : 'locked', signedIn ? 'ok' : '');
-    if (signedIn) { loadSettings(); connect(); }
+    clearInterval(state.positionTimer);
+    if (signedIn) {
+      loadSettings(); connect(); loadPosition();
+      state.positionTimer = setInterval(loadPosition, 5000);
+    }
   }
+
+  // ---- start position -----------------------------------------------------
+  function showPosition(report) {
+    const card = $('position-card');
+    if (report.trusted) {
+      card.hidden = true;
+      $('position-checked').checked = false;
+      $('position-confirm').disabled = true;
+      return;
+    }
+    const where = typeof report.x === 'number' ? ' It believes it is at (' + report.x + ', ' + report.y + ').' : '';
+    $('position-text').textContent = 'The robot will not run missions: ' + report.reason + '.' + where;
+    card.hidden = false;
+  }
+
+  async function loadPosition() {
+    const report = await api('GET', '/api/position').catch(() => null);
+    if (report) showPosition(report);
+  }
+
+  $('position-checked').addEventListener('change', () => {
+    $('position-confirm').disabled = !$('position-checked').checked;
+  });
+  $('position-confirm').addEventListener('click', async () => {
+    try {
+      showPosition(await api('POST', '/api/position/confirm', { confirmed: $('position-checked').checked }));
+    } catch (err) {
+      toast('Confirm position: ' + err.message, true);
+    }
+  });
 
   // ---- flow graph -------------------------------------------------------
   function nodeStatus(m) {
@@ -323,6 +358,7 @@
       await pollEvents();
     } catch (err) {
       toast(label + ': ' + err.message, true);
+      if (err.code === 'POSITION_UNCONFIRMED') { loadPosition(); refresh(); await pollEvents(); }
     }
   }
 

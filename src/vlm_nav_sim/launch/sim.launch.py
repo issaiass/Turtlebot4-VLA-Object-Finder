@@ -2,7 +2,7 @@
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, OpaqueFunction
+from launch.actions import ExecuteProcess, OpaqueFunction, Shutdown
 from launch_ros.actions import Node
 
 
@@ -17,6 +17,10 @@ def launch_scene(context):
              parameters=[{'config_file': str(share/'config/bridge.yaml'), 'use_sim_time': True}], output='screen'),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': robot.read_text(), 'use_sim_time': True}], output='screen')]
+    # The command watchdog stands in for base firmware. Without it the base gets no commands, so the simulation
+    # does not run without it.
+    actions.append(Node(package='vlm_nav', executable='base_watchdog', output='screen',
+                        on_exit=Shutdown(reason='the base command watchdog exited')))
     actions.append(Node(package='ros_gz_sim', executable='create',
                         arguments=['-world', 'warehouse', '-name', 'turtlebot4',
                                    '-file', str(robot), '-x', '-3.0', '-y', '-1.0', '-z', '0.02'],

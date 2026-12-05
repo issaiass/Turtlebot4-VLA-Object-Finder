@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Entry point `ros2 run vlm_nav base_watchdog`: calls vlm_nav.base_watchdog.main."""
+
+import sys
+
+from vlm_nav.base_watchdog import main
+
+if __name__ == "__main__":
+    sys.exit(main())

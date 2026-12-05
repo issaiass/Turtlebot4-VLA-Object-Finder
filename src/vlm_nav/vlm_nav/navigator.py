@@ -25,6 +25,7 @@ from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, Image
 from tf2_geometry_msgs import do_transform_point
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener
 from vlm_nav import detection_marks
 from vlm_nav_msgs.action import VlmNavigate
@@ -44,6 +45,8 @@ from .perception import (
     project_box,
 )
 from .search import viewpoints
+from .start_position import CHECK as START_CHECK, StartPosition
+from .start_position_client import CONFIRM_SERVICE
 
 
 class SearchCancelled(Exception):
@@ -85,6 +88,7 @@ class Navigator(Node):
             "search_spacing": 3.0,
             "search_clearance": 0.45,
             "frame_description_tokens": 96,
+            "check_start_position": False,  # True where localization assumes the robot starts at its start pose
         }
         for key, value in defaults.items():
             self.declare_parameter(key, value)
@@ -98,6 +102,7 @@ class Navigator(Node):
         self.info = None
         self.odom = None
         self.odom_received = 0.0
+        self.start_position = StartPosition(required=self.p("check_start_position"))
         self.clock_value = 0
         self.clock_advanced = 0.0
         self.model_ok = False
@@ -143,6 +148,7 @@ class Navigator(Node):
             callback_group=self.cb,
         )
         self.create_service(GetReadiness, "/vlm_nav/readiness", self.readiness, callback_group=self.cb)
+        self.create_service(Trigger, CONFIRM_SERVICE, self.confirm_start_position, callback_group=self.cb)
         self.create_timer(1.0, self.poll, callback_group=self.cb, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.get_logger().info("VLM navigator started; readiness is checked before each goal.")
 
@@ -157,6 +163,12 @@ class Navigator(Node):
     def on_odom(self, msg):
         with self.lock:
             self.odom, self.odom_received = msg, time.monotonic()
+            if not self.start_position.observed:
+                pose = msg.pose.pose
+                yaw = 2.0 * math.atan2(pose.orientation.z, pose.orientation.w)
+                self.start_position.observe(pose.position.x, pose.position.y, yaw)
+                if not self.start_position.trusted:
+                    self.get_logger().warning(self.start_position.reason())
 
     def on_images(self, rgb, depth):
         try:
@@ -235,14 +247,39 @@ class Navigator(Node):
                 ok and time.monotonic() - self.lifecycle_seen.get(name, 0) < 3 for name, ok in self.lifecycle.items()
             ),
         }
+        with self.lock:
+            checks[START_CHECK] = self.start_position.trusted
+            start = self.start_position.report()
+        if not start["trusted"]:
+            start["x"], start["y"] = self.assumed_xy()
         return {
             "ready": all(checks.values()),
             "checks": checks,
-            "reasons": [name + " not ready" for name, ok in checks.items() if not ok],
+            "reasons": [
+                start["reason"] if name == START_CHECK else name + " not ready"
+                for name, ok in checks.items()
+                if not ok
+            ],
+            START_CHECK: start,
             "busy": busy,
             "stationary": stationary,
             "backend": self.p("inference_url"),
         }
+
+    def assumed_xy(self):
+        """Where the robot believes it is on the map, rounded; (None, None) without the transform."""
+        try:
+            where = self.tf.lookup_transform(self.p("map_frame"), self.p("base_frame"), Time()).transform.translation
+        except Exception:  # noqa: BLE001 - the readiness reply must not fail for want of a transform
+            return None, None
+        return round(where.x, ndigits=2), round(where.y, ndigits=2)
+
+    def confirm_start_position(self, request, response):
+        with self.lock:
+            response.success = self.start_position.confirm()
+        response.message = "confirmed by the operator" if response.success else "no odometry yet; nothing to confirm"
+        self.get_logger().warning("start position: " + response.message)
+        return response
 
     def readiness(self, request, response):
         status = self.status()

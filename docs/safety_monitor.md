@@ -66,6 +66,21 @@ that cannot ask makes the run stop before it starts.
     with 0.05 m of free travel left, for wheel slip (then tries the other side once), for the search time limit, and
     for Stop.
 
+## Watchdogs (task 32-W.1, [watchdog_design.md](watchdog_design.md))
+
+Added 2026-12-05, with unit tests and one drive of each kind in simulation: commands cut, stopped after 0.64 s and
+0.11 m; gateway paused, 3.49 s and 0.63 m; agent bridge ended, 1.01 s and 0.18 m.
+
+- **Base:** the simulated base listens only to a node in the simulation container that relays `/cmd_vel`. A moving
+  command with nothing after it for 0.5 s is followed by zero. Before this, the base was measured to keep driving.
+- **Gateway lease:** during an agent run the gateway renews a lease on the agent bridge every second. After 3 s
+  without it the bridge stops the robot as Stop does, and the mission log says so.
+- **Dead bridge:** if the agent bridge exits after it started serving, the application shuts down and its container
+  restarts.
+- **After a restart:** if the application starts while the robot is more than 0.3 m or 0.3 rad from its start pose,
+  missions and motion are refused until the operator confirms the position on the mission page, or the whole stack is
+  restarted (32-W.3; tested once in simulation, 4.7 m from home).
+
 ## Time limits
 
 Each search action ends after 3 minutes; a drive or spin waits at most 120 s for its result; a mission ends after 40
@@ -81,7 +96,13 @@ steps or 40 minutes. A model call already in progress is not interrupted.
 | Answers are recorded in the mission's event log, which lives in the gateway's memory | They are lost at a restart unless the debug bundle was downloaded | 23.1 |
 | A restart of the gateway ends every login and forgets the run | Stop needs a new login, and the earlier mission can no longer be addressed by the new gateway | none |
 | A login that was valid when a run began lasts as long as that run, used or not | An unattended device stays able to command the robot until the run ends | accepted (2026-12-04) |
-| No watchdog on the command stream or on the gateway | If the gateway or its link dies, the current drive continues until Nav2 ends it or 120 s pass | 32.1 |
+| After an application restart away from home, the map position stays wrong | The robot refuses to move, but only the operator can tell whether to confirm; a wrong confirmation lets it act on wrong positions | none |
+| **Nav2 does not always come up when only the application restarts** | Seen in 1 of 3 such restarts: Nav2 bring-up aborted while the container stayed "healthy". The robot reports not ready and does not drive until the whole stack is restarted | 32-W.4 |
+| Goals sent to Nav2 directly (RViz) skip the start position check | They use the unconfirmed position | none |
+| The watchdog stop times come from one drive each, at 0.20 m/s in open floor | They are not a bound | none |
+| If the base watchdog node dies, the base gets no new command | It may keep the last one; the simulation shuts down with the node | none |
+| A controller that keeps publishing a wrong command passes the watchdogs | The robot follows it | none |
+| The gateway lease covers agent runs only | Fixed-route missions and the navigator page have the base watchdog alone | none |
 | Stop depends on the gateway, the bridge, and ROS being alive | No independent or hardware emergency stop | not planned (hardware) |
 | Low obstacles are known only where the camera has looked | One behind the robot that was never in view is unseen | none |
 | Speeds are checked at start only | A Nav2 parameter changed while running is not detected | none |
