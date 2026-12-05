@@ -18,7 +18,7 @@ from vlm_nav.mission import Mission, State, Stop, validate_tool_call
 from vlm_nav.model_device import MIN_GPU_SHARE
 from vlm_nav.observability import Journal
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
-from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID, MODEL_NOT_ON_GPU
+from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID, MODEL_NOT_ON_GPU, WAYPOINT_OUT_OF_BOUNDS
 from vlm_nav.report import build_report, summary_prompt
 
 
@@ -160,16 +160,25 @@ class MissionService:
         )
         return mission
 
-    def plan_agent(self, mission_id, zones):
-        """Agent mission: the model reads the instruction into a goal, which the operator approves."""
+    def plan_agent(self, mission_id, zones, allowed=None):
+        """Agent mission: the model reads the instruction into a goal, which the operator approves.
+
+        `allowed` holds the zones of the agent's operating envelope; a goal that sends the robot to another zone is
+        refused here, before anyone approves it. None means every zone.
+        """
         from vlm_nav.agent_goal import describe_end_action, goal_prompt, parse_goal
 
         mission = self.get(mission_id)
         mission.move(State.PLANNING)
         try:
             goal = parse_goal(self.executor.plan(goal_prompt(mission.text, zones)), zones)
+            for end in goal.end_actions:
+                if allowed is not None and end.action == "goto_zone" and end.value not in allowed:
+                    message = f'zone "{end.value}" is outside the operating envelope.'
+                    raise RejectedInput(WAYPOINT_OUT_OF_BOUNDS, message)
         except RejectedInput as error:
             mission.move(State.FAILED)
+            self.journal.record(mission.id, "agent", "rejected", reason=error.code, detail={"message": error.message})
             mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
             raise
         mission.goal = goal

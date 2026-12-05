@@ -138,8 +138,16 @@ def create_app(
         if agent_executor is None:
             return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": "The agent is not connected."}}), 503
         body = request.get_json(silent=True) or {}
+        allowed = None
+        if hasattr(agent_executor, "envelope"):
+            try:
+                envelope = agent_executor.envelope()  # asked first: without it no mission is created
+            except (OSError, ValueError):
+                message = "The agent cannot give its operating envelope."
+                return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": message}}), 503
+            allowed = None if envelope is None else envelope.zones
         mission = service.create(body.get("text", ""), body.get("language", "en"))
-        service.plan_agent(mission.id, list(zone_poses))
+        service.plan_agent(mission.id, list(zone_poses), allowed=allowed)
         return jsonify(_summary(mission, service)), 201
 
     @app.post("/api/missions/<mission_id>/agent/run")
@@ -195,15 +203,21 @@ def create_app(
     @app.post("/api/missions/<mission_id>/stop")
     @require_session
     def api_stop(mission_id):
-        mission = service.stop(mission_id)
+        agent_stop = None
+        try:
+            mission = service.stop(mission_id)
+        finally:
+            # The agent is stopped even when the mission record refuses the stop, and at once, while a navigation
+            # goal runs. An unreachable bridge is reported.
+            if agent_executor is not None:
+                try:
+                    agent_executor.request_stop()
+                    agent_stop = "sent"
+                except OSError:
+                    agent_stop = "unreachable"
         summary = _summary(mission, service)
-        if agent_executor is not None:
-            # The agent is stopped at once, even while a navigation goal runs. An unreachable bridge is reported.
-            try:
-                agent_executor.request_stop()
-                summary["agent_stop"] = "sent"
-            except OSError:
-                summary["agent_stop"] = "unreachable"
+        if agent_stop is not None:
+            summary["agent_stop"] = agent_stop
         return jsonify(summary)
 
     @app.post("/api/missions/<mission_id>/resume")

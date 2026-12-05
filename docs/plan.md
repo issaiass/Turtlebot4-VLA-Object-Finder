@@ -815,7 +815,7 @@ safety certification is claimed. Fleet management (item 1) and digital twin repl
 |---|---|---|
 | 27-S.1 | Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Pending |
 | 27-S.2 | State clearly: not certified, simulation only | Pending |
-| 27-S.3 | Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Pending |
+| 27-S.3 | Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Done (2026-12-04): [safety_monitor.md](safety_monitor.md) |
 
 ### 27.4 Signed updates
 
@@ -866,9 +866,9 @@ per-action approval is an option, and the operating envelope is enforced at star
 | 28-G.1 | Enforce the 3-minute per-search limit in code, with a test | Done (2026-12-04): per `look` and per `search_step`, unit tests; cutting a drive and a turn run in simulation |
 | 28-G.2 | Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Done (2026-12-04): 8 drives halted 0.43 to 0.54 s after the stop call to the agent bridge |
 | 28-G.3 | One operating-envelope file: zones, speed limits, allowed actions, step and time limits. Checked at start; the agent refuses to run if it is missing or invalid | Done (2026-12-04): `config/envelope.yaml`; refusals checked in unit tests and with the robot parked |
-| 28-G.4 | Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Pending |
+| 28-G.4 | Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Done (2026-12-04): [safety_monitor.md](safety_monitor.md), with its known gaps |
 | 28-G.5 | Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
-| 28-G.6 | Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Pending |
+| 28-G.6 | Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done (2026-12-04): `test_agent_safety.py`; a goal ending outside the envelope is refused before approval |
 | 28-G.7 | Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Pending |
 
 ### Done when
@@ -1237,3 +1237,5 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: task 28-G.1: each search action limited to 3 minutes, in the agent loop and on the robot.
 - 2026-12-04: task 28-G.2: stop latency measured in simulation; the search limit run with the robot moving.
 - 2026-12-04: task 28-G.3: operating envelope file, checked when the agent starts.
+- 2026-12-04: tasks 28-G.4, 28-G.6, 27-S.3. Found and fixed: a stop arriving while a goal was being accepted did
+  not cancel it. Found, open: a login expires after 30 minutes, shorter than the 40-minute mission limit.

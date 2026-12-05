@@ -25,6 +25,7 @@ drive goals must lie in, speed limits, allowed actions, and the step, time, sear
 - While running, the agent loop refuses an action outside the list, and the robot refuses a drive goal outside the
   area. Speeds are checked at start only: a Nav2 parameter changed on a running system is not detected.
 - Fixed-route missions do not use the agent and are not covered by this file.
+- All checks and their gaps: [safety_monitor.md](safety_monitor.md).
 
 ## Success criteria per mission type
 

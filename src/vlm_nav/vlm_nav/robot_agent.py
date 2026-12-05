@@ -57,6 +57,7 @@ from vlm_nav.escape import (
     wheels_slipping,
 )
 from vlm_nav.explore import search_viewpoint
+from vlm_nav.goal_stop import hold_goal
 from vlm_nav.photos import write_diagnostic, write_photo_record
 from vlm_nav.model_device import read_gpu_share
 from vlm_nav.perception import (
@@ -546,8 +547,7 @@ class RobotExecutor(Node):
             handle = self._wait_for(self._nav.send_goal_async(goal), timeout=30.0)
             if not handle.accepted:
                 return "rejected"
-            with self._lock:
-                self._goal = handle
+            hold_goal(self, handle)
             outcome = self._wait_for(handle.get_result_async(), timeout=self._motion_timeout())
             return GOAL_OUTCOMES.get(outcome.status, "aborted")
         except TimeoutError:
@@ -569,9 +569,8 @@ class RobotExecutor(Node):
         handle = self._wait_for(self._spin.send_goal_async(goal))
         if not handle.accepted:
             return False
-        with self._lock:
-            self._goal = handle
         try:
+            hold_goal(self, handle)
             outcome = self._wait_for(handle.get_result_async(), timeout=self._motion_timeout())
         except TimeoutError:
             self._wait_for(handle.cancel_goal_async(), timeout=10.0)

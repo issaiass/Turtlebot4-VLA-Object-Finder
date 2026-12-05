@@ -26,8 +26,8 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Pending** | 0 | 15 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Pending** | 0 | 6 | 0 |
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
-| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Pending** | 0 | 19 | 0 |
-| 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **In progress** | 3 | 4 | 0 |
+| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 1 | 18 | 0 |
+| 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **In progress** | 5 | 2 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Pending** | 0 | 12 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Pending** | 0 | 7 | 4 |
@@ -36,7 +36,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **33** | **158** | **37** |
+| | **Total (lowest-level items)** | | | **36** | **155** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -291,7 +291,7 @@ As a reviewer, I want to inspect the robot in a standard tool.
 | Tasks | 26-F.5 Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
 | Tasks | 26-F.6 README: link the layout file and explain how to open it | Pending |
 
-## Epic 27: Web-for-robotics practices (Pending)
+## Epic 27: Web-for-robotics practices (In progress)
 
 As an owner, I want roles, audit, privacy and accessibility.
 
@@ -307,7 +307,7 @@ As an owner, I want roles, audit, privacy and accessibility.
 | 27.2 Tracing | 27-T.4 Test: a mock mission produces one span per step, in the correct order | Pending |
 | 27.3 Safety documentation | 27-S.1 Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Pending |
 | 27.3 Safety documentation | 27-S.2 State clearly: not certified, simulation only | Pending |
-| 27.3 Safety documentation | 27-S.3 Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Pending |
+| 27.3 Safety documentation | 27-S.3 Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Done |
 | 27.4 Signed updates | 27-U.1 Document the update path: build, sign the image, deploy, roll back | Pending |
 | 27.4 Signed updates | 27-U.2 Sign the container image; check the signature before start | Pending |
 | 27.4 Signed updates | 27-U.3 Log every config change with its old and new value (not secrets) | Pending |
@@ -326,9 +326,9 @@ As an owner, I want the agent limited to a safe envelope.
 | Tasks | 28-G.1 Enforce the 3-minute per-search limit in code, with a test | Done |
 | Tasks | 28-G.2 Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Done |
 | Tasks | 28-G.3 One operating-envelope file: zones, speed limits, allowed actions, step and time limits. Checked at start; the agent refuses to run if it is missing or invalid | Done |
-| Tasks | 28-G.4 Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Pending |
+| Tasks | 28-G.4 Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Done |
 | Tasks | 28-G.5 Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
-| Tasks | 28-G.6 Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Pending |
+| Tasks | 28-G.6 Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done |
 | Tasks | 28-G.7 Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Pending |
 
 ## Epic 29: Semantic map, recorded runs, sim-to-hardware (Pending)

@@ -1405,3 +1405,15 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 - Not run: a mission with the robot moving on this build, and a benchmark.
 - Limits: speeds are checked at start only; fixed-route missions are not covered; the gateway still offers every zone
   of its own zones file when reading a goal, and the loop then limits the agent to the envelope's zones.
+
+## 2026-12-04 agent safety tests and safety monitor (tasks 28-G.4, 28-G.6, 27-S.3)
+
+- `docs/safety_monitor.md` describes the checks between the model and the motion, the stop path, the back-out limits,
+  and the known gaps.
+- Fixed: a stop arriving while Nav2 was still accepting a drive or spin found no goal to cancel. The goal is now
+  cancelled as soon as it is held. Also: the gateway sends the robot stop even when the mission record refuses it.
+- A mission goal that ends in a zone outside the envelope is refused before approval (`WAYPOINT_OUT_OF_BOUNDS`).
+- 626 Python tests (14 new) and lint pass; both mock missions pass.
+- Parked in simulation, with stand-in Nav2 clients so that no goal was sent: a stop during acceptance cancelled the
+  drive and the spin once each. The race was not provoked with a real Nav2 goal and a moving robot.
+- Open: a login expires 30 minutes after the PIN entry, so Stop can be refused late in a 40-minute mission.
