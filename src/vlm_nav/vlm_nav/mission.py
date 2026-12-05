@@ -200,6 +200,7 @@ class Mission:
     report_path: str = None
     goal: object = None  # agent_goal.MissionGoal for agent missions
     landmarks: dict = field(default_factory=dict)
+    approve_actions: bool = False  # agent missions: every action waits for the operator (task 28-G.5)
 
     def __post_init__(self):
         if self.log is None:

@@ -34,6 +34,9 @@
         <form id="compose">
           <label for="text">What should the robot check?</label>
           <textarea id="text" rows="3" placeholder="e.g. check aisle A for the red chair, then come home"></textarea>
+          <label class="check" id="approve-actions-row" hidden>
+            <input id="approve-actions" type="checkbox"> Approve each action before the robot does it
+          </label>
           <div class="row">
             <select id="language" aria-label="Language">
               <option value="en">English</option>
@@ -71,6 +74,19 @@
         <button id="stop" class="danger wide">STOP</button>
         <button id="resume" class="ghost wide" hidden>Resume after stop</button>
         <button id="end" class="ghost wide" hidden>End mission</button>
+      </section>
+
+      <section id="action-card" class="card waiting" hidden aria-labelledby="action-title">
+        <h2 id="action-title">Approve the next action</h2>
+        <p id="action-text" role="status" aria-live="assertive"></p>
+        <p id="action-time" class="hint"></p>
+        <div class="row">
+          <button type="button" id="action-approve" class="primary">Approve</button>
+          <button type="button" id="action-deny" class="ghost">Deny</button>
+          <button type="button" id="action-all" class="ghost">Approve all remaining</button>
+        </div>
+        <button type="button" id="action-stop" class="danger wide">STOP</button>
+        <p class="hint">Deny pauses the mission without running the action.</p>
       </section>
 
       <section id="found-card" class="card" hidden aria-labelledby="found-title">

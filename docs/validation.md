@@ -1464,7 +1464,8 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 ## 2026-12-05 full benchmark on the current code (`f1314af`)
 
 - `benchmark_live.py`, scenarios version 2, 3 trials each, run by the assistant at the operator's request, about
-  2 hours. **18 of 18 passed.** Results (local): `artifacts/benchmark/safety-1/`.
+  2 hours. **18 of 18 passed.** Published results: `artifacts/benchmark/safety-final/`; debug archives
+  locally in `artifacts/benchmark/safety-1/`.
 - Median seconds (steps), with the `depth-1` run in brackets: blue barrel 68, 5 (63, 5); person sitting 673, 21
   (648, 21); orange cone 106, 7 (407, 15); yellow box 844, 25 (768, 21); green crate 61, 7 (61, 7); red chair 121, 5
   (106, 5). Three trials per scenario do not show whether these differences mean anything.
@@ -1472,3 +1473,12 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
 - Not exercised: Stop, the 3-minute search limit, an envelope refusal, a login older than 30 minutes (the runner
   logs in again while it waits). With no failed trial, the failure categories were not used.
 - Position errors come from coordinates the mission log rounds to 0.1 m, so each is only good to about 0.07 m.
+
+## 2026-12-05 per-action approval (task 28-G.5), without the robot
+
+- 686 Python tests (30 new in `test_action_approval.py`), lint, and both mock missions passed in `.venv`.
+- Page checked in headless Chromium (390 x 844) against a local gateway with the scripted mock warehouse: approve one
+  action, deny the next (mission paused), resume, reload the page while an action waited, STOP from the approval
+  panel, then **Approve all remaining** to a finished mission. No page errors. The check found that new timeline
+  entries scrolled the panel out of view; fixed.
+- Not run: the simulation and its robot. The containers still hold the earlier build.

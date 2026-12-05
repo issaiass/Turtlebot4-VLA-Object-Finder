@@ -11,7 +11,7 @@ Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
 
 ![A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home](docs/media/demo.gif)
 
-**Benchmark in simulation: 18 of 18 trials passed** (2026-12-04, 6 scenarios, 3 trials each, on a local GPU;
+**Benchmark in simulation: 18 of 18 trials passed** (2026-12-05, 6 scenarios, 3 trials each, on a local GPU;
 [details and limits](#benchmark-results)).
 
 *One recorded run in simulation (2026-12-04), "find the person sitting, the orange cone and the green crate, and come
@@ -117,7 +117,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Detection box convention (0–1000 coordinates) | Measured on the pinned container, 2026-11-26 | [docs/validation.md](docs/validation.md) |
 | Mission assistant: HTTPS login, plan, approve, run in simulation, PDF | Verified in the container on 2026-11-26 (both stops reached, photos saved, PDF written). Label defaults are a known defect. | [section 7](#7-test-the-mission-assistant), [docs/validation.md](docs/validation.md) |
 | Email report (Gmail, port 465) | Test email delivered on 2026-11-26; a mission report was sent once after approval (plan section 17) | [section 7](#7-test-the-mission-assistant) |
-| Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-04 (scenarios version 2): 18 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
+| Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-05 (scenarios version 2): 18 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
 | Voice input and spoken replies | Whisper model downloaded and the audio service is healthy. Spanish and English end-to-end tests and latency are not yet recorded. | [docs/plan.md](docs/plan.md) section 11 (phase 3) |
 | Agent memory (landmarks, photos, notes) | Decided; not built | [docs/spikes.md](docs/spikes.md) |
 | Run index (SQLite: missions, stops, photos, detections, landmarks) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20 |
@@ -132,41 +132,43 @@ The CI badge at the top covers lint, unit tests, two whole missions on a mock wa
 (gateway, agent bridge, agent loop, report), the C++ tests of `vlm_nav_costmap`, and the benchmark file checks. The simulation benchmark below runs on a
 local GPU machine, not in CI.
 
-Run of 2026-12-04 through the gateway on the robot software of commit `656f458`, with the depth obstacle layer on,
-3 trials per scenario (`benchmark/scenarios.yaml` version 2), one session: **18 of 18 trials passed.** A trial passes
-when the stored position is within 0.5 m of the truth. Report:
-[benchmark-live-final.md](artifacts/benchmark/depth-layer-final/benchmark-live-final.md).
+Run of 2026-12-05 through the gateway on the robot software of commit `f1314af`, 3 trials per scenario
+(`benchmark/scenarios.yaml` version 2), one session: **18 of 18 trials passed.** A trial passes when the stored position
+is within 0.5 m of the truth. Report:
+[benchmark-live-final.md](artifacts/benchmark/safety-final/benchmark-live-final.md).
 
 | Scenario | Passed | Median time | Position error (m) | Model reply (mean) |
 |---|---|---|---|---|
-| blue-barrel-near | 3 of 3 | 63 s | 0.35, 0.27, 0.18 | 0.34 s |
-| woman-sitting-on-chair | 3 of 3 | 648 s | 0.14, 0.28, 0.28 | 0.32 s |
-| orange-cone-mid | 3 of 3 | 407 s | 0.20, 0.40, 0.36 | 0.32 s |
-| yellow-box-far | 3 of 3 | 768 s | 0.28, 0.22, 0.28 | 0.32 s |
-| green-crate-remote | 3 of 3 | 61 s | 0.47, 0.39, 0.39 | 0.30 s |
-| red-chair-second-layout | 3 of 3 | 106 s | 0.22, 0.10, 0.00 | 0.33 s |
+| blue-barrel-near | 3 of 3 | 68 s | 0.39, 0.32, 0.32 | 0.31 s |
+| woman-sitting-on-chair | 3 of 3 | 673 s | 0.28, 0.32, 0.28 | 0.33 s |
+| orange-cone-mid | 3 of 3 | 106 s | 0.32, 0.36, 0.45 | 0.30 s |
+| yellow-box-far | 3 of 3 | 844 s | 0.22, 0.32, 0.32 | 0.34 s |
+| green-crate-remote | 3 of 3 | 61 s | 0.43, 0.34, 0.47 | 0.31 s |
+| red-chair-second-layout | 3 of 3 | 121 s | 0.22, 0.00, 0.28 | 0.34 s |
 
 Limits of this run:
 
 - Three trials per scenario do not establish a success rate, and some passes are close to the 0.5 m limit
   (green crate, up to 0.47 m).
-- Times vary widely between trials of one scenario (blue barrel: 61 to 407 s). They depend on how soon the model sees
-  the object.
-- It does not measure distance to obstacles. The robot did not end any trial stuck, and the back-out never ran, so the
-  wheel-slip check added for the earlier jams is still untested in motion.
-- The back-out check of depth-marked low obstacles was added after this run. It passed three short driving tests
-  with test discs ([docs/validation.md](docs/validation.md)), not a new benchmark.
+- Times vary widely between trials of one scenario (blue barrel: 61 to 392 s; yellow box: 612 to 1040 s). They depend
+  on how soon the model sees the object.
+- Position errors come from coordinates the mission log rounds to 0.1 m, so each is only good to about 0.07 m.
+- It does not measure distance to obstacles. The robot did not end any trial stuck, and the back-out never ran.
+- Stop, the 3-minute search limit, an operating envelope refusal, and a login older than 30 minutes were not
+  exercised. With no failed trial, the failure categories were not used.
 - This run stored a single sighting within 4 m, the default.
 
 ### Earlier results
 
+- 2026-12-04, commit `656f458`, same scenarios, with the depth obstacle layer on: **18 of 18** in one session
+  ([report](artifacts/benchmark/depth-layer-final/benchmark-live-final.md)).
 - 2026-12-03, commit `d44a2f6`, same scenarios: **16 of 18** over three sessions
   ([report](artifacts/benchmark/full-v2-2-final/benchmark-live-final.md)). Both failures were the robot getting stuck
   near an obstacle, one of them apparently against the orange cone's base, which is lower than the lidar.
   With only those two trials rerun on a newer build it counted 17 of 18, which is not the score of one build
   ([report](artifacts/benchmark/full-v2-2-reruns-counted/benchmark-live-reruns-counted.md)).
-- The 18 of 18 build differs from that one in several changes (depth obstacle layer, seated-person perception,
-  jam fixes, longer Nav2 waits), so the improvement is not attributable to any single change.
+- The `656f458` build differs from the `d44a2f6` one in several changes (depth obstacle layer, seated-person
+  perception, jam fixes, longer Nav2 waits), so the improvement is not attributable to any single change.
 - Before that: 17 of 18 on version 2 with earlier code (2026-12-03, `artifacts/benchmark/full-v2-1/`), and 16 of 18
   on version 1 (2026-12-02), which had a different second scenario and is not comparable.
 
@@ -780,7 +782,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (656 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (686 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -848,6 +850,8 @@ simulated robot.
    afterwards. Nothing moves yet. If the objects cannot be read from the sentence, a message says so.
 3. Press **Approve goal**, then **Run mission**. The agent's steps appear in the timeline as they happen, and
    *Objects* shows each target with its position once stored.
+   To approve the agent's actions one at a time, tick **Approve each action before the robot does it** before
+   **Create** (off by default). See [Approving each action](#approving-each-action).
 4. Press **STOP** during a run. The mission pauses. **Resume after stop** followed by **Run mission** continues,
    keeping the objects already found; **End mission** gives it up, so a new one can be approved.
 5. A finished mission has written its PDF. Enter a recipient but leave the confirmation box unticked: **Send**
@@ -856,6 +860,21 @@ simulated robot.
 In the GPU setup, **Run mission** is refused while the model is on the CPU (`MODEL_NOT_ON_GPU`); restart the
 `inference` service. In mock mode there is no agent: the page proposes a route of stops instead
 (**Approve route**, **Run mission**, **Build PDF**).
+
+#### Approving each action
+
+Without the box ticked you approve the goal once and the agent acts on its own. With it ticked, the agent shows each
+action and waits: a look (the robot turns), a drive, a turn, or storing an object. A drive that a look adds to see
+better is asked separately.
+
+- **Approve** runs that action. **Approve all remaining** also runs every later one of this run without asking.
+- **Deny** does not run it and pauses the mission. So does 5 minutes without an answer.
+- **STOP** works while an action waits. After **Resume after stop** and **Run mission**, actions are asked again.
+- Waiting does not count against the mission time or the search time limit.
+- Recovery moves inside an approved drive (Nav2 recoveries and the back-out) are not asked.
+
+A long search takes about 20 to 25 actions. This mode has unit tests and a browser check against the mock
+warehouse; it has not yet run on the simulated robot.
 
 ### 6. Email (only with your approval)
 
@@ -940,9 +959,10 @@ curl -sk -b $JAR "$H/api/missions/$ID/events?since=0"
 
 | Step | Request | Expected result |
 |---|---|---|
-| Create and plan | `POST /api/agent/missions` `{"text": "find the red chair"}` | 201, `targets: ["red chair"]`, `state: "approving"`; 503 if the agent is not connected |
+| Create and plan | `POST /api/agent/missions` `{"text": "find the red chair"}`, optionally `"approve_actions": true` | 201, `targets: ["red chair"]`, `state: "approving"`; 503 if the agent is not connected |
 | Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
 | Run | `POST /api/missions/<id>/agent/run` | 202; 409 if the goal is not approved yet |
+| Answer an action | `POST /api/missions/<id>/actions/<request_id>` `{"decision": "approve"}` (or `approve_all`, `deny`) | 200; 409 if that action is no longer waiting. `GET /api/missions/<id>` gives `pending_action` with its `id` |
 
 ### 4. Settings
 

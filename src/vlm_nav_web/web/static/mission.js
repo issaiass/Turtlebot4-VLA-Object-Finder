@@ -122,7 +122,8 @@
         li.textContent = 'Find: ' + name;
         list.appendChild(li);
       });
-      $('goal-end').textContent = m.end_actions.length ? 'Afterwards: ' + m.end_actions.join(', then ') : 'Nothing afterwards.';
+      $('goal-end').textContent = (m.end_actions.length ? 'Afterwards: ' + m.end_actions.join(', then ') : 'Nothing afterwards.')
+        + (m.approve_actions ? ' Each action will wait for your approval.' : '');
       return;
     }
     m.stops.forEach((stop) => {
@@ -151,6 +152,35 @@
         : name + ': not found yet';
       list.appendChild(li);
     });
+  }
+
+  // Per-action approval: the action that waits for an answer. The answer names it, so a late tap cannot
+  // approve a different one.
+  function renderAction(m) {
+    const waiting = m && m.state === 'running' ? m.pending_action : null;
+    const card = $('action-card');
+    const fresh = !!waiting && card.dataset.request !== waiting.id;
+    card.hidden = !waiting;
+    card.dataset.request = waiting ? waiting.id : '';
+    if (!waiting) return;
+    $('action-text').textContent = waiting.text;
+    $('action-time').textContent = 'Not answered in ' + Math.ceil(waiting.seconds_left / 60)
+      + ' min: the action is not run and the mission pauses.';
+    if (fresh) {
+      answerButtons(true);
+      card.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  const ANSWER_BUTTONS = ['action-approve', 'action-deny', 'action-all'];
+  const answerButtons = (enabled) => ANSWER_BUTTONS.forEach((id) => { $(id).disabled = !enabled; });
+
+  async function answerAction(decision) {
+    const request = $('action-card').dataset.request;
+    if (!request || !state.mission) return;
+    answerButtons(false);  // one tap, one answer
+    await act('Answer', () => api('POST', '/api/missions/' + state.mission.id + '/actions/' + request, { decision }));
+    answerButtons(true);  // an answer that did not arrive can be sent again
   }
 
   function renderState(m) {
@@ -198,17 +228,18 @@
       li.className = 'agent-step';
       const kind = document.createElement('span');
       kind.className = 'step-kind';
-      kind.textContent = (event.payload.kind || 'step') + ' ';
+      kind.textContent = (event.payload.kind || 'step').replace(/_/g, ' ') + ' ';
       li.appendChild(kind);
     }
     li.appendChild(document.createTextNode(describe(event)));
     $('timeline').appendChild(li);
-    li.scrollIntoView({ block: 'nearest' });
+    if ($('action-card').hidden) li.scrollIntoView({ block: 'nearest' });  // keep a waiting action on screen
   }
 
   function refresh() {
     renderState(state.mission);
     renderStops(state.mission);
+    renderAction(state.mission);
     renderFound(state.mission);
     drawFlow();
   }
@@ -273,6 +304,7 @@
     const status = await api('GET', '/api/status').catch(() => null);
     if (!status) return;
     state.agent = !!status.agent;
+    $('approve-actions-row').hidden = !state.agent;
     if (status.active_mission && !state.mission) {
       state.mission = { id: status.active_mission };
       state.seq = 0;
@@ -393,6 +425,7 @@
       $('recipient').value = '';
       const body = { text, language: $('language').value };
       if (state.agent) {
+        body.approve_actions = $('approve-actions').checked;
         // The agent reads the sentence into a goal in one call; nothing moves until it is approved and run.
         let planned;
         try {
@@ -426,10 +459,14 @@
     const path = state.mission.kind === 'agent' ? '/agent/run' : '/run';
     act('Run', () => api('POST', '/api/missions/' + state.mission.id + path));
   });
+  $('action-approve').addEventListener('click', () => answerAction('approve'));
+  $('action-deny').addEventListener('click', () => answerAction('deny'));
+  $('action-all').addEventListener('click', () => answerAction('approve_all'));
   $('end').addEventListener('click', () => act('End mission', () =>
     api('POST', '/api/missions/' + state.mission.id + '/cancel')));
   $('stop').addEventListener('click', () => act('Stop', () =>
     api('POST', '/api/missions/' + state.mission.id + '/stop')));
+  $('action-stop').addEventListener('click', () => $('stop').click());
   $('resume').addEventListener('click', () => act('Resume', () =>
     api('POST', '/api/missions/' + state.mission.id + '/resume', { confirmed: true })));
   $('report').addEventListener('click', () => act('Report', async () => {

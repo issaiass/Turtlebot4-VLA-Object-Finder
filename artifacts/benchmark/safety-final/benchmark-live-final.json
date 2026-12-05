@@ -1,0 +1,176 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-05T02:31:27+00:00",
+    "trials_per_scenario": 3,
+    "pass_error_m": 0.5,
+    "note": "One session. Robot software: commit f1314af, images rebuilt from it. All 18 trials passed; the simulation was never reset. Stop, the 3-minute search limit, an operating envelope refusal and a login older than 30 minutes were not exercised. With no failed trial, the failure categories were not used. The back-out never ran. Distance to obstacles was not measured. Position errors come from mission log coordinates rounded to 0.1 m."
+  },
+  "scenarios": [
+    {
+      "id": "blue-barrel-near",
+      "instruction": "find the blue barrel and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 68,
+      "median_steps": 5,
+      "position_error_m": [
+        0.391,
+        0.32,
+        0.32
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "a4d55a5871d1",
+        "6da6a9e59f53",
+        "8e2953a6d2fa"
+      ],
+      "vlm_mean_s": 0.314
+    },
+    {
+      "id": "woman-sitting-on-chair",
+      "instruction": "find the person sitting and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 673,
+      "median_steps": 21,
+      "position_error_m": [
+        0.283,
+        0.316,
+        0.283
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "3fe34623ecbc",
+        "901c37457ae8",
+        "3b1938283501"
+      ],
+      "vlm_mean_s": 0.33
+    },
+    {
+      "id": "orange-cone-mid",
+      "instruction": "find the orange cone and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 106,
+      "median_steps": 7,
+      "position_error_m": [
+        0.316,
+        0.361,
+        0.447
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "3e026d75499d",
+        "f20697bd106f",
+        "2d3c59448344"
+      ],
+      "vlm_mean_s": 0.299
+    },
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 844,
+      "median_steps": 25,
+      "position_error_m": [
+        0.224,
+        0.316,
+        0.316
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "57bdc2e97235",
+        "859a319921b4",
+        "a8c975617b42"
+      ],
+      "vlm_mean_s": 0.337
+    },
+    {
+      "id": "green-crate-remote",
+      "instruction": "find the green crate and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 61,
+      "median_steps": 7,
+      "position_error_m": [
+        0.427,
+        0.335,
+        0.472
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "c825f6562a56",
+        "b4fe85869f2d",
+        "ff33b97580ed"
+      ],
+      "vlm_mean_s": 0.308
+    },
+    {
+      "id": "red-chair-second-layout",
+      "instruction": "find the red chair and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 121,
+      "median_steps": 5,
+      "position_error_m": [
+        0.224,
+        0.0,
+        0.283
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "af8d3fda1ffa",
+        "c452a4388f1d",
+        "c0e33ce750c9"
+      ],
+      "vlm_mean_s": 0.341
+    }
+  ]
+}

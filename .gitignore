@@ -18,11 +18,13 @@ artifacts/benchmark/*
 !artifacts/benchmark/full-v2-2-final/
 !artifacts/benchmark/full-v2-2-reruns-counted/
 !artifacts/benchmark/depth-layer-final/
+!artifacts/benchmark/safety-final/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
 artifacts/benchmark/full-v2-2-reruns-counted/*
 artifacts/benchmark/depth-layer-final/*
+artifacts/benchmark/safety-final/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -33,6 +35,8 @@ artifacts/benchmark/depth-layer-final/*
 !artifacts/benchmark/full-v2-2-reruns-counted/*.md
 !artifacts/benchmark/depth-layer-final/*.json
 !artifacts/benchmark/depth-layer-final/*.md
+!artifacts/benchmark/safety-final/*.json
+!artifacts/benchmark/safety-final/*.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/

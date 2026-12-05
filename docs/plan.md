@@ -867,7 +867,7 @@ per-action approval is an option, and the operating envelope is enforced at star
 | 28-G.2 | Measure stop latency during a Nav2 goal in simulation; record it in `docs/validation.md` | Done (2026-12-04): 8 drives halted 0.43 to 0.54 s after the stop call to the agent bridge |
 | 28-G.3 | One operating-envelope file: zones, speed limits, allowed actions, step and time limits. Checked at start; the agent refuses to run if it is missing or invalid | Done (2026-12-04): `config/envelope.yaml`; refusals checked in unit tests and with the robot parked |
 | 28-G.4 | Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Done (2026-12-04): [safety_monitor.md](safety_monitor.md), with its known gaps |
-| 28-G.5 | Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
+| 28-G.5 | Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Done (2026-12-05): unit tests and a browser check on the mock warehouse; not yet run on the simulated robot. Adds "Approve all remaining" |
 | 28-G.6 | Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done (2026-12-04): `test_agent_safety.py`; a goal ending outside the envelope is refused before approval |
 | 28-G.7 | Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Done (2026-12-04): `scripts/runtime/failure_category.py`, unit tests and earlier results; no benchmark run with it yet |
 
@@ -1242,3 +1242,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: a login valid when a mission run begins now stays valid until the run ends (operator chose this).
 - 2026-12-04: task 28-G.7: failure categories in the benchmark; the mission log records whether Stop cancelled a
   motion.
+- 2026-12-05: task 28-G.5: optional approval of each agent action, with "Approve all remaining".

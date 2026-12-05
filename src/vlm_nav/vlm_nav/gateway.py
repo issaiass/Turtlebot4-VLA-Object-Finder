@@ -5,10 +5,12 @@ Routes (all JSON; errors carry a reason code):
   POST /api/logout
   GET  /api/status
   POST /api/missions                  {text, language}
+  POST /api/agent/missions            {text, language, approve_actions}
   POST /api/missions/<id>/plan
   POST /api/missions/<id>/approve
   POST /api/missions/<id>/run
   POST /api/missions/<id>/stop        always allowed with a session
+  POST /api/missions/<id>/actions/<request_id>   {decision: approve | approve_all | deny}
   POST /api/missions/<id>/resume      {confirmed: true}
   POST /api/missions/<id>/report
   POST /api/missions/<id>/send        {recipient, confirmed: true}
@@ -23,6 +25,7 @@ The app is created by a factory, so tests drive it with Flask's test client and 
 
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -41,6 +44,8 @@ ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 
 
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 COOKIE_RUN_ALLOWANCE_S = 60 * 60  # longer than the 40-minute mission limit
+APPROVE_ACTIONS_UNASKED = False  # per-action approval is off unless a mission asks for it
+NO_TIME_LEFT = 0
 
 
 def create_app(
@@ -168,7 +173,8 @@ def create_app(
                 message = "The agent cannot give its operating envelope."
                 return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": message}}), 503
             allowed = None if envelope is None else envelope.zones
-        mission = service.create(body.get("text", ""), body.get("language", "en"))
+        approve_actions = body.get("approve_actions", APPROVE_ACTIONS_UNASKED)
+        mission = service.create(body.get("text", ""), body.get("language", "en"), approve_actions=approve_actions)
         service.plan_agent(mission.id, list(zone_poses), allowed=allowed)
         return jsonify(_summary(mission, service)), 201
 
@@ -237,6 +243,14 @@ def create_app(
         if agent_stop is not None:
             summary["agent_stop"] = agent_stop
         return jsonify(summary)
+
+    @app.post("/api/missions/<mission_id>/actions/<request_id>")
+    @require_session
+    def api_action(mission_id, request_id):
+        """The operator's answer to the action that waits (per-action approval)."""
+        body = request.get_json(silent=True) or {}
+        mission = service.answer_action(mission_id, request_id, body.get("decision"))
+        return jsonify(_summary(mission, service))
 
     @app.post("/api/missions/<mission_id>/resume")
     @require_session
@@ -417,6 +431,12 @@ def _summary(mission, service=None):
         summary["targets"] = [t.name for t in goal.targets]
         summary["end_actions"] = [describe_end_action(e) for e in goal.end_actions]
         summary["landmarks"] = mission.landmarks
+        summary["approve_actions"] = mission.approve_actions
+        waiting = None if service is None else service.pending_action(mission.id)
+        summary["pending_action"] = None
+        if waiting is not None:
+            left = max(NO_TIME_LEFT, round(waiting.expires - time.time()))
+            summary["pending_action"] = {"id": waiting.id, "text": waiting.text, "seconds_left": left}
     return summary
 
 

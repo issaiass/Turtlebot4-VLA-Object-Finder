@@ -4,6 +4,9 @@ Each step the model proposes one action from the current state. The loop validat
 records what happened, and goes on until the goal is met, a budget ends, the operator stops,
 or the agent asks the operator. The model never moves the robot directly.
 
+With `approve` set (per-action approval, task 28-G.5) every action, and every drive an action adds on its own to see
+better, waits for the operator's answer first. `finish`, `stop`, and `ask_user` start nothing and are not asked.
+
 The goal (agent_goal.MissionGoal) lists targets, each with optional attributes and a relation to
 an earlier target, and final actions done in order after every target is found. `finish` is
 accepted only when both are complete.
@@ -13,6 +16,7 @@ import math
 import time
 from dataclasses import dataclass, field
 
+from vlm_nav.action_approval import ALLOWS, DENIED, STOPPED
 from vlm_nav.agent_actions import Action, action_prompt, parse_action
 from vlm_nav.agent_goal import MissionGoal, describe_end_action, end_action_done, relation_holds
 from vlm_nav.perception import PerceptionError
@@ -47,11 +51,20 @@ def _sha256(path):
         return ""
 
 
+class NotApproved(Exception):
+    """An action was not approved: denied, unanswered, or stopped while it waited. It ends the run."""
+
+    def __init__(self, answer, text):
+        super().__init__(f"{answer}: {text}")
+        self.answer = answer
+        self.text = text
+
+
 @dataclass
 class LoopReport:
-    """Result of one agent run: `status` is done, asked, budget, or stopped; `log` is the full decision log."""
+    """Result of one agent run: `status` is done, asked, budget, stopped, or not_approved; `log` is the full log."""
 
-    status: str  # done | asked | budget | stopped
+    status: str  # done | asked | budget | stopped | not_approved
     steps: int = 0
     reason: str = ""
     landmarks: dict = field(default_factory=dict)
@@ -75,12 +88,17 @@ class AgentLoop:
 
     def __init__(
         self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
-        on_log=None,
+        on_log=None, approve=None,
     ):
         """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
         `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
+        `approve(text, opened)` waits for the operator's answer to one action (action_approval.ApprovalGate.ask).
+        None, the default, runs the actions without asking.
         """
         self.on_log = on_log
+        self.approve = approve
+        self.waited = 0.0  # seconds spent waiting for answers; not part of the mission time
+        self._step = 0
         self.executor = executor
         self.goal = goal if isinstance(goal, MissionGoal) else MissionGoal.from_names(goal)
         self.targets = {t.name: t for t in self.goal.targets}
@@ -142,16 +160,24 @@ class AgentLoop:
 
     # --- main loop ------------------------------------------------------------------
     def run(self, instruction):
-        """Run the mission from the current state until it is done, asked, out of budget, or stopped.
+        """Run the mission from the current state until it is done, asked, out of budget, stopped, or an action
+        is not approved.
 
         Each step: check stop and time, ask the model for one action (with corrections), refuse a repeated
         action, and either finish (only when every target and end action is done) or act and record the result.
         """
+        try:
+            return self._steps(instruction)
+        except NotApproved as refusal:
+            return self._not_approved(refusal)
+
+    def _steps(self, instruction):
         started = self.clock()
         last = None
         repeats = 0
         if not self.views_seen and not self.executor.stop_requested():
             # The start position is a viewpoint like any other: check it before the first search move.
+            self._require(self._describe(Action("look")))
             outcome = self._act(Action("look"))
             self.last_outcome = outcome
             self.history.append(f"look : {outcome}")
@@ -164,10 +190,11 @@ class AgentLoop:
                 pose=[round(v, 2) for v in self.executor.pose] if hasattr(self.executor, "pose") else None,
             )
         for step in range(1, self.max_steps + 1):
+            self._step = step
             if self.executor.stop_requested():
                 self._log("stop", step=step)
                 return self._report("stopped", step - 1, "operator stop")
-            if self.clock() - started > self.max_seconds:
+            if self.clock() - started - self.waited > self.max_seconds:
                 return self._report("budget", step - 1, "time budget reached")
             action = self._decide(instruction, step)
             if action is None:
@@ -196,6 +223,7 @@ class AgentLoop:
             if action.name == "ask_user":
                 self._log("ask", step=step, reason=action.args["message"])
                 return self._report("asked", step, action.args["message"])
+            self._require(self._describe(action))
             outcome = self._act(action)
             self._record_completion(action, outcome)
             self.last_outcome = outcome
@@ -209,6 +237,70 @@ class AgentLoop:
                 pose=[round(v, 2) for v in self.executor.pose] if hasattr(self.executor, "pose") else None,
             )
         return self._report("budget", self.max_steps, "step budget reached")
+
+    # --- per-action approval --------------------------------------------------------
+    def _describe(self, action):
+        """What the operator is asked to approve, including whether the robot moves."""
+        if action.name == "look":
+            return "look: the robot turns to see around it, and checks for the targets"
+        if action.name == "search_step":
+            return f'search_step ({action.args["strategy"]}): drive to a new viewpoint'
+        if action.name == "goto_zone":
+            return f'goto_zone: drive to the zone "{action.args["zone"]}"'
+        if action.name == "goto_landmark":
+            landmark = self.landmarks[action.args["landmark"]]
+            where = f'({landmark["x"]:.1f}, {landmark["y"]:.1f})'
+            return f'goto_landmark: drive to "{action.args["landmark"]}" at {where}'
+        if action.name == "rotate":
+            return f'rotate: turn by {action.args["degrees"]:g} degrees'
+        if action.name == "remember":
+            hit = self.pending.get(action.args["name"])
+            where = f' at ({hit["x"]:.1f}, {hit["y"]:.1f})' if hit else ""
+            return f'remember: store "{action.args["name"]}"{where}; the robot does not move'
+        return f"{action.name} {action.args}"
+
+    def _require(self, text):
+        """Wait until the operator allows what `text` describes; raise NotApproved otherwise.
+
+        Asked in the middle of a search (a drive to see better), the search limit is held while waiting. Nothing is
+        asked once the search ran out of time: the caller then starts no drive.
+        """
+        if self.approve is None:
+            return
+        left = None
+        if self._search_until is not None:
+            left = self._search_until - self.clock()
+            if left <= 0 or self._lift_robot_limit():
+                self._search_until = self.clock()
+                return
+        asked = self.clock()
+        answer = self.approve(text, lambda: self._log("approval", step=self._step, text=text))
+        seconds = self.clock() - asked
+        self.waited += seconds
+        self._log("approval_answer", step=self._step, text=text, answer=answer, seconds=round(seconds, 1))
+        if answer not in ALLOWS:
+            raise NotApproved(answer, text)
+        if self.executor.stop_requested():  # Stop arrived together with the approval: Stop wins
+            raise NotApproved(STOPPED, text)
+        if left is not None:
+            self._search_until = self.clock() + left
+            if hasattr(self.executor, "start_search"):
+                self.executor.start_search(left)
+
+    def _lift_robot_limit(self):
+        """Lift the robot's search limit while an answer is awaited. True when the robot says it was reached."""
+        if not hasattr(self.executor, "end_search"):
+            return False
+        return bool(self.executor.end_search())
+
+    def _not_approved(self, refusal):
+        if refusal.answer == STOPPED:
+            self._log("stop", step=self._step)
+            return self._report("stopped", self._step, "operator stop")
+        why = "the operator denied" if refusal.answer == DENIED else "nobody answered in time for"
+        reason = f"{why}: {refusal.text}"
+        self._log("not_approved", step=self._step, reason=reason)
+        return self._report("not_approved", self._step, reason)
 
     def _record_completion(self, action, outcome):
         """Final actions count only after every target is found, and only when they succeeded."""
@@ -426,6 +518,10 @@ class AgentLoop:
             sighting["x"] + dx / distance * APPROACH_STANDOFF_M,
             sighting["y"] + dy / distance * APPROACH_STANDOFF_M,
         )
+        self._require(
+            f'move closer to a sighting at ({sighting["x"]:.1f}, {sighting["y"]:.1f}): drive to '
+            f"({target[0]:.1f}, {target[1]:.1f}) and look again"
+        )
         if self._search_expired():
             return self._timed_out_outcome()
         self._closer_done = True
@@ -458,6 +554,12 @@ class AgentLoop:
             if outcome is None:
                 self._second_places.append(spot)
             looked_from.append(tuple(target))
+            self._require(
+                f"second view of a sighting at ({spot[0]:.1f}, {spot[1]:.1f}): drive to "
+                f"({target[0]:.1f}, {target[1]:.1f}) and look again"
+            )
+            if self._search_expired():
+                break
             if not self.executor.navigate(target):
                 outcome = "no target in view: the drive to a second view failed"
                 continue

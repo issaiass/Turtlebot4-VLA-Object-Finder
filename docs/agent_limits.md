@@ -10,6 +10,7 @@ enforced in code once approved. The agent stops at the first limit it reaches.
 | Time per search | 3 min, enforced since 2026-12-04. A search is one `look` (with any drive made for a better view) or one `search_step`. At the limit its drive or turn is cancelled, the step is journalled as `TASK_SEARCH_TIMEOUT`, and the agent chooses its next action | The current navigator uses 15 min; the agent uses less per search and retries |
 | Identical action repeats | 3 | Stops a loop of the same action |
 | Corrections per failed step | 2 | Then the agent asks the operator |
+| Wait for approval of an action | 5 min, only in missions with per-action approval (2026-12-05) | Silence never approves; the mission pauses |
 | Action on a stuck state | `ask_user` | Never guess silently |
 | Stop | Always allowed | Cancels motion, keeps the state, needs no model call |
 

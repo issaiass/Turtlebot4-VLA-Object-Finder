@@ -16,6 +16,7 @@ The model answers with one JSON action per step. It never sends velocities or co
 | A mission goal does not end in a zone outside the envelope | `mission_service.plan_agent` | the mission fails before approval |
 | A drive goal lies inside the envelope area, whoever asked for it | `robot_agent.navigate` | the drive is not started |
 | The operator approved the goal | gateway | the agent does not run |
+| With per-action approval on, the operator approved this action | `agent_loop`, `action_approval` | the action is not run and the mission pauses |
 
 ## The operating envelope
 
@@ -35,6 +36,17 @@ search, repeats, and corrections.
 
 Measured in simulation on 2026-12-04, from the call to the agent bridge: a drive at 0.20 m/s halted after 0.43 to
 0.54 s and 0.05 to 0.07 m (8 trials); a spin after 0.67 and 0.72 s (2 trials).
+
+## Per-action approval (optional, task 28-G.5)
+
+Off by default and chosen when a mission is created. Every action, and every drive that a look adds to see better,
+waits for **Approve** or **Deny**; `finish`, `stop`, and `ask_user` start nothing and are not asked.
+
+- Deny, or 5 minutes without an answer, runs nothing and pauses the mission.
+- Each answer names one waiting action, so a late or repeated answer cannot approve another one.
+- **Approve all remaining** covers the rest of that run only. A run started after a pause asks again.
+- Stop releases a waiting action without running it, and wins over an approval that arrives with it.
+- Waiting does not count against the mission time or the search time limit.
 
 ## Obstacle protection during motion
 
@@ -57,6 +69,9 @@ steps or 40 minutes. A model call already in progress is not interrupted.
 
 | Gap | Consequence | Plan |
 |---|---|---|
+| Per-action approval does not cover what happens inside an approved drive | Nav2 recoveries and the back-out run without asking | none |
+| Per-action approval is enforced in the gateway's agent loop, not on the robot | Whoever holds the agent token can command the bridge directly | none |
+| Answers are recorded in the mission's event log, which lives in the gateway's memory | They are lost at a restart unless the debug bundle was downloaded | 23.1 |
 | A restart of the gateway ends every login and forgets the run | Stop needs a new login, and the earlier mission can no longer be addressed by the new gateway | none |
 | A login that was valid when a run began lasts as long as that run, used or not | An unattended device stays able to command the robot until the run ends | accepted (2026-12-04) |
 | No watchdog on the command stream or on the gateway | If the gateway or its link dies, the current drive continues until Nav2 ends it or 120 s pass | 32.1 |

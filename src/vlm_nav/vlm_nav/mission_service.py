@@ -12,13 +12,21 @@ import threading
 import uuid
 from pathlib import Path
 
+from vlm_nav.action_approval import ApprovalGate
 from vlm_nav.classify import parse_classification
 from vlm_nav.email_report import send_report
 from vlm_nav.mission import Mission, State, Stop, validate_tool_call
 from vlm_nav.model_device import MIN_GPU_SHARE
 from vlm_nav.observability import Journal
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
-from vlm_nav.reasons import ALL_CODES, RejectedInput, MISSION_STATE_INVALID, MODEL_NOT_ON_GPU, WAYPOINT_OUT_OF_BOUNDS
+from vlm_nav.reasons import (
+    ALL_CODES,
+    RejectedInput,
+    MISSION_STATE_INVALID,
+    MODEL_NOT_ON_GPU,
+    TOOL_ARG_INVALID,
+    WAYPOINT_OUT_OF_BOUNDS,
+)
 from vlm_nav.report import build_report, summary_prompt
 
 
@@ -80,6 +88,18 @@ def _describe_entry(entry):
         return "Goal met; finished."
     if kind == "ask":
         return f"Asking you: {entry.get('reason', '')}"
+    if kind == "approval":
+        return f"Waiting for your approval: {entry.get('text', '')}"
+    if kind == "approval_answer":
+        words = {
+            "approve": "Approved", "approve_all": "Approved, with all that follow", "automatic": "Approved earlier",
+            "deny": "Denied", "timeout": "Not answered", "stopped": "Stopped while waiting",
+        }
+        word = words.get(entry["answer"], entry["answer"])
+        after = "" if entry["answer"] == "automatic" else f" (after {entry['seconds']:.0f} s)"
+        return f"{word}{after}: {entry.get('text', '')}"
+    if kind == "not_approved":
+        return f"Mission paused: {entry.get('reason', '')}"
     if kind == "tool_error":
         return f"Tool error: {entry.get('message', '')}"
     if kind == "rejected":
@@ -101,18 +121,28 @@ class MissionService:
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
         self.active = None
         self.executing = set()  # agent missions whose run thread has not finished yet
+        self.gates = {}  # mission id -> ApprovalGate of its current run, when every action needs approval
+        self.approval_gate = ApprovalGate  # replaced in tests
         self._claim = threading.Lock()
 
     # --- intake -------------------------------------------------------------
-    def create(self, text, language="en"):
-        """Create a mission from typed text. Empty text is rejected with TRANSCRIPT_EMPTY and journaled."""
+    def create(self, text, language="en", approve_actions=False):
+        """Create a mission from typed text. Empty text is rejected with TRANSCRIPT_EMPTY and journaled.
+
+        `approve_actions` makes every action of an agent run wait for the operator.
+        """
+        if not isinstance(approve_actions, bool):
+            raise RejectedInput(TOOL_ARG_INVALID, "approve_actions must be true or false.")
         text = (text or "").strip()
         if not text:
             self.journal.record("-", "typed", "rejected", input_text=text, reason="TRANSCRIPT_EMPTY")
             raise RejectedInput("TRANSCRIPT_EMPTY", "Type or speak a mission first.")
-        mission = Mission(uuid.uuid4().hex[:12], text, language)
+        mission = Mission(uuid.uuid4().hex[:12], text, language, approve_actions=approve_actions)
         self.missions[mission.id] = mission
-        mission.log.append("mission.created", {"text": text, "language": language})
+        created = {"text": text, "language": language}
+        if approve_actions:
+            created["approve_actions"] = True
+        mission.log.append("mission.created", created)
         self.journal.record(mission.id, "typed", "accepted", input_text=text)
         return mission
 
@@ -202,6 +232,22 @@ class MissionService:
             if self.executing:
                 raise RejectedInput(MISSION_STATE_INVALID, "An agent run is still working or stopping; try again.")
             self.executing.add(mission_id)
+            if mission.approve_actions:  # made here, so that a Stop right after the claim finds it
+                self.gates[mission_id] = self.approval_gate()
+        return mission
+
+    def pending_action(self, mission_id):
+        """The action of this mission that waits for the operator, or None."""
+        gate = self.gates.get(mission_id)
+        return None if gate is None else gate.pending
+
+    def answer_action(self, mission_id, request_id, decision):
+        """The operator's answer to the waiting action: approve, approve_all, or deny."""
+        mission = self.get(mission_id)
+        gate = self.gates.get(mission_id)
+        if gate is None or mission.state is not State.RUNNING:
+            raise RejectedInput(MISSION_STATE_INVALID, "No action of this mission is waiting for an answer.")
+        gate.answer(request_id, decision)
         return mission
 
     def run_agent(self, mission_id, agent_executor, report_dir=None, claimed=False):
@@ -214,6 +260,8 @@ class MissionService:
         try:
             return self._run_agent(mission, agent_executor, report_dir)
         finally:
+            if mission_id in self.gates:
+                del self.gates[mission_id]
             self.executing.discard(mission_id)
             mission.log.append("agent.idle", {})  # tells the page that Run may be offered again
 
@@ -227,7 +275,12 @@ class MissionService:
             agent_executor.clear_stop()
             if mission.state is not State.RUNNING:
                 agent_executor.request_stop()  # stopped while the allowances were being reset: keep the stop
-            loop = AgentLoop(agent_executor, mission.goal)
+            gate = self.gates.get(mission.id)
+
+            def ask_operator(text, opened):
+                return gate.ask(text, opened=opened, abandoned=lambda: mission.state is not State.RUNNING)
+
+            loop = AgentLoop(agent_executor, mission.goal, approve=None if gate is None else ask_operator)
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 
             def publish(entry):
@@ -241,7 +294,7 @@ class MissionService:
             if mission.state is State.RUNNING:
                 mission.move(State.PAUSED)
             return None
-        if report.status != "stopped":  # an operator stop is not a refused input
+        if report.status not in ("stopped", "not_approved"):  # the operator's own choice is not a refused input
             self.journal.record(
                 mission.id,
                 "agent",
@@ -391,8 +444,13 @@ class MissionService:
     def stop(self, mission_id):
         """Pause the mission and cancel the current motion. The mission stays active for resume."""
         mission = self.get(mission_id)
-        self.executor.cancel()
-        mission.stop()
+        gate = self.gates.get(mission_id)
+        try:
+            self.executor.cancel()
+            mission.stop()
+        finally:
+            if gate is not None:  # after the pause, so the released run finds the mission already stopped
+                gate.cancel()
         return mission
 
     def resume(self, mission_id, confirmed):
