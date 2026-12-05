@@ -1482,3 +1482,26 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
   panel, then **Approve all remaining** to a finished mission. No page errors. The check found that new timeline
   entries scrolled the panel out of view; fixed.
 - Not run: the simulation and its robot. The containers still hold the earlier build.
+
+## 2026-12-05 per-action approval on the simulated robot (`b56e546`)
+
+- Images rebuilt from `b56e546`. Run by the assistant at the operator's request, through the gateway's mission service
+  and the agent bridge inside the gateway container; **not** through the web page, so no PIN login was used. Mission
+  `797ba4b07666`, "find the blue barrel and come home".
+- Five actions were each held for 12 to 13 s before an answer: Gazebo ground truth showed 0.000 m and 0.0 degrees of
+  motion in all five.
+- Three approved, the fourth (a drive) denied: the mission paused and the robot did not move.
+- Resumed, then STOP while the next action waited: paused, no motion, and a late approval for that action was refused
+  (`MISSION_STATE_INVALID`). No motion was running, so Stop cancelled none.
+- Resumed, then **Approve all remaining**: done, barrel stored at (0.29, -1.64), 0.24 m from the spawn position, robot
+  home. No rejected input in the journal, no traceback. About 11 minutes in all; each resumed run searches from the
+  start again.
+- **Found:** the first approved `look` drove the robot 1.5 m (Gazebo), with turns, for a better view of a possible
+  barrel, without asking. These better looks are made by the robot inside `look`
+  (`robot_agent._better_look` and its approach for a sighting beyond depth range, up to 4 m). The approval text and
+  documents had not said so; they were corrected after this run (not in the images that ran). The motion itself is
+  unchanged.
+- Also corrected afterwards: the first search of a run was shown as the model's strategy (`random`) while the loop
+  uses `greedy` for it.
+- Not exercised live: the 5-minute timeout, a drive that the agent loop adds to a look, the web page against the
+  robot.

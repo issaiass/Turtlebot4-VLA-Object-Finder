@@ -864,17 +864,20 @@ In the GPU setup, **Run mission** is refused while the model is on the CPU (`MOD
 #### Approving each action
 
 Without the box ticked you approve the goal once and the agent acts on its own. With it ticked, the agent shows each
-action and waits: a look (the robot turns), a drive, a turn, or storing an object. A drive that a look adds to see
-better is asked separately.
+action and waits: a look, a drive, a turn, or storing an object.
+
+**An approved look can drive the robot.** To see a possible target better, the robot may turn, move closer (up to 4 m
+for something beyond the depth range), step back, or look from the side, without asking again.
 
 - **Approve** runs that action. **Approve all remaining** also runs every later one of this run without asking.
 - **Deny** does not run it and pauses the mission. So does 5 minutes without an answer.
 - **STOP** works while an action waits. After **Resume after stop** and **Run mission**, actions are asked again.
 - Waiting does not count against the mission time or the search time limit.
-- Recovery moves inside an approved drive (Nav2 recoveries and the back-out) are not asked.
+- Recovery moves inside an approved drive (Nav2 recoveries and the back-out) are not asked either.
 
-A long search takes about 20 to 25 actions. This mode has unit tests and a browser check against the mock
-warehouse; it has not yet run on the simulated robot.
+A long search takes about 20 to 25 actions. Besides unit tests and a browser check against the mock warehouse, one
+mission ran this way on the simulated robot on 2026-12-05 ([docs/validation.md](docs/validation.md)): nothing moved
+while an action waited, Deny and STOP held, and **Approve all remaining** finished it.
 
 ### 6. Email (only with your approval)
 

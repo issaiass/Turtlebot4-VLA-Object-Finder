@@ -4,8 +4,9 @@ Each step the model proposes one action from the current state. The loop validat
 records what happened, and goes on until the goal is met, a budget ends, the operator stops,
 or the agent asks the operator. The model never moves the robot directly.
 
-With `approve` set (per-action approval, task 28-G.5) every action, and every drive an action adds on its own to see
-better, waits for the operator's answer first. `finish`, `stop`, and `ask_user` start nothing and are not asked.
+With `approve` set (per-action approval, task 28-G.5) every action, and every drive this loop adds to an action to
+see better, waits for the operator's answer first. The robot's own better looks inside a `look` are not
+asked, nor are `finish`, `stop`, and `ask_user`, which start nothing.
 
 The goal (agent_goal.MissionGoal) lists targets, each with optional attributes and a relation to
 an earlier target, and final actions done in order after every target is found. `finish` is
@@ -242,9 +243,13 @@ class AgentLoop:
     def _describe(self, action):
         """What the operator is asked to approve, including whether the robot moves."""
         if action.name == "look":
-            return "look: the robot turns to see around it, and checks for the targets"
+            return (
+                "look: the robot turns to see around it and checks for the targets; for a better view of a possible "
+                "target it may also drive a few metres without asking again"
+            )
         if action.name == "search_step":
-            return f'search_step ({action.args["strategy"]}): drive to a new viewpoint'
+            strategy = action.args["strategy"] if self.views_seen else "greedy"  # as _search does
+            return f"search_step ({strategy}): drive to a new viewpoint"
         if action.name == "goto_zone":
             return f'goto_zone: drive to the zone "{action.args["zone"]}"'
         if action.name == "goto_landmark":
