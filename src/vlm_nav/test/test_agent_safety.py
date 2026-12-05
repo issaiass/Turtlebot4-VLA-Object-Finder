@@ -173,3 +173,13 @@ def test_stop_is_accepted_after_the_login_time_has_passed_during_a_run(tmp_path,
     clock.now += 2000.0
     assert client.get("/api/status").status_code == 401
 
+
+@pytest.mark.parametrize("moving", [True, False])
+def test_the_mission_log_says_whether_stop_cancelled_a_motion(tmp_path, moving):
+    service, world, client = gateway(tmp_path, zone=list(ZONES)[0], envelope=lambda: parse(SHIPPED))
+    world.request_stop = lambda: moving
+    mission = client.post("/api/agent/missions", json={"text": "find the red chair"}).get_json()["id"]
+    assert client.post(f"/api/missions/{mission}/stop").status_code == 200
+    lines = client.get(f"/api/missions/{mission}/events?since=0").get_data(as_text=True)
+    assert '"kind": "stop_sent"' in lines and f'"motion": {str(moving).lower()}' in lines
+

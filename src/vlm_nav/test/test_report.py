@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 import cv2
 from pypdf import PdfReader
@@ -72,3 +74,17 @@ def test_landmarks_become_report_pages_with_their_photos(tmp_path):
     text = "\\n".join(page.extract_text() for page in reader.pages)
     assert "red chair: found at x 8.00, y -2.00" in text
     assert sha256_file(photo_file) in text
+
+
+def test_an_agent_report_shows_when_each_landmark_was_stored(tmp_path):
+    from test_envelope import Robot
+    from vlm_nav.agent_loop import AgentLoop
+    from vlm_nav.report import landmark_stops
+
+    loop = AgentLoop(Robot(answers=[]), ["red chair"])
+    loop.pending["red chair"] = {"label": "red chair", "x": 8.0, "y": -2.0, "photo": ""}
+    loop._remember("red chair")
+    stops = landmark_stops(loop.landmarks)
+    out = build_report(tmp_path / "timed.pdf", "find the red chair", stops, "Found.", generated="test")
+    text = "\n".join(page.extract_text() for page in PdfReader(str(out)).pages)
+    assert re.search(r"Time: \d\d:\d\d:\d\d UTC", text)

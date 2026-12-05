@@ -171,8 +171,8 @@ def create_bridge(executor, token, zones=None):
 
     @app.post("/stop")
     def stop():
-        executor.request_stop()  # not under the motion lock: stop must not wait for a goal
-        return jsonify({"stopped": True})
+        moving = executor.request_stop()  # not under the motion lock: stop must not wait for a goal
+        return jsonify({"stopped": True, "motion": moving})
 
     @app.post("/clear_stop")
     def clear_stop():

@@ -90,7 +90,7 @@ class RemoteAgentExecutor:
         return bool(self._call("GET", "/stop_requested")["stopped"])
 
     def request_stop(self):
-        self._call("POST", "/stop", {})
+        return self._call("POST", "/stop", {}).get("motion")  # True when a motion was running
 
     def clear_stop(self):
         self._call("POST", "/clear_stop", {})

@@ -149,6 +149,7 @@ class RobotExecutor(Node):
         self._search_limit = SearchDeadline()  # limits the motion of the running search action
         self._backouts = 0  # back-outs used in the current mission (escape.MAX_BACKOUTS)
         self._goal = None
+        self._pushing = False  # True while the back-out drives
         self.tf = Buffer(cache_time=Duration(seconds=60))
         TransformListener(self.tf, self)
         self.create_subscription(Image, "/camera/color/image_raw", self._on_color, qos_profile_sensor_data)
@@ -238,11 +239,14 @@ class RobotExecutor(Node):
         return self._stop
 
     def request_stop(self):
+        """Stop the robot. True when a drive, a turn, or a back-out was running."""
         self._stop = True
         with self._lock:
             handle = self._goal
+        moving = handle is not None or self._pushing
         if handle is not None:
             self._wait_for(handle.cancel_goal_async(), timeout=10.0)
+        return moving
 
     def envelope(self):
         """The operating envelope. Without one this robot gives the agent loop nothing to run with."""
@@ -456,6 +460,7 @@ class RobotExecutor(Node):
         beside = self._scan_side_min
         moved, slipped, t0 = 0.0, False, time.monotonic()
         try:
+            self._pushing = True
             reason = "distance reached"
             while time.monotonic() - t0 < limit_s and moved < distance:
                 if self._stop:
@@ -495,6 +500,7 @@ class RobotExecutor(Node):
                 reason = "time limit"
             self.get_logger().info(f"back_out: {side} side, moved {moved:.2f} m by odometry, stopped by {reason}")
         finally:
+            self._pushing = False
             for _ in range(10):
                 self._cmd_pub.publish(Twist())
                 time.sleep(0.05)

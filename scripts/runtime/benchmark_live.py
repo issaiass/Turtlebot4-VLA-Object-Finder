@@ -34,6 +34,7 @@ from pathlib import Path
 import yaml
 
 from benchmark import sha256_file, summarize
+from failure_category import categorize, read_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "benchmark" / "scenarios.yaml"
@@ -199,6 +200,7 @@ def run_trial(gateway, scenario, home, debug_dir):
         model_before = gateway.model_stats()
         at_home, pose = gateway.drive_home(home)
     mission = {"id": None}
+    events_log, journal = [], []
     state = None
     error_m = None
     decisions = 0
@@ -220,9 +222,14 @@ def run_trial(gateway, scenario, home, debug_dir):
         debug_dir.mkdir(parents=True, exist_ok=True)
         zipped = gateway.call(method="GET", path=f"/api/missions/{mid}/debug", raw=True)
         (debug_dir / f"{mid}.zip").write_bytes(zipped)
+        events_log, journal = read_bundle(debug_dir / f"{mid}.zip")
     status, reason = classify(state, error_m, at_home)
+    category = categorize(
+        status=status, error_m=error_m, pass_error_m=PASS_ERROR_M, events=events_log, journal=journal
+    )
     return {
-        "status": status, "reason": reason, "mission": mission["id"], "seconds": round(time.time() - started),
+        "status": status, "category": category, "reason": reason, "mission": mission["id"],
+        "seconds": round(time.time() - started),
         "steps": decisions, "position_error_m": error_m, "start_pose": pose, "sim_reset": sim_reset,
     } | latency(before=model_before, after=gateway.model_stats())
 
@@ -286,7 +293,8 @@ def main(argv=None):
                 trial = run_trial(gateway, scenario, home, out / "debug")
             except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
                 # One broken trial must not lose a run of several hours.
-                trial = {"status": "runner_error", "reason": f"{type(exc).__name__}: {exc}"[:200], "mission": None,
+                trial = {"status": "runner_error", "category": "infrastructure", "mission": None,
+                         "reason": f"{type(exc).__name__}: {exc}"[:200],
                          "seconds": 0, "steps": 0, "position_error_m": None, "start_pose": {}}
             trials.append(trial)
             print("BENCHMARK_LIVE trial", number + 1, json.dumps(trial), flush=True)

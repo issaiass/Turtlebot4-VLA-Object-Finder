@@ -502,13 +502,17 @@ class AgentLoop:
             return "nothing to remember"
         photo = hit.get("photo", "") or ""
         sha = _sha256(photo) if photo else ""
-        self.landmarks[name] = {"label": hit["label"], "x": hit["x"], "y": hit["y"], "photo": photo, "sha256": sha}
+        stored = time.time()
+        self.landmarks[name] = {
+            "label": hit["label"], "x": hit["x"], "y": hit["y"], "photo": photo, "sha256": sha,
+            "time": time.strftime("%H:%M:%S UTC", time.gmtime(stored)),  # shown on the report page
+        }
         if self.landmark_store is not None:
             from vlm_nav.memory import Landmark
 
             self.landmark_store.add(
                 Landmark(
-                    name=name, label=hit["label"], x=hit["x"], y=hit["y"], photo=photo, sha256=sha, found_at=time.time()
+                    name=name, label=hit["label"], x=hit["x"], y=hit["y"], photo=photo, sha256=sha, found_at=stored
                 )
             )
         rest = self._in_view()

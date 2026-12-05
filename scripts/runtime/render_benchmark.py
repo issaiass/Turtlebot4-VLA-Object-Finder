@@ -8,6 +8,7 @@ Example:
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 
@@ -43,6 +44,12 @@ def render(report):
     overall = round(total_ok / total_run, ndigits=3) if total_run else None
     lines.append("")
     lines.append(f"Overall: {total_ok} of {total_run} trials succeeded (rate {fmt(overall)}).")
+    failures = Counter()
+    for row in report["scenarios"]:
+        failures.update(row.get("failures", {}))
+    if failures:
+        counts = ", ".join(f"{name} {count}" for name, count in sorted(failures.items()))
+        lines.append(f"Failures by category: {counts}.")
     return "\n".join(lines) + "\n"
 
 

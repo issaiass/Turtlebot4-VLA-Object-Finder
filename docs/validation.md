@@ -1427,3 +1427,36 @@ and timing from `/odom`. "Halted" is the first moment from which the robot stays
   the login time has passed inside a run, with a run that ends and with one that fails.
 - Deployed: the gateway serves the page and answers 401 to a Stop without a login.
 - Not run: a real mission longer than 30 minutes from a browser or phone.
+
+## 2026-12-04 benchmark failure categories (task 28-G.7)
+
+- `scripts/runtime/failure_category.py` puts each failed trial in one category (rules in its header). The live
+  benchmark stores it per trial and the table counts them. The mission log now records whether Stop cancelled a drive,
+  turn, or back-out.
+- 655 Python tests (21 new) and lint pass; both mock missions pass.
+- Applied to the saved bundles of earlier runs: `full-v2-1` 1 wrong_detection; `full-v2-2` 14 stuck (1 mission and 13
+  trials that could not start from home); `full-v2-2-failed-rerun` 1 out_of_time; `person-sitting` 1 not_found.
+- No earlier run holds an operator stop, so the two stop categories rest on unit tests. Parked in simulation, the
+  agent bridge answered `/stop` with `motion: false`; `true` during a real motion has not been observed.
+- Known: a trial that could not start from home is still counted in the success rate, although the runner's
+  description says it is not a miss.
+
+## 2026-12-05 one mission from the web page on the current code
+
+- "Find the blue barrel and go home.", typed, approved and run by the operator; code of `6957483` plus the
+  uncommitted task 28-G.7 changes.
+- Done in 11 steps, about 8 minutes from typing to the report. Stored (0.33, -1.58), 0.28 m from the spawn position;
+  the photo shows the barrel. 10 of 10 drives succeeded, no back-out, no rejected step in the journal; the robot
+  ended at home. The report email was sent twice, 9 seconds apart.
+- Slow because the first sighting was not confirmed and the search went about 9 m west before returning. One of the
+  three blue barrel trials of the `depth-1` benchmark did the same (403 s; the other two under a minute).
+- Not exercised: Stop, the 3-minute search limit, a login older than 30 minutes.
+- Seen in the report: the "Time:" line of an agent report was empty. Fixed the same day: it shows when the
+  landmark was stored, in UTC. 656 Python tests (1 new) and lint pass; checked on a throwaway report in the rebuilt
+  gateway. The two emails were two presses of Send.
+
+## 2026-12-05 second mission, with the report time
+
+- "find the blue barrel and come home", run by the assistant at the operator's request, through the mission service
+  inside the gateway container and the agent bridge; **not** through the web page, so no PIN login was used.
+- Done in 47 s. Stored (0.35, -1.52), 0.33 m from the spawn position. The PDF page reads "Time: 01:22:36 UTC".

@@ -869,7 +869,7 @@ per-action approval is an option, and the operating envelope is enforced at star
 | 28-G.4 | Write the agent's safety monitor down: the stop path, the zone check, and the lidar back-out limit. Add it to section 27.3 | Done (2026-12-04): [safety_monitor.md](safety_monitor.md), with its known gaps |
 | 28-G.5 | Per-action approval mode, off by default, turned on per mission. Each action waits for Approve or Deny before it runs | Pending |
 | 28-G.6 | Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done (2026-12-04): `test_agent_safety.py`; a goal ending outside the envelope is refused before approval |
-| 28-G.7 | Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Pending |
+| 28-G.7 | Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Done (2026-12-04): `scripts/runtime/failure_category.py`, unit tests and earlier results; no benchmark run with it yet |
 
 ### Done when
 The envelope file is checked at start and refuses an invalid config, the per-search limit stops a search
@@ -1240,3 +1240,5 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-04: tasks 28-G.4, 28-G.6, 27-S.3. Found and fixed: a stop arriving while a goal was being accepted did
   not cancel it. Found, open: a login expires after 30 minutes, shorter than the 40-minute mission limit.
 - 2026-12-04: a login valid when a mission run begins now stays valid until the run ends (operator chose this).
+- 2026-12-04: task 28-G.7: failure categories in the benchmark; the mission log records whether Stop cancelled a
+  motion.

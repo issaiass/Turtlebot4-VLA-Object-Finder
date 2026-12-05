@@ -15,6 +15,7 @@ import hashlib
 import json
 import statistics
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -96,6 +97,7 @@ def summarize(scenario, trials):
         "position_error_m": errors,
         "statuses": [t["status"] for t in trials],
         "reasons": [t.get("reason", "") for t in trials if t["status"] != "done"],
+        "failures": dict(Counter(t["category"] for t in trials if t.get("category"))),
     }
 
 

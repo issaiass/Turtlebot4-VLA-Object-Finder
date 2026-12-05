@@ -218,7 +218,7 @@ def create_app(
     @app.post("/api/missions/<mission_id>/stop")
     @require_session
     def api_stop(mission_id):
-        agent_stop = None
+        agent_stop = moving = None
         try:
             mission = service.stop(mission_id)
         finally:
@@ -226,10 +226,13 @@ def create_app(
             # goal runs. An unreachable bridge is reported.
             if agent_executor is not None:
                 try:
-                    agent_executor.request_stop()
+                    moving = agent_executor.request_stop()
                     agent_stop = "sent"
                 except OSError:
                     agent_stop = "unreachable"
+        if isinstance(moving, bool):
+            text = "Stop cancelled a motion." if moving else "Stop reached the robot while it was not driving."
+            mission.log.append("agent.decision", {"text": text, "kind": "stop_sent", "motion": moving})
         summary = _summary(mission, service)
         if agent_stop is not None:
             summary["agent_stop"] = agent_stop
