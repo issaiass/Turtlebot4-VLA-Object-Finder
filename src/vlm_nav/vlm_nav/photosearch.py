@@ -78,8 +78,12 @@ def _add_words(item, texts):
     item["caption"] = "; ".join(dict.fromkeys(text for text in [item.get("caption"), *texts] if text))
 
 
-def recorded_photos(store):
-    """(photos of the mission records, files that could not be read). The store is not written."""
+@contextlib.contextmanager
+def read_records(store):
+    """(an index in memory of the mission records and journals, files that could not be read).
+
+    The store is only read: the run index file there is not opened.
+    """
     store = Path(store)
     journal = Journal(store / "journal")
     skipped = []
@@ -94,27 +98,43 @@ def recorded_photos(store):
                     runindex.index_mission(conn, record, journal.read(record["id"]))
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
                 skipped.append((str(path), f"{type(error).__name__}: {error}"))
-        photos = {}
-        rows = conn.execute("""SELECT p.*, m.text FROM photos AS p JOIN missions AS m ON m.id = p.mission_id
-                               ORDER BY m.created_at, p.id""")
-        for row in rows.fetchall():
-            path = row["path_annotated"]
-            pose = None if row["pose_x"] is None else [row["pose_x"], row["pose_y"]]
-            item = _item(path=path, clean=row["path_clean"], sha256=row["sha256"], taken_at=row["taken_at"], pose=pose)
-            report = store / "reports" / f"{row['mission_id']}.pdf"
-            item.update(mission_id=row["mission_id"], mission_text=row["text"],
-                        report=str(report) if report.is_file() else None)
-            found = conn.execute("SELECT label, verdict, reason_code FROM detections WHERE photo_id = ?", (row["id"],))
-            for label, verdict, code in found.fetchall():
-                item["verdicts"].append({"label": label, "verdict": verdict, "reason_code": code})
-                if label and label not in item["labels"]:
-                    item["labels"].append(label)
-            side = _sidecar(path)
-            if side.get("label") and side["label"] not in item["labels"]:
-                item["labels"].append(side["label"])
-            _add_words(item, [*item["labels"], side.get("identity_answer")])
-            photos[path] = item
-    return photos, skipped
+        yield conn, skipped
+
+
+def report_path(store, mission_id):
+    """The mission's PDF report, or None when there is none."""
+    path = Path(store) / "reports" / f"{mission_id}.pdf"
+    return str(path) if path.is_file() else None
+
+
+def photo_items(conn, store):
+    """The photos of the mission records by path, each with its verdicts and mission."""
+    photos = {}
+    rows = conn.execute("""SELECT p.*, m.text FROM photos AS p JOIN missions AS m ON m.id = p.mission_id
+                           ORDER BY m.created_at, p.id""")
+    for row in rows.fetchall():
+        path = row["path_annotated"]
+        pose = None if row["pose_x"] is None else [row["pose_x"], row["pose_y"]]
+        item = _item(path=path, clean=row["path_clean"], sha256=row["sha256"], taken_at=row["taken_at"], pose=pose)
+        item.update(mission_id=row["mission_id"], mission_text=row["text"], stop_id=row["stop_id"],
+                    report=report_path(store, row["mission_id"]))
+        found = conn.execute("SELECT label, verdict, reason_code FROM detections WHERE photo_id = ?", (row["id"],))
+        for label, verdict, code in found.fetchall():
+            item["verdicts"].append({"label": label, "verdict": verdict, "reason_code": code})
+            if label and label not in item["labels"]:
+                item["labels"].append(label)
+        side = _sidecar(path)
+        if side.get("label") and side["label"] not in item["labels"]:
+            item["labels"].append(side["label"])
+        _add_words(item, [*item["labels"], side.get("identity_answer")])
+        photos[path] = item
+    return photos
+
+
+def recorded_photos(store):
+    """(photos of the mission records, files that could not be read)."""
+    with read_records(store) as (conn, skipped):
+        return photo_items(conn, store=store), skipped
 
 
 def collect(store, robot_photos):

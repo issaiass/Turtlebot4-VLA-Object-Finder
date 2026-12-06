@@ -1,4 +1,4 @@
-# Backlog by status (snapshot 2026-12-05)
+# Backlog by status (snapshot 2026-12-06)
 
 Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
 the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
@@ -18,9 +18,9 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 1 | 2 | 0 |
 | 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 8 | 4 | 0 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
-| R | Reliability items | an operator, I want known failures fixed | **In progress** | 4 | 5 | 0 |
+| R | Reliability items | an operator, I want known failures fixed | **In progress** | 5 | 4 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
-| 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **In progress** | 10 | 8 | 0 |
+| 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Done** | 18 | 0 | 0 |
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Pending** | 0 | 15 | 1 |
@@ -36,7 +36,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **64** | **131** | **37** |
+| | **Total (lowest-level items)** | | | **73** | **122** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -160,7 +160,7 @@ As an operator, I want known failures fixed.
 | Task | Subtask | Status |
 |---|---|---|
 | Second chair layout | - | Done |
-| SLAM in simulation | - | Pending |
+| SLAM in simulation | - | Done |
 | Decoy (yellow box) case | - | Pending |
 | Wheel-slip check and tight-spot viewpoint search | Built and unit tested | Done |
 | Wheel-slip check and tight-spot viewpoint search | Exercised with the robot moving | Pending |
@@ -189,7 +189,7 @@ As an operator, I want to search and compare past runs.
 | Tasks | 20.12 Done condition: the query in 20.8 returns the expected rows on a simulation run | Done |
 | Tasks | 20.13 Done condition: the benchmark of epic 11 writes its results into the index (needs a table) | Done |
 
-## Epic 21: Photo and mission search (In progress)
+## Epic 21: Photo and mission search (Done)
 
 As an operator, I want to find past sightings with their evidence.
 
@@ -205,14 +205,14 @@ As an operator, I want to find past sightings with their evidence.
 | Phase B: Photo search | 21-B.4 Show each result's verdict; `unverified` and `rejected` look different from `confirmed` | Done |
 | Phase B: Photo search | 21-B.5 Show pose, timestamp, mission, and SHA-256 on each result, linked to the PDF | Done |
 | Phase B: Photo search | 21-B.6 If the label was never detected in the indexed runs, return "no matches for this label" | Done |
-| Phase C: Mission search | 21-C.1 Filters: mission, date range, label, verdict | Pending |
-| Phase C: Mission search | 21-C.2 List view: mission text, status, stop count, confirmed-detection count | Pending |
-| Phase C: Mission search | 21-C.3 Open a mission to see its stops and photos, using the Phase B result card | Pending |
-| Phase D: Web page | 21-D.1 Read-only `/photos` tab in the gateway web UI, behind the PIN login, with no robot commands | Pending |
-| Phase D: Web page | 21-D.2 Phone-width layout, as in the rest of the UI | Pending |
-| Phase E: Measure and decide | 21-E.1 Re-run the Phase A query set after Phase B | Pending |
-| Phase E: Measure and decide | 21-E.2 Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Pending |
-| Phase E: Measure and decide | 21-E.3 Record results in `docs/validation.md`, including failures | Pending |
+| Phase C: Mission search | 21-C.1 Filters: mission, date range, label, verdict | Done |
+| Phase C: Mission search | 21-C.2 List view: mission text, status, stop count, confirmed-detection count | Done |
+| Phase C: Mission search | 21-C.3 Open a mission to see its stops and photos, using the Phase B result card | Done |
+| Phase D: Web page | 21-D.1 Read-only `/photos` tab in the gateway web UI, behind the PIN login, with no robot commands | Done |
+| Phase D: Web page | 21-D.2 Phone-width layout, as in the rest of the UI | Done |
+| Phase E: Measure and decide | 21-E.1 Re-run the Phase A query set after Phase B | Done |
+| Phase E: Measure and decide | 21-E.2 Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Done |
+| Phase E: Measure and decide | 21-E.3 Record results in `docs/validation.md`, including failures | Done |
 
 ## Epic 22: Mid-run correction with approval (Pending)
 

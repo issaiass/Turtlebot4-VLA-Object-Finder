@@ -81,6 +81,7 @@ def main(argv=None):
         enforce_lan=not args.no_lan_check,
         agent_executor=agent,
         voice_url=os.environ.get("AUDIO_URL") or None,
+        robot_photos=os.environ.get("ROBOT_PHOTOS", "/ws/agent_photos"),
     )
     tls = tls_context(args.host, os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", ""))
     app.run(host=args.host, port=args.port, threaded=True, ssl_context=tls)

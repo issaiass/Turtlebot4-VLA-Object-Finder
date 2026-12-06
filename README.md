@@ -725,6 +725,21 @@ its report, and the photo's SHA-256. A photo that no mission record mentions is 
 the stored label and identity answer, and says when the matches are only partial. Image search has no similarity
 cut-off: it always returns the nearest photos, even when none is a good match. There is no web page for it yet.
 
+Past missions and photos are also on the gateway page `/photos` (link "Photos" in the header): read only, same PIN login. Image similarity stays in the `search` container.
+
+Past missions are searched in the same container:
+
+```bash
+$S exec search python -m vlm_nav.missionsearch list                                  # newest first
+$S exec search python -m vlm_nav.missionsearch list --label "blue barrel" --verdict confirmed \
+    --since 2026-12-01 --until 2026-12-31
+$S exec search python -m vlm_nav.missionsearch list --mission "blue barrel"          # words of the text, or an id start
+$S exec search python -m vlm_nav.missionsearch show e088                             # stops, photos and report
+```
+
+Only missions with a record are listed (recording started on 2026-12-05). The list says how many older journals are
+left out.
+
 ## 6. Stop
 
 ```bash
@@ -857,7 +872,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (817 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (837 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

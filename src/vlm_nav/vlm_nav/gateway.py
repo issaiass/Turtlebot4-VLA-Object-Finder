@@ -20,6 +20,7 @@ Routes (all JSON; errors carry a reason code):
   GET  /api/position   POST /api/position/confirm {confirmed}   (the robot's assumed start position)
   GET  /api/settings   PUT /api/settings   {report_recipient, sender_address}
   GET  /                              the phone-first page
+  GET  /photos                        photo and mission search page (read only; /api/photos/...)
 
 The app is created by a factory, so tests drive it with Flask's test client and no network.
 """
@@ -34,6 +35,7 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+from vlm_nav import photo_pages
 from vlm_nav.debug_bundle import build_bundle
 from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
 from vlm_nav.reasons import (
@@ -66,6 +68,7 @@ def create_app(
     background=True,
     agent_executor=None,
     voice_url=None,
+    robot_photos=None,
 ):
     app = Flask(__name__, static_folder=None)
     web_root = Path(web_root)
@@ -120,6 +123,10 @@ def create_app(
     @app.get("/")
     def index():
         return send_from_directory(web_root / "templates", "mission.html")
+
+    if robot_photos is not None:  # read-only photo and mission search (plan 21-D)
+        photo_pages.register(app, require_session=require_session, store=service.store, robot_photos=robot_photos,
+                             web_root=web_root)
 
     @app.get("/static/<path:name>")
     def static_files(name):

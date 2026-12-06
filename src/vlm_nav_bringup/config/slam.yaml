@@ -17,6 +17,7 @@ slam_toolbox:
     mode: mapping
     debug_logging: false
     throttle_scans: 1
+    scan_queue_size: 20  # the default 1 dropped the first scan ("queue is full") in the simulation, 2026-12-06
     transform_publish_period: 0.02
     map_update_interval: 2.0
     resolution: 0.05

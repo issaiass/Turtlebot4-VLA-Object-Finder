@@ -89,3 +89,7 @@ button.wide { width: 100%; }
 .step-kind { font-weight: 600; text-transform: uppercase; font-size: .75rem; letter-spacing: .04em; color: var(--muted); margin-right: 4px; }
 .card.waiting { border-width: 2px; border-color: currentColor; }
 #action-text { font-weight: 600; margin: 0 0 4px; }
+
+.linkbutton { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 10px;
+  border: 1px solid var(--line); color: var(--ink); text-decoration: none; background: var(--card); }
+.linkbutton.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }

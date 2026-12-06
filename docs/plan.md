@@ -351,7 +351,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 7 Reports and email | Done: PDF built per stop with summary; sent once after approval | Log 2026-11-26 and 2026-11-28 |
 | 8 Containers and docs | Done: clean-checkout test passed and lint tools added (2026-11-29) | Log 2026-11-29 |
 | 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Open: second-PC and phone tests on the LAN | Log 2026-11-28 |
-| SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Open. Scans are not processed in simulation; cause unknown | Log 2026-11-29 |
+| SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Fixed 2026-12-06: `scan_queue_size: 20` in `slam.yaml`. With the default queue (1) the map had 0 known cells after a 1.7 m move; with 20 it had 9176 | Log 2026-11-29 and 2026-12-06 |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
 | Decoy (yellow box) | Open. Run 5 passed; still listed open | Log 2026-11-29 |
 
@@ -611,24 +611,39 @@ As built (2026-12-05):
 
 | Task | Work | Status |
 |---|---|---|
-| 21-C.1 | Filters: mission, date range, label, verdict | Pending |
-| 21-C.2 | List view: mission text, status, stop count, confirmed-detection count | Pending |
-| 21-C.3 | Open a mission to see its stops and photos, using the Phase B result card | Pending |
+| 21-C.1 | Filters: mission, date range, label, verdict | Done 2026-12-05 |
+| 21-C.2 | List view: mission text, status, stop count, confirmed-detection count | Done 2026-12-05 |
+| 21-C.3 | Open a mission to see its stops and photos, using the Phase B result card | Done 2026-12-05 |
+
+As built (2026-12-05):
+- `python3 -m vlm_nav.missionsearch list` and `show`. It reads the mission records and journals into an index in
+  memory; the store is not written. Dates are UTC days, both ends included.
+- A label and a verdict must hold for the same detection. A rejection from the journal counts for the label of its
+  stop photo.
+- Agent missions have no planned stops: their photos are listed as not tied to a stop.
+- Missions without a record are not searched; the list gives their number of journals.
 
 ### Phase D: Web page
 
 | Task | Work | Status |
 |---|---|---|
-| 21-D.1 | Read-only `/photos` tab in the gateway web UI, behind the PIN login, with no robot commands | Pending |
-| 21-D.2 | Phone-width layout, as in the rest of the UI | Pending |
+| 21-D.1 | Read-only `/photos` tab in the gateway web UI, behind the PIN login, with no robot commands | Done 2026-12-05 |
+| 21-D.2 | Phone-width layout, as in the rest of the UI | Done 2026-12-05 (not yet looked at in a browser) |
+
+As built (2026-12-05):
+- `/photos` page and `/api/photos/{search,missions,missions/<id>,file/<root>/<name>,report/<id>}`, all GET, all behind the
+  session. Photos are served only from the robot photo folder and the store `photos` folder, by file name; the cards
+  carry URLs, not server paths.
+- Words, label and mission search only. Image similarity needs the offline `search` container and is not on the page.
+- Needs a gateway rebuild; a link `Photos` sits in the mission page header.
 
 ### Phase E: Measure and decide
 
 | Task | Work | Status |
 |---|---|---|
-| 21-E.1 | Re-run the Phase A query set after Phase B | Pending |
-| 21-E.2 | Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Pending |
-| 21-E.3 | Record results in `docs/validation.md`, including failures | Pending |
+| 21-E.1 | Re-run the Phase A query set after Phase B | Done 2026-12-06 |
+| 21-E.2 | Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Done 2026-12-06: not added |
+| 21-E.3 | Record results in `docs/validation.md`, including failures | Done 2026-12-06 |
 
 ### Done when
 Every query in the set has a recorded recall@5 and precision@5, every result shows its verdict and
@@ -1295,3 +1310,4 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-05: task 20.12 checked with one simulation mission.
 - 2026-12-05: task 20.13: benchmark results are kept in the store and indexed.
 - 2026-12-05: section 21 phase B: photo search built as an optional service.
+- 2026-12-05: section 21 phase C: mission search.

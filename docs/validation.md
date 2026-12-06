@@ -1736,3 +1736,73 @@ Limits:
 - Image search has no similarity cut-off, so it returns the nearest photos even when none is a good match.
 - 206 of the 207 photos indexed live are `unverified`: only one mission has a record.
 - A new photo appearing while the service watches was tested with the fake embedder, not live (no robot motion).
+
+## 2026-12-05 mission search (plan tasks 21-C.1 to 21-C.3)
+
+Checks: 829 tests pass in `.venv` (12 new in `test_missionsearch.py`, on made-up records); lint shows no new
+violations; the photo search baseline output is unchanged. CI had passed on commit 52a62e2 (phases A and B) before
+this work. The new tests were not run in a container.
+
+Live, in the rebuilt `search` service, with the running stack not restarted:
+- `list`: one mission (e088064bc884, done, 1 photo, 1 confirmed); 269 older journals reported as not searched.
+- `list --label "blue barrel" --verdict confirmed --since 2026-12-05` returned it; `--label forklift` gave "no matches
+  for this label"; `--until 2026-12-01` gave "no mission passes these filters".
+- `show e088`: no planned stops (agent mission), the confirmed photo with report path and SHA-256. `show zzz` was
+  refused with exit code 1.
+
+Limit: with one recorded mission, filtering between missions, stops with photos, and rejections have only been tested
+on made-up records.
+
+## 2026-12-05 photo and mission page (plan tasks 21-D.1 and 21-D.2)
+
+Checks: 837 tests pass in `.venv` (8 new in `test_photo_pages.py`); lint shows no new violations.
+
+Live, after rebuilding the gateway image and restarting the stack (the simulated robot returned to its spawn point):
+- `https://<LAN address>:8443/photos` gave 200; `/api/photos/search` without a login gave 401.
+- With a throwaway PIN against the real store, from inside the gateway container: "blue barrel" found 26 photos of
+  207 searched, the first confirmed (mission e088064bc884) with a photo URL and report URL that both returned 200;
+  the mission list showed 1 recorded mission and 269 without a record; `label=forklift` gave "no matches for this label".
+
+Not done: the page was not looked at in a browser (the Playwright Chrome is not installed here), so the phone-width
+layout and the buttons are unchecked; the page was not logged in with the real PIN. Image similarity is not on the page.
+
+## 2026-12-06 query set re-run and the BM25 decision (plan tasks 21-E.1 to 21-E.3)
+
+21-E.1: the 18 confirmed queries over the 233 photos were run again with the product's own text search and the same
+CLIP model. Every number is identical to the first baseline (`photo_search_baseline.py`, JSON compared as a whole):
+precision@5 / recall@5 image 0.60 / 0.22 (17 queries), image without photos taken within 0.5 m of the example
+0.40 / 0.23 (13 queries), caption text 0.56 / 0.18. The product search and the measuring script share one code path,
+so nothing was lost by moving the search into `photosearch.py`.
+
+21-E.2: a BM25 ranking over the same captions was tried in a scratch script (k1 1.5, b 0.75, not added to the product).
+Caption text precision@5 / recall@5 fell from 0.56 / 0.18 to 0.50 / 0.16. Decision: BM25 is not added. The weak queries
+fail because the stored caption holds only the label and one identity answer, not because of the ranking.
+
+21-E.3, failures that stay:
+- Image search found nothing relevant for "red chair close up" and "cardboard box on the floor" (0.00); of 11 robot
+  photos saved as cardboard box only one shows a box on the floor.
+- Caption text scored 0.00 on "person standing" and about 0.03 to 0.04 on "partly hidden red chair", "red chair next
+  to an orange cone" and "red chair and green crate together": the words for pose, hiding and neighbours are not stored.
+- Image search puts two decoys (yellow box with a dark square) in the top 5 of "partly hidden red chair".
+- Image results lose much of their score when photos taken within 0.5 m of the example are removed (0.60 to 0.40):
+  part of the success is near duplicates.
+- 206 of 207 robot photos are unverified: only one photo has a mission record.
+Open choice: richer captions (what the model says about the photo) would help the weak queries; that is a new task,
+not started. Reranking was not tried.
+
+## 2026-12-06 SLAM in simulation (Epic R, "SLAM in simulation")
+
+Run: `MAPPING=true`, application container only, robot at spawn.
+- slam_toolbox was running and active, subscribed to `/scan`. The first scan was logged as dropped by its message filter
+  ("queue is full"); its parameter `scan_queue_size` is 1 by default.
+- The earlier note "its scan visualisation topic is silent" is not evidence: `/slam_toolbox/scan_visualization` is only
+  published in interactive mode, which `slam.yaml` turns off. That reading of 2026-11-29 was wrong.
+- With `scan_queue_size: 20` (set in the running container, then in `slam.yaml`): the map held 237 known cells at spawn.
+  After one move of 1.7 m (a slow forward command through `/cmd_vel_nav`, then stop) the map grew from 275x350 to
+  366x352 cells with 9176 known and 203 occupied, and `map -> odom` was published.
+- Control run, same day: default queue of 1, a fresh application container, the same kind of move (1.69 m to 3.38 m
+  on x). The map had 0 known cells before and after (the grid size changed from 345x308 to 366x309, but no cell was
+  filled), and `scan_queue_size` read 1. The one changed setting turns the result from 0 to 9176 known cells, so the
+  queue size is the cause. The start points differed (spawn, then 1.7 m out); the exploration trials were not run.
+- Afterwards the stack was returned to normal mode (AMCL and map server running). The robot stayed 3.4 m from its start,
+  so the application reports `start position unconfirmed` until the position is confirmed or the stack restarted.
