@@ -7,6 +7,7 @@ changed since it was hashed; it does not prove the report is authentic (plan sec
 
 import datetime
 import hashlib
+import json
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -119,6 +120,17 @@ def _escape(text):
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+UNVERIFIED_NOTE = "; identity not named: the check described the object by colour and shape only"
+
+
+def photo_identity_named(photo):
+    """`identity_named` from the record beside a robot photo: True, False, or None when it is not known."""
+    try:
+        return json.loads(Path(photo).with_suffix(".json").read_text(encoding="utf-8")).get("identity_named")
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def landmark_stops(landmarks):
     """Turn the agent's landmarks into report stops: one page per landmark, with its photo and position.
 
@@ -127,10 +139,11 @@ def landmark_stops(landmarks):
     """
     stops = []
     for index, (name, lm) in enumerate(sorted(landmarks.items()), start=1):
+        unverified = UNVERIFIED_NOTE if photo_identity_named(lm.get("photo")) is False else ""
         stops.append(
             {
                 "stop_id": index,
-                "reason": f'{name}: found at x {lm["x"]:.2f}, y {lm["y"]:.2f} (map frame)',
+                "reason": f'{name}: found at x {lm["x"]:.2f}, y {lm["y"]:.2f} (map frame){unverified}',
                 "photo": lm.get("photo") or "",
                 "time": lm.get("time", ""),
                 # The agent confirms a landmark by two agreeing sightings; it measures no confidence score.

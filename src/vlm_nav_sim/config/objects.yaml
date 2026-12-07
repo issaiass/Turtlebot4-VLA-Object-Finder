@@ -1,0 +1,9 @@
+# Objects placed in the warehouse (default scene; the benchmark scenarios in benchmark/scenarios.yaml use these).
+# model: a path under worlds/ without .sdf; x, y in the map frame (m); yaw in radians.
+objects:
+  - {model: targets/red_chair, x: -1.0, y: 4.5, yaw: 0.6}  # second layout (2026-11-29): behind the start, tests the search
+  - {model: targets/blue_barrel, x: 0.4, y: -1.85, yaw: 0.0}
+  - {model: targets/cardboard_box, x: 0.5, y: 0.0, yaw: 0.0}
+  - {model: targets/green_crate, x: -5.0, y: -0.75, yaw: 0.0}  # remote objects exercise the bounded map search
+  - {model: targets/orange_cone, x: 3.0, y: -1.0, yaw: 0.0}
+  - {model: targets/yellow_box, x: 6.0, y: -1.0, yaw: 0.0}

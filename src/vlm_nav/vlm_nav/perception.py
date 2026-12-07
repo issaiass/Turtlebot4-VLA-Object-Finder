@@ -357,6 +357,27 @@ def identity_matches(label, instruction):
     return True
 
 
+GENERIC_WORDS = frozenset("the a an of and with on in object thing item small large big tall long short".split())
+_SIZE_AND_SHAPE_WORDS = frozenset("round circular rectangular square flat thin wide narrow".split())
+
+
+def names_the_object(label, description):
+    """Whether the identity check's own description of the crop names the thing asked for, not only its colour.
+
+    False for an object outside CLASS_GROUPS when the description says "red rectangular object" for "red toolbox":
+    the sighting was accepted (the colour fits) but nothing in it says what the object is. True for a known class,
+    which the word rules already compared by class. A plural matches its singular ("toolboxes", "toolbox").
+    """
+    if class_index(label) is not None:
+        return True
+    plain = lambda text: {form for word in re.findall(r"[a-z]+", text.lower())
+                          for form in (word, word[:-1] if word.endswith("s") else word,
+                                       word[:-2] if word.endswith("es") else word)}
+    wanted = {word for word in re.findall(r"[a-z]+", label.lower())} - COLOUR_WORDS - GENERIC_WORDS
+    wanted -= _SIZE_AND_SHAPE_WORDS
+    return any(plain(word) & plain(description) for word in wanted) if wanted else True
+
+
 def worth_a_closer_look(instruction, reason):
     """True when a refused candidate may be the target seen badly: it has every colour asked for and was not
     described as scenery. A partly hidden barrel at 3.5 m was read as "blue vertical panel".

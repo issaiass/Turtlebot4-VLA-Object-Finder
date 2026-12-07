@@ -38,6 +38,10 @@
     const mark = el('span', MARKS[card.verdict] || card.verdict, 'badge ' + card.verdict);
     body.appendChild(mark);
     if (card.reason_code) line(body, 'Reason: ' + card.reason_code);
+    if (card.identity_named === false) {
+      body.appendChild(el('span', 'identity not named', 'badge unverified'));
+      line(body, 'The check described the object by colour and shape only; it did not say what it is.');
+    }
     line(body, 'Labels: ' + ((card.labels || []).join(', ') || '-'));
     line(body, card.caption && 'Caption: ' + card.caption);
     line(body, card.taken_at && 'Taken: ' + when(card.taken_at));

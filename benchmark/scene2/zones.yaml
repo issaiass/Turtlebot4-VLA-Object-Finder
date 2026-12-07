@@ -1,0 +1,15 @@
+# A second scene for plan task 36-E.2: other zone names and other places. Nothing in src/ names them.
+# The poses were not driven: this file tests the reading of sentences, the zone and envelope checks, and the mock mission.
+zones:
+  loading bay:
+    x: -6.0
+    y: 0.5
+    yaw: 0.0
+  charging station:
+    x: 4.0
+    y: -3.0
+    yaw: 0.0
+  aisle 3:
+    x: 8.0
+    y: 0.0
+    yaw: 1.5708

@@ -1,0 +1,22 @@
+# The default objects plus the held-out objects and their decoys (plan task 36-D.4; benchmark/scenarios_heldout.yaml).
+# Targets on the row y = 2.0, decoys on y = 3.8.
+# model: a path under worlds/ without .sdf; x, y in the map frame (m); yaw in radians.
+objects:
+  - {model: targets/red_chair, x: -1.0, y: 4.5, yaw: 0.6}  # second layout (2026-11-29): behind the start, tests the search
+  - {model: targets/blue_barrel, x: 0.4, y: -1.85, yaw: 0.0}
+  - {model: targets/cardboard_box, x: 0.5, y: 0.0, yaw: 0.0}
+  - {model: targets/green_crate, x: -5.0, y: -0.75, yaw: 0.0}  # remote objects exercise the bounded map search
+  - {model: targets/orange_cone, x: 3.0, y: -1.0, yaw: 0.0}
+  - {model: targets/yellow_box, x: 6.0, y: -1.0, yaw: 0.0}
+  - {model: heldout/toolbox, x: -6.0, y: 2.0, yaw: 1.5708}
+  - {model: heldout/backpack, x: -3.5, y: 2.0, yaw: 1.5708}
+  - {model: heldout/tire, x: -1.0, y: 2.0, yaw: 0.0}
+  - {model: heldout/ladder, x: 2.0, y: 2.0, yaw: 1.5708}
+  - {model: heldout/stop_sign, x: 4.5, y: 2.0, yaw: 0.0}
+  - {model: heldout/cable_reel, x: 7.0, y: 2.0, yaw: 0.0}
+  - {model: heldout/red_storage_box, x: -4.8, y: 3.8, yaw: 1.5708}
+  - {model: heldout/blue_duffel, x: -2.3, y: 3.8, yaw: 1.5708}
+  - {model: heldout/black_drum, x: 0.8, y: 3.8, yaw: 0.0}
+  - {model: heldout/sawhorse, x: 3.3, y: 3.8, yaw: 1.5708}
+  - {model: heldout/blue_round_sign, x: 5.8, y: 3.8, yaw: 0.0}
+  - {model: heldout/brown_barrel, x: 7.8, y: 3.8, yaw: 0.0}

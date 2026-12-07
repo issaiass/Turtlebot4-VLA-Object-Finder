@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sdf version="1.9">
+  <model name="heldout_red_storage_box">
+    <static>true</static>
+    <link name="body">
+      <collision name="body"><pose>0 0 0.15 0 0 0</pose><geometry><box><size>0.5 0.3 0.3</size></box></geometry></collision>
+      <visual name="body"><pose>0 0 0.15 0 0 0</pose><geometry><box><size>0.5 0.3 0.3</size></box></geometry><material><ambient>0.8 0.05 0.05 1</ambient><diffuse>0.8 0.05 0.05 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

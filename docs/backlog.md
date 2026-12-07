@@ -1,4 +1,4 @@
-# Backlog by status (snapshot 2026-12-06)
+# Backlog by status (snapshot 2026-12-07)
 
 Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
 the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
@@ -18,7 +18,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 1 | 2 | 0 |
 | 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 8 | 4 | 0 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
-| R | Reliability items | an operator, I want known failures fixed | **In progress** | 5 | 4 | 0 |
+| R | Reliability items | an operator, I want known failures fixed | **In progress** | 9 | 1 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
 | 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Done** | 18 | 0 | 0 |
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
@@ -34,9 +34,10 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 4 | 4 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
+| 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **73** | **122** | **37** |
+| | **Total (lowest-level items)** | | | **97** | **119** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -161,13 +162,14 @@ As an operator, I want known failures fixed.
 |---|---|---|
 | Second chair layout | - | Done |
 | SLAM in simulation | - | Done |
-| Decoy (yellow box) case | - | Pending |
+| Decoy (yellow box) case | - | Done |
 | Wheel-slip check and tight-spot viewpoint search | Built and unit tested | Done |
-| Wheel-slip check and tight-spot viewpoint search | Exercised with the robot moving | Pending |
+| Wheel-slip check and tight-spot viewpoint search | Wheel-slip check exercised with the robot moving | Done |
+| Wheel-slip check and tight-spot viewpoint search | Tight-spot viewpoint search exercised with the robot moving | Done |
 | Mission page connected to the agent | Built, checked with a mock robot | Done |
 | Mission page connected to the agent | Your simulator run from the page confirmed and recorded | Pending |
 | Refuse GPU runs when the model is on the CPU | Built and unit tested | Done |
-| Refuse GPU runs when the model is on the CPU | Checked against a real CPU fallback | Pending |
+| Refuse GPU runs when the model is on the CPU | Checked against a real CPU fallback | Done |
 
 ## Epic 20: Run index in SQLite (Done)
 
@@ -451,6 +453,33 @@ As a developer, I want measured and monitored perception.
 | 34.6 Robustness to lighting | - | Later / optional |
 | 34.7 Lidar and camera fusion | - | Later / optional |
 | 34.8 Perception monitoring | - | Later / optional |
+
+## Epic 36: Free-form instructions and any object (Done)
+
+As an operator, I want to type any sentence and name any object.
+
+| Task | Subtask | Status |
+|---|---|---|
+| 36.3 Phase A: measure first (no robot) | 36-A.1 Sentence set `benchmark/sentences.json`: 30 sentences in this first version (about 60 later), English and Spanish, with the goal each should give, in groups: plain find; with a place ("check aisle A for"); colour, size or state; relation (on, near, next to, behind); several objects; end actions (come home, go to a zone, turn around); objects outside the 13 known classes; typos; long or rambling text; unsupported requests; text that tries to change the rules | Done |
+| 36.3 Phase A: measure first (no robot) | 36-A.2 Runner that sends each sentence through the real model prompt and parser and scores: goal accepted, goal equal to the expected one, unsupported request refused with a clear reason. Three runs per sentence, so model variation shows | Done |
+| 36.3 Phase A: measure first (no robot) | 36-A.3 Baseline result in `docs/validation.md`, with the failures listed by group | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.1 Accept the common wrong shapes: attributes as an object (use its values), as a string, or longer than 4 (keep the first 4, and say so) | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.2 Labels in any language: letters with accents, hyphen, apostrophe, digits; still no control characters, quotes, slashes or markup, and a limit of 40 characters; labels used in file names are made safe | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.3 A relation to a known zone is left out and noted (a place cannot be checked). A relation to anything else that is not an earlier target stays refused, and the retry (36-B.4) is asked to fix it; a field naming a place on a target (zone, location, aisle) is left out and noted. As built; the goal has no step before the search, so a zone is never turned into one | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.4 One retry: when parsing fails, the model is shown its answer and the reason and asked once for corrected JSON; no second retry | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.5 Prompt examples are built from the current zone list and two or three different objects, so one example does not pull every answer toward it | Done |
+| 36.4 Phase B: read the model's answer more tolerantly | 36-B.6 Tests for each repair, for the safe-label rule (including an attempt to leave the photo folder), and for each rule in 36.2 | Done |
+| 36.5 Phase C: tell the operator what was understood | 36-C.1 The approval card says in plain words what the robot will look for, what it will do afterwards, and what it ignored or repaired, and why | Done |
+| 36.5 Phase C: tell the operator what was understood | 36-C.2 A request the robot cannot do (pick up, clean, move something, drive a set distance, change its rules) is refused before the model is asked, saying what the robot can do (reason code `TASK_UNSUPPORTED`). As built, a verb counts only at the start of a clause; a sentence that mixes a find with an unsupported part is refused whole. Also built: an end action or relation the sentence gives no word for is left out and noted; a state word ("sitting") the goal lacks is reported | Done |
+| 36.5 Phase C: tell the operator what was understood | 36-C.3 An unclear sentence (no object found) gives an example that fits the current scene, and the page placeholder shows a sentence that passes | Done |
+| 36.5 Phase C: tell the operator what was understood | 36-C.4 Re-run on the Phase A set and on a held-out set `benchmark/sentences_heldout.json` (34 sentences written before they were run; never used to tune): goal accepted and equal to the expected one must rise, and no unsupported or rule-changing sentence may be accepted | Done |
+| 36.6 Phase D: objects the robot has not been tuned for | 36-D.1 Held-out objects: about 6 objects added to the simulated warehouse that are not in the 13 classes (for example a toolbox, a ladder, a backpack, a fire extinguisher), each with a similar-looking decoy; the models used need a licence check first | Done |
+| 36.6 Phase D: objects the robot has not been tuned for | 36-D.2 Offline first: the detector and the identity check on photos of those objects (no robot), measured as in 34.2: accepted correct, accepted wrong (decoy), refused correct | Done |
+| 36.6 Phase D: objects the robot has not been tuned for | 36-D.3 For an object outside the 13 classes, decide how the identity check is made and how a result the check cannot be sure of is shown (see questions below) | Done |
+| 36.6 Phase D: objects the robot has not been tuned for | 36-D.4 Live trials of the held-out objects through the gateway, three each, as in the 18-trial benchmark; needs the operator's approval for robot motion | Done |
+| 36.7 Phase E: a changed scene | 36-E.1 A short guide: how to add objects to the world, zones to `zones.yaml`, and a map, and which files then change (none in `src/` for zones and objects) | Done |
+| 36.7 Phase E: a changed scene | 36-E.2 Test: a second zone file and a second world, nothing else changed; the sentence set is re-run with that file and the prompt, the zone check and the envelope follow it | Done |
+| 36.7 Phase E: a changed scene | 36-E.3 Re-run the 18-trial benchmark; it must stay at 18 of 18, or the change is not kept | Done |
 
 ## Epic 12: Showcase (In progress)
 

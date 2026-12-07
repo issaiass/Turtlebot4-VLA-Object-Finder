@@ -92,7 +92,7 @@ services:
     environment:
       <<: *ros-env
       SOFTWARE_RENDERING: '1'
-    command: [ros2, launch, vlm_nav_sim, sim.launch.py]
+    command: [ros2, launch, vlm_nav_sim, sim.launch.py, 'objects:=${SCENE_OBJECTS:-objects.yaml}']  # objects file in src/vlm_nav_sim/config/
   application:
     <<: *ros
     profiles: [simulation]

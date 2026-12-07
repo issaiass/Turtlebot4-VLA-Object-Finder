@@ -375,3 +375,23 @@ def test_second_view_points_leave_out_places_already_looked_from():
     assert points
     for point in points:
         assert math.dist(point, first) >= SECOND_VIEW_GAP_M and math.dist(point, second) >= SECOND_VIEW_GAP_M
+
+
+# ---- plan section 36, phase D: an object outside the known classes is accepted by colour alone ----
+
+@pytest.mark.parametrize("label,description,named", [
+    ("red toolbox", "red rectangular object", False),
+    ("red toolbox", "red toolbox", True),
+    ("red toolbox", "red toolboxes on the floor", True),
+    ("ladder", "white ladder", True),
+    ("ladder", "white object with horizontal bars", False),
+    ("red stop sign", "red circular sign with white center", True),
+    ("blue backpack", "blue object", False),
+    ("cable reel", "brown circular object", False),
+    ("blue barrel", "blue rectangular object", True),  # a known class: the word rules already compared by class
+    ("red", "red thing", True),  # nothing but a colour was asked for
+])
+def test_the_description_has_to_name_an_object_outside_the_known_classes(label, description, named):
+    from vlm_nav.perception import names_the_object
+
+    assert names_the_object(label, description) is named

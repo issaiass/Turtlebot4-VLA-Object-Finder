@@ -150,6 +150,13 @@
     $('route-title').textContent = agent ? 'Proposed goal' : 'Proposed route';
     $('approve').textContent = agent ? 'Approve goal' : 'Approve route';
     $('goal-end').hidden = !agent;
+    const notes = (m && agent && m.goal_notes) || [];
+    $('goal-notes').hidden = !notes.length;
+    $('goal-notes-list').replaceChildren(...notes.map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
     if (!m) return;
     if (agent) {
       m.targets.forEach((name) => {
@@ -468,9 +475,10 @@
           planned = await api('POST', '/api/agent/missions', body);
         } catch (error) {
           refresh();
-          if (error.code !== 'TASK_SCHEMA_INVALID') throw error;
-          throw new Error('The objects to find could not be read from that sentence. Name them plainly, for '
-            + 'example "find the blue barrel and come home". (' + error.message + ')');
+          if (error.code === 'TASK_SCHEMA_INVALID' || error.code === 'TASK_LANDMARK_UNKNOWN') {
+            throw new Error('The goal could not be read from that sentence. ' + error.message);
+          }
+          throw error;
         }
         state.mission = planned;
         startPolling();

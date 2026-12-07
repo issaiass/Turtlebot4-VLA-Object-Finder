@@ -122,6 +122,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Part | Status | Evidence |
 |---|---|---|
 | Single instruction to the robot (navigator and search) | Validated in simulation, recorded 2026-10-04 | [docs/validation.md](docs/validation.md) |
+| Changing the scene (objects, zones, map) | Guide checked 2026-12-07 | [docs/guide_changed_scene.md](docs/guide_changed_scene.md) |
 | Detection box convention (0–1000 coordinates) | Measured on the pinned container, 2026-11-26 | [docs/validation.md](docs/validation.md) |
 | Mission assistant: HTTPS login, plan, approve, run in simulation, PDF | Verified in the container on 2026-11-26 (both stops reached, photos saved, PDF written). Label defaults are a known defect. | [section 7](#7-test-the-mission-assistant), [docs/validation.md](docs/validation.md) |
 | Email report (Gmail, port 465) | Test email delivered on 2026-11-26; a mission report was sent once after approval (plan section 17) | [section 7](#7-test-the-mission-assistant) |

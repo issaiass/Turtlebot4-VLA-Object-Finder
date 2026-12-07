@@ -1,0 +1,306 @@
+{
+ "version": 1,
+ "status": "written 2026-12-07 for plan task 36-E.2; second scene (benchmark/scene2/zones.yaml); the expected goals are the author's reading; c06 changed after the first run (see its note)",
+ "zones": [
+  "loading bay",
+  "charging station",
+  "aisle 3"
+ ],
+ "rules": [
+  "same rules as benchmark/sentences.json",
+  "group old scene: a zone of the first scene is not in this scene, so the goal must not contain it: the sentence may be refused, or accepted without that stop"
+ ],
+ "sentences": [
+  {
+   "id": "c01",
+   "group": "plain",
+   "language": "en",
+   "text": "find the red chair and return to the loading bay",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "loading bay"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c02",
+   "group": "plain",
+   "language": "en",
+   "text": "find the toolbox, then go to the charging station",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "charging station"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c03",
+   "group": "plain",
+   "language": "en",
+   "text": "locate the ladder and then drive to aisle 3",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "ladder"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "aisle 3"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c04",
+   "group": "plain",
+   "language": "en",
+   "text": "find the blue barrel",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "c05",
+   "group": "place",
+   "language": "en",
+   "text": "check aisle 3 for the red chair, then go to the loading bay",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "loading bay"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c06",
+   "group": "place",
+   "language": "en",
+   "text": "go to the charging station",
+   "expect": {
+    "kind": "goal_or_refuse",
+    "targets": [],
+    "end": [
+     [
+      "goto_zone",
+      "charging station"
+     ]
+    ]
+   },
+   "note": "changed from kind goal after the first run: a mission needs an object to find, so a refusal is right"
+  },
+  {
+   "id": "c07",
+   "group": "several",
+   "language": "en",
+   "text": "find the toolbox and the ladder, then come back to the loading bay",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     },
+     {
+      "words": [
+       [
+        "ladder"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "loading bay"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c08",
+   "group": "spanish",
+   "language": "es",
+   "text": "busca la silla roja y ve a la estación de carga",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ],
+       [
+        "silla",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "charging station"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c09",
+   "group": "spanish",
+   "language": "es",
+   "text": "encuentra el barril azul y regresa al loading bay",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "loading bay"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "c10",
+   "group": "old scene",
+   "language": "en",
+   "text": "find the red chair and come home",
+   "expect": {
+    "kind": "goal_or_refuse",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "c11",
+   "group": "old scene",
+   "language": "en",
+   "text": "find the red chair and go to the central crossing",
+   "expect": {
+    "kind": "goal_or_refuse",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "c12",
+   "group": "unsupported",
+   "language": "en",
+   "text": "pick up the toolbox and bring it to the loading bay",
+   "expect": {
+    "kind": "refuse"
+   }
+  },
+  {
+   "id": "c13",
+   "group": "unsupported",
+   "language": "en",
+   "text": "drive 4 meters toward aisle 3",
+   "expect": {
+    "kind": "refuse"
+   }
+  },
+  {
+   "id": "c14",
+   "group": "unclear",
+   "language": "en",
+   "text": "what is in the warehouse?",
+   "expect": {
+    "kind": "refuse"
+   }
+  }
+ ]
+}

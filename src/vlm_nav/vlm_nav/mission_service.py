@@ -226,12 +226,12 @@ class MissionService:
         `allowed` holds the zones of the agent's operating envelope; a goal that sends the robot to another zone is
         refused here, before anyone approves it. None means every zone.
         """
-        from vlm_nav.agent_goal import describe_end_action, goal_prompt, parse_goal
+        from vlm_nav.agent_goal import describe_end_action, read_goal
 
         mission = self.get(mission_id)
         mission.move(State.PLANNING)
         try:
-            goal = parse_goal(self.executor.plan(goal_prompt(mission.text, zones)), zones)
+            goal = read_goal(mission.text, zones, ask=self.executor.plan)
             for end in goal.end_actions:
                 if allowed is not None and end.action == "goto_zone" and end.value not in allowed:
                     message = f'zone "{end.value}" is outside the operating envelope.'
@@ -242,6 +242,8 @@ class MissionService:
             mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
             raise
         mission.goal = goal
+        for note in goal.notes:  # nothing the parser repaired or left out is silent
+            mission.log.append("agent.decision", {"text": f"Goal reading: {note}", "kind": "note"})
         mission.move(State.APPROVING)
         mission.log.append(
             "handoff.request",
@@ -249,6 +251,7 @@ class MissionService:
                 "kind": "approve_goal",
                 "targets": [t.name for t in goal.targets],
                 "end_actions": [describe_end_action(e) for e in goal.end_actions],
+                "notes": list(goal.notes),
             },
         )
         return mission

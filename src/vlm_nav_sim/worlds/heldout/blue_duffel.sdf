@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sdf version="1.9">
+  <model name="heldout_blue_duffel">
+    <static>true</static>
+    <link name="body">
+      <collision name="bag"><pose>0 0 0.14 1.5708 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.55</length></cylinder></geometry></collision>
+      <visual name="bag"><pose>0 0 0.14 1.5708 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.55</length></cylinder></geometry><material><ambient>0.1 0.2 0.8 1</ambient><diffuse>0.1 0.2 0.8 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

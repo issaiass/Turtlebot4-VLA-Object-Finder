@@ -1,0 +1,31 @@
+# Envelope for the second scene (benchmark/scene2/zones.yaml); the same limits as the shipped file, other zones.
+version: 1
+zones:
+- loading bay
+- charging station
+- aisle 3
+area:
+  x_min: -15.1
+  x_max: 15.1
+  y_min: -25.0
+  y_max: 25.2
+speed:
+  max_linear_mps: 0.25
+  max_angular_rps: 1.0
+  back_out_mps: 0.05
+actions:
+- look
+- search_step
+- goto_zone
+- goto_landmark
+- rotate
+- remember
+- ask_user
+- finish
+- stop
+limits:
+  max_steps: 40
+  max_seconds: 2400
+  search_seconds: 180
+  repeat_limit: 3
+  corrections: 2

@@ -71,7 +71,7 @@ def _sidecar(path):
 def _item(path, clean, sha256, taken_at, pose):
     return {"photo": path, "image": clean if clean and Path(clean).is_file() else path, "sha256": sha256,
             "taken_at": taken_at, "pose": pose, "labels": [], "verdicts": [], "mission_id": None,
-            "mission_text": None, "report": None}
+            "mission_text": None, "report": None, "identity_named": None}
 
 
 def _add_words(item, texts):
@@ -126,6 +126,7 @@ def photo_items(conn, store):
         side = _sidecar(path)
         if side.get("label") and side["label"] not in item["labels"]:
             item["labels"].append(side["label"])
+        item["identity_named"] = side.get("identity_named")
         _add_words(item, [*item["labels"], side.get("identity_answer")])
         photos[path] = item
     return photos
@@ -153,6 +154,7 @@ def collect(store, robot_photos):
         item = _item(path=str(path), clean=str(path.with_name(path.stem + "_clean.png")), sha256=_sha256(path),
                      taken_at=taken, pose=None if pose is None else list(pose[:2]))
         item["labels"] = [label]
+        item["identity_named"] = side.get("identity_named")
         _add_words(item, [label, side.get("identity_answer")])
         photos[str(path)] = item
     return photos, skipped
@@ -179,7 +181,8 @@ def result(item, label=None, score=None):
     return {"verdict": verdict, "reason_code": code, "score": score, "labels": item["labels"],
             "caption": item["caption"], "pose": item["pose"], "taken_at": item["taken_at"],
             "mission_id": item["mission_id"], "mission_text": item["mission_text"], "sha256": item["sha256"],
-            "photo": item["photo"], "report": item["report"], "file_changed": changed}
+            "photo": item["photo"], "report": item["report"], "file_changed": changed,
+            "identity_named": item.get("identity_named")}
 
 
 def _confirmed_then_newest(items, label=None):

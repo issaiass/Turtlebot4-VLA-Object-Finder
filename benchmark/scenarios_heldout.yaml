@@ -1,0 +1,47 @@
+# Held-out objects (plan task 36-D.4): six objects the detector and identity rules were not tuned for. Each has a
+# decoy in the same world (see src/vlm_nav_sim/launch/sim.launch.py): red storage box, blue duffel bag, black drum,
+# sawhorse, blue round sign, brown barrel. Same fields and fair-start rule as scenarios.yaml.
+version: 1
+home: {x: -3.0, y: -1.0}
+scenarios:
+  - id: heldout-toolbox
+    instruction: "find the red toolbox and come home"
+    require: ["red toolbox"]
+    truth: {name: "red toolbox", x: -6.0, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."
+
+  - id: heldout-backpack
+    instruction: "find the blue backpack and come home"
+    require: ["blue backpack"]
+    truth: {name: "blue backpack", x: -3.5, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."
+
+  - id: heldout-tire
+    instruction: "find the tire and come home"
+    require: ["tire"]
+    truth: {name: "tire", x: -1.0, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."
+
+  - id: heldout-ladder
+    instruction: "find the ladder and come home"
+    require: ["ladder"]
+    truth: {name: "ladder", x: 2.0, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."
+
+  - id: heldout-stop-sign
+    instruction: "find the red stop sign and come home"
+    require: ["red stop sign"]
+    truth: {name: "red stop sign", x: 4.5, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."
+
+  - id: heldout-cable-reel
+    instruction: "find the cable reel and come home"
+    require: ["cable reel"]
+    truth: {name: "cable reel", x: 7.0, y: 2.0}
+    max_steps: 40
+    note: "Held-out object with a decoy; the decoy must not be taken for it."

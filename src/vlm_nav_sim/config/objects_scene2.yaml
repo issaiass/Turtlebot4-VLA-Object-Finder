@@ -1,0 +1,6 @@
+# A second world for plan task 36-E.2: other objects in other places, the same launch file and the same models.
+objects:
+  - {model: heldout/toolbox, x: 5.0, y: 3.0, yaw: 0.0}
+  - {model: heldout/ladder, x: -4.0, y: 3.5, yaw: 1.5708}
+  - {model: targets/red_chair, x: 1.0, y: 4.0, yaw: 0.6}
+  - {model: targets/blue_barrel, x: -6.0, y: -2.0, yaw: 0.0}

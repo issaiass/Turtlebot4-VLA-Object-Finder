@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sdf version="1.9">
+  <model name="heldout_stop_sign">
+    <static>true</static>
+    <link name="body">
+      <collision name="pole"><pose>0 0 0.5 0 0 0</pose><geometry><cylinder><radius>0.025</radius><length>1.0</length></cylinder></geometry></collision>
+      <visual name="pole"><pose>0 0 0.5 0 0 0</pose><geometry><cylinder><radius>0.025</radius><length>1.0</length></cylinder></geometry><material><ambient>0.6 0.6 0.62 1</ambient><diffuse>0.6 0.6 0.62 1</diffuse></material></visual>
+      <collision name="face"><pose>0 0 0.85 0 1.5708 0</pose><geometry><cylinder><radius>0.22</radius><length>0.03</length></cylinder></geometry></collision>
+      <visual name="face"><pose>0 0 0.85 0 1.5708 0</pose><geometry><cylinder><radius>0.22</radius><length>0.03</length></cylinder></geometry><material><ambient>0.8 0.05 0.05 1</ambient><diffuse>0.8 0.05 0.05 1</diffuse></material></visual>
+      <collision name="band"><pose>-0.035 0 0.85 0 1.5708 0</pose><geometry><cylinder><radius>0.16</radius><length>0.035</length></cylinder></geometry></collision>
+      <visual name="band"><pose>-0.035 0 0.85 0 1.5708 0</pose><geometry><cylinder><radius>0.16</radius><length>0.035</length></cylinder></geometry><material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual>
+      <collision name="base"><pose>0 0 0.02 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>0.04</length></cylinder></geometry></collision>
+      <visual name="base"><pose>0 0 0.02 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>0.04</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient><diffuse>0.08 0.08 0.08 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

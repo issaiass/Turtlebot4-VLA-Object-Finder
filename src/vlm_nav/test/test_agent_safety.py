@@ -82,10 +82,18 @@ def allowed_only(zone):
 def test_a_goal_that_ends_outside_the_envelope_is_refused_when_it_is_read(tmp_path):
     inside, outside = list(ZONES)[0], list(ZONES)[1]
     service, _world, client = gateway(tmp_path, zone=outside, envelope=allowed_only(inside))
-    answer = client.post("/api/agent/missions", json={"text": "find the red chair"})
+    answer = client.post("/api/agent/missions", json={"text": f"find the red chair and then go to the {outside}"})
     assert answer.status_code == 400
     assert answer.get_json()["error"]["code"] == "WAYPOINT_OUT_OF_BOUNDS"
     assert [m.state for m in service.missions.values()] == [State.FAILED]
+
+
+def test_a_trip_outside_the_envelope_that_the_sentence_does_not_ask_for_is_left_out(tmp_path):
+    inside, outside = list(ZONES)[0], list(ZONES)[1]
+    service, _world, client = gateway(tmp_path, zone=outside, envelope=allowed_only(inside))
+    answer = client.post("/api/agent/missions", json={"text": "find the red chair"})
+    assert answer.status_code == 201
+    assert answer.get_json()["end_actions"] == [] and "does not ask for" in answer.get_json()["goal_notes"][0]
 
 
 def test_a_goal_inside_the_envelope_is_accepted(tmp_path):

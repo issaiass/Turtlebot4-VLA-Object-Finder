@@ -45,7 +45,7 @@
         <h2 id="compose-title">New mission</h2>
         <form id="compose">
           <label for="text">What should the robot check?</label>
-          <textarea id="text" rows="3" placeholder="e.g. check aisle A for the red chair, then come home"></textarea>
+          <textarea id="text" rows="3" placeholder="e.g. find the blue barrel and come home"></textarea>
           <label class="check" id="approve-actions-row" hidden>
             <input id="approve-actions" type="checkbox"> Approve each action before the robot does it
           </label>
@@ -74,6 +74,10 @@
       <section id="route-card" class="card" hidden aria-labelledby="route-title">
         <h2 id="route-title">Proposed route</h2>
         <p id="goal-end" class="hint" hidden></p>
+        <div id="goal-notes" class="notice" hidden>
+          <strong>Changed or left out while reading your sentence:</strong>
+          <ul id="goal-notes-list"></ul>
+        </div>
         <ol id="stops" class="stops"></ol>
         <div class="row">
           <button id="approve" class="primary">Approve route</button>

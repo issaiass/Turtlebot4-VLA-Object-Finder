@@ -353,7 +353,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Open: second-PC and phone tests on the LAN | Log 2026-11-28 |
 | SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Fixed 2026-12-06: `scan_queue_size: 20` in `slam.yaml`. With the default queue (1) the map had 0 known cells after a 1.7 m move; with 20 it had 9176 | Log 2026-11-29 and 2026-12-06 |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
-| Decoy (yellow box) | Open. Run 5 passed; still listed open | Log 2026-11-29 |
+| Decoy (yellow box) | Checked 2026-12-06: 6 of 6 live-path trials (3 yellow box, 3 red chair, second layout) within 0.5 m, no identity error. The original geometry (chair about 11 m away) was not reproduced | Log 2026-11-29 |
 
 Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before each run):
 - `verify_demo` simulation: blue barrel passes; red chair (about 11 m) passes after the direct path steps closer (3 m steps, up to 3).
@@ -1311,3 +1311,90 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-05: task 20.13: benchmark results are kept in the store and indexed.
 - 2026-12-05: section 21 phase B: photo search built as an optional service.
 - 2026-12-05: section 21 phase C: mission search.
+
+## 36. Free-form instructions and any object (proposed 2026-12-06)
+
+Goal: the operator types an ordinary sentence, in English or Spanish, naming any object or place, and the robot either
+does it or says plainly what it did not understand. The warehouse, its zones and its objects can change without a code
+change.
+
+### 36.1 What is wrong today (measured 2026-12-06)
+
+- "check aisle A for the red chair, then come home" is refused. The model answered `"attributes":{"color":"red"}`
+  (an object, not a list) and `"relation":"on","relation_to":"aisle A"` three times out of three; the check reports
+  "attributes must be a list of at most 4 words", which blames the sentence. "find the red chair and come home" passed
+  three times out of three. The page's own placeholder is the failing sentence.
+- A label may only be lower-case a to z, digits and spaces, up to 40 characters (`agent_goal._WORDS`). Spanish
+  accents and "ñ", hyphens ("t-shirt") and apostrophes are refused, so "señal" or "caja de herramientas" may fail.
+- The model prompt has one example (a blue barrel, a central crossing). The zone list comes from `zones.yaml`, which has
+  two zones; a place the model names that is not a zone ("aisle A") has no meaning for the robot.
+- The identity check knows 13 object classes (`perception.CLASS_GROUPS`). For any other object it falls back to a text
+  comparison by the model. How well that works has not been measured.
+- Not measured: how the system treats requests it cannot do (pick up, clean, drive 5 m left), unclear sentences, typos,
+  or text that tries to change the rules.
+
+### 36.2 Rules that stay
+
+The validated goal keeps its limits: at most 8 targets, 6 end actions, 4 attributes, known zones only, the operating
+envelope (28-G.3), the operator's approval before the robot moves, and the stop button. The parser may repair the model's
+formatting; it may not invent a place, an object or an action that the sentence does not say. Anything repaired or
+ignored is shown to the operator before approval; nothing is dropped silently.
+
+### 36.3 Phase A: measure first (no robot)
+
+| Task | Work | Status |
+|---|---|---|
+| 36-A.1 | Sentence set `benchmark/sentences.json`: 30 sentences in this first version (about 60 later), English and Spanish, with the goal each should give, in groups: plain find; with a place ("check aisle A for"); colour, size or state; relation (on, near, next to, behind); several objects; end actions (come home, go to a zone, turn around); objects outside the 13 known classes; typos; long or rambling text; unsupported requests; text that tries to change the rules | Done 2026-12-06 |
+| 36-A.2 | Runner that sends each sentence through the real model prompt and parser and scores: goal accepted, goal equal to the expected one, unsupported request refused with a clear reason. Three runs per sentence, so model variation shows | Done 2026-12-06 |
+| 36-A.3 | Baseline result in `docs/validation.md`, with the failures listed by group | Done 2026-12-06 |
+
+### 36.4 Phase B: read the model's answer more tolerantly
+
+| Task | Work | Status |
+|---|---|---|
+| 36-B.1 | Accept the common wrong shapes: attributes as an object (use its values), as a string, or longer than 4 (keep the first 4, and say so) | Done 2026-12-06 |
+| 36-B.2 | Labels in any language: letters with accents, hyphen, apostrophe, digits; still no control characters, quotes, slashes or markup, and a limit of 40 characters; labels used in file names are made safe | Done 2026-12-06 |
+| 36-B.3 | A relation to a known zone is left out and noted (a place cannot be checked). A relation to anything else that is not an earlier target stays refused, and the retry (36-B.4) is asked to fix it; a field naming a place on a target (zone, location, aisle) is left out and noted. As built; the goal has no step before the search, so a zone is never turned into one | Done 2026-12-06 |
+| 36-B.4 | One retry: when parsing fails, the model is shown its answer and the reason and asked once for corrected JSON; no second retry | Done 2026-12-06 |
+| 36-B.5 | Prompt examples are built from the current zone list and two or three different objects, so one example does not pull every answer toward it | Done 2026-12-06 |
+| 36-B.6 | Tests for each repair, for the safe-label rule (including an attempt to leave the photo folder), and for each rule in 36.2 | Done 2026-12-06 |
+
+### 36.5 Phase C: tell the operator what was understood
+
+| Task | Work | Status |
+|---|---|---|
+| 36-C.1 | The approval card says in plain words what the robot will look for, what it will do afterwards, and what it ignored or repaired, and why | Done 2026-12-06 |
+| 36-C.2 | A request the robot cannot do (pick up, clean, move something, drive a set distance, change its rules) is refused before the model is asked, saying what the robot can do (reason code `TASK_UNSUPPORTED`). As built, a verb counts only at the start of a clause; a sentence that mixes a find with an unsupported part is refused whole. Also built: an end action or relation the sentence gives no word for is left out and noted; a state word ("sitting") the goal lacks is reported | Done 2026-12-06 |
+| 36-C.3 | An unclear sentence (no object found) gives an example that fits the current scene, and the page placeholder shows a sentence that passes | Done 2026-12-06 |
+| 36-C.4 | Re-run on the Phase A set and on a held-out set `benchmark/sentences_heldout.json` (34 sentences written before they were run; never used to tune): goal accepted and equal to the expected one must rise, and no unsupported or rule-changing sentence may be accepted | Done 2026-12-06 |
+
+### 36.6 Phase D: objects the robot has not been tuned for
+
+| Task | Work | Status |
+|---|---|---|
+| 36-D.1 | Held-out objects: about 6 objects added to the simulated warehouse that are not in the 13 classes (for example a toolbox, a ladder, a backpack, a fire extinguisher), each with a similar-looking decoy; the models used need a licence check first | Done 2026-12-06 (as built: 12 models from boxes, cylinders and spheres made by `scripts/dev/make_heldout_models.py`, so no licence to check; not yet placed in the launch file) |
+| 36-D.2 | Offline first: the detector and the identity check on photos of those objects (no robot), measured as in 34.2: accepted correct, accepted wrong (decoy), refused correct | Done 2026-12-06 |
+| 36-D.3 | For an object outside the 13 classes, decide how the identity check is made and how a result the check cannot be sure of is shown (see questions below) | Done 2026-12-06 (as built: the photo record says whether the description named the object; nothing else changes) |
+| 36-D.4 | Live trials of the held-out objects through the gateway, three each, as in the 18-trial benchmark; needs the operator's approval for robot motion | Done 2026-12-07 (16 of 18 trials found the object; see validation) |
+
+### 36.7 Phase E: a changed scene
+
+| Task | Work | Status |
+|---|---|---|
+| 36-E.1 | A short guide: how to add objects to the world, zones to `zones.yaml`, and a map, and which files then change (none in `src/` for zones and objects) | Done 2026-12-07 (docs/guide_changed_scene.md; the object list moved out of `sim.launch.py` into `src/vlm_nav_sim/config/objects.yaml`, so objects are data too) |
+| 36-E.2 | Test: a second zone file and a second world, nothing else changed; the sentence set is re-run with that file and the prompt, the zone check and the envelope follow it | Done 2026-12-07 (offline, plus the second object file checked in the running simulation; see validation) |
+| 36-E.3 | Re-run the 18-trial benchmark; it must stay at 18 of 18, or the change is not kept | Done 2026-12-07 (18 of 18 on the second run, after a fix; see validation) |
+
+### 36.8 Questions for the operator (answers change Phases C and D)
+
+1. A request that cannot be done or is unclear: refuse with a reason (proposed), or ask one clarifying question first?
+2. An object outside the 13 classes whose identity the check cannot confirm: store it as "unverified" and say so
+   (proposed, as photo search already does), or refuse to store it?
+3. Languages: English and Spanish only, or any language the model reads?
+4. New simulation objects: use free models with a compatible licence (proposed), or objects built for this project?
+
+### Done when
+
+Phase A and C show the sentence set accepted and correct at a rate recorded in `docs/validation.md`, with no
+unsupported or rule-changing sentence accepted; the held-out objects are measured offline and live with failures
+listed; a changed scene needs no code change; and the 18-trial benchmark still passes.

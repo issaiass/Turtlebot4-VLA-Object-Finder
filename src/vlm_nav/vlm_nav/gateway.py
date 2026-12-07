@@ -455,6 +455,7 @@ def _summary(mission, service=None):
     if goal is not None:
         summary["targets"] = [t.name for t in goal.targets]
         summary["end_actions"] = [describe_end_action(e) for e in goal.end_actions]
+        summary["goal_notes"] = list(goal.notes)  # what the goal reading repaired or left out (plan 36-C.1)
         summary["landmarks"] = mission.landmarks
         summary["approve_actions"] = mission.approve_actions
         waiting = None if service is None else service.pending_action(mission.id)

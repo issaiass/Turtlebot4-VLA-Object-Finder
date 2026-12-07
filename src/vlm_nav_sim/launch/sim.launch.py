@@ -1,9 +1,23 @@
 """Official TurtleBot 4 warehouse assets with a CPU navigation sensor preset."""
 from pathlib import Path
+
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, OpaqueFunction, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, Shutdown
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+
+def objects_in(context, share):
+    """The object entries of the objects file. A bare name is looked up in config/; a path is used as it is."""
+    name = LaunchConfiguration('objects').perform(context)
+    path = Path(name) if Path(name).is_absolute() else share/'config'/name
+    entries = yaml.safe_load(path.read_text())['objects']
+    for entry in entries:
+        if not (share/'worlds'/f"{entry['model']}.sdf").is_file():
+            raise RuntimeError(f"{path.name}: no model {entry['model']} under worlds/")
+    return entries
 
 
 def launch_scene(context):
@@ -25,22 +39,17 @@ def launch_scene(context):
                         arguments=['-world', 'warehouse', '-name', 'turtlebot4',
                                    '-file', str(robot), '-x', '-3.0', '-y', '-1.0', '-z', '0.02'],
                         output='screen'))
-    # Lightweight local objects for VLM selection from the home camera view.
-    # Each includes collision geometry for the existing lidar/costmap pipeline.
-    for target, x, y, yaw in (('red_chair', -1.0, 4.5, 0.6),  # second layout (2026-11-29): behind the start, tests the search (docs/validation.md)
-                              ('blue_barrel', 0.4, -1.85, 0.0),
-                              ('cardboard_box', 0.5, 0.0, 0.0),
-                              # Remote targets exercise the existing bounded map search.
-                              ('green_crate', -5.0, -0.75, 0.0),
-                              ('orange_cone', 3.0, -1.0, 0.0),
-                              ('yellow_box', 6.0, -1.0, 0.0)):
+    # Objects placed in the world: a file of model, x, y, yaw (config/objects.yaml, or the file named by the launch
+    # argument `objects`). A model is a path under worlds/ without .sdf. Each has collision geometry for the lidar and
+    # the costmap. Adding or moving an object is a change to that file only (docs/guide_changed_scene.md).
+    for entry in objects_in(context, share):
         actions.append(Node(package='ros_gz_sim', executable='create',
-                            arguments=['-world', 'warehouse', '-file',
-                                       str(share/'worlds'/'targets'/f'{target}.sdf'),
-                                       '-x', str(x), '-y', str(y), '-z', '0.0',
-                                       '-Y', str(yaw)], output='screen'))
+                            arguments=['-world', 'warehouse', '-file', str(share/'worlds'/f"{entry['model']}.sdf"),
+                                       '-x', str(entry['x']), '-y', str(entry['y']), '-z', '0.0',
+                                       '-Y', str(entry.get('yaw', 0.0))], output='screen'))
     return actions
 
 
 def generate_launch_description():
-    return LaunchDescription([OpaqueFunction(function=launch_scene)])
+    return LaunchDescription([DeclareLaunchArgument('objects', default_value='objects.yaml'),
+                              OpaqueFunction(function=launch_scene)])

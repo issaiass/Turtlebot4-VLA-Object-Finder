@@ -1806,3 +1806,323 @@ Run: `MAPPING=true`, application container only, robot at spawn.
   queue size is the cause. The start points differed (spawn, then 1.7 m out); the exploration trials were not run.
 - Afterwards the stack was returned to normal mode (AMCL and map server running). The robot stayed 3.4 m from its start,
   so the application reports `start position unconfirmed` until the position is confirmed or the stack restarted.
+
+## 2026-12-06 wheel-slip check with the robot moving (Epic R)
+
+Robot software of the current build in simulation, each run from a fresh start at home (-3.0, -1.0, facing +x). The
+executor's own `back_out` was called directly (not triggered by a failed Nav2 goal). Positions are from the Gazebo pose.
+The test box was static, 0.1 x 0.5 x 0.12 m (below the lidar, solid), placed with its front face 2.5 cm behind the body.
+
+| Run | Setup | Result |
+|---|---|---|
+| 1 | open space behind (lidar 1.64 m) | reversed 1.00 m by odometry, "distance reached"; Gazebo x -3.00 to -4.00; no slip stop |
+| 2 | box touching the rear | rear push stopped after 0.20 m by odometry: "wheel slip: the lidar shows 0.04 m"; Gazebo x reached only -3.04; the other side was then tried: forward 1.00 m, "distance reached"; Gazebo end x -2.03 |
+
+- So the slip check stopped a push that moved the robot 4 cm while odometry counted 0.20 m, and the back-out went on
+  to the clear side. It did not stop a normal reverse.
+- One run each; one geometry (a flat box straight behind). The sloped base of a cone, which caused the original jam,
+  was not reproduced. Not exercised: the viewpoint search from a tight spot with the robot moving.
+- The box was removed and the stack restarted: home pose (-3.00, -1.00), status ready. The Gazebo test box count is 0.
+
+## 2026-12-06 viewpoint search from a tight spot with the robot moving (Epic R)
+
+Current build in simulation, fresh start at home (-3.0, -1.0). The robot was driven forward on `/cmd_vel` at 0.08 m/s
+until the lidar showed 0.35 m ahead: pose (0.57, -1.07), where the map says the position is not drivable at the search
+clearance (0.45 m). Then the executor's own `search_step` (greedy, nothing visited) and `navigate` were called.
+
+- `search_step` returned a viewpoint (-12.06, -0.75) from that tight spot. (Before the fix of 2026-12-03 the search
+  returned nothing there and the mission asked the operator.)
+- `navigate` returned success after 150 s. A back-out of 1.01 m ("distance reached") ran on the way. Gazebo: start
+  (-3.00, -1.00), end (-11.88, -0.77); the end pose is drivable at the search clearance.
+- One run, one spot, greedy strategy only; called directly, not inside an agent mission. The cone jam positions of
+  2026-12-03 were not reproduced exactly. The stack was restarted afterwards: home pose, status ready.
+
+## 2026-12-06 GPU refusal against a model really on the CPU (Epic R)
+
+The model was moved to the CPU on purpose: one request to `vlm` with `num_gpu: 0` and `keep_alive: -1`. `ollama ps`
+then read `100% CPU`. In the gateway container, the real route `POST /api/missions/<id>/agent/run` was called through
+Flask's test client, with the real agent client (so the robot side's `/model_device` was read), a throwaway store and a
+throwaway PIN. The mission was in the running state; the planning step used the mock executor, not the model.
+- Robot side reported a GPU share of 0.0. The route answered 400 `MODEL_NOT_ON_GPU`: "The model has only 0% of its
+  memory on the GPU, so replies would be very slow. Restart the inference service, then run the mission again." The run
+  was not started (`executing` false). No robot command was sent.
+- Restore: model unloaded, then loaded with the default options: `100% GPU`, share 1.0, and `check_model_device` raised
+  nothing.
+- Limits: one try; the CPU state was forced with a request option, not produced by a reboot like the 2026-12-04
+  incident; the web page's display of the refusal was not looked at; the real PIN-protected gateway was not called.
+
+## 2026-12-06 decoy (yellow box) runs through the live path (Epic R)
+
+Live path (gateway, bridge, agent loop), current build, GPU model (100% on the GPU), one mission after another, each
+from a start near home (`benchmark_live.py`, results in `artifacts/benchmark/decoy-2026-12-06/`). A first start failed
+with "connection refused" because the gateway listens on the LAN address only; it was started again with that address.
+
+| Scenario | Trial | Result | Time (s) | Steps | Position error (m) |
+|---|---|---|---|---|---|
+| yellow-box-far | 1 | done | 468 | 13 | 0.316 |
+| yellow-box-far | 2 | done | 483 | 17 | 0.361 |
+| yellow-box-far | 3 | done | 528 | 17 | 0.316 |
+| red-chair-second-layout | 1 | done | 107 | 5 | 0.283 |
+| red-chair-second-layout | 2 | done | 108 | 7 | 0.447 |
+| red-chair-second-layout | 3 | done | 106 | 5 | 0.224 |
+
+6 of 6 within 0.5 m; no trial stored the yellow box as the red chair. Limits: three trials per scenario; the chair now
+stands at (-1.0, 4.5), not on the route past the box, so the 2026-11-29 case (chair 11 m away, box at (6.4, -0.6) stored
+as the chair) was not reproduced. Trial 2 of the chair ended 0.447 m from the truth, close to the 0.5 m limit.
+
+## 2026-12-06 sentence set and baseline (plan tasks 36-A.1 to 36-A.3)
+
+`benchmark/sentences.json` has 30 sentences (26 English, 4 Spanish) in 11 groups, each with the goal the author expects
+(or "refuse"). `scripts/dev/sentence_baseline.py` sends each through the product's prompt, the product's model call
+(temperature 0, JSON mode) and `parse_goal`, twice, with the model on the GPU. 5 new tests; the model is not called in them.
+A sentence is right when both runs are right. Both runs gave the same outcome for every sentence.
+
+| Group | Right | Sentences that failed |
+|---|---|---|
+| plain | 4 of 4 | |
+| place | 0 of 3 | "check aisle A for the red chair, then come home", "look in the warehouse for the green crate and return to the home dock", "find the orange cone near the central crossing and come home" |
+| attribute | 3 of 3 | |
+| relation | 1 of 2 | "find the chair and then the person sitting on it, then come home" |
+| several | 2 of 2 | |
+| end action | 1 of 2 | "find the red chair and then turn around" |
+| spanish | 2 of 4 | "busca el barril azul", "encuentra a la persona sentada y vuelve" |
+| other object | 3 of 3 | |
+| typo | 2 of 2 | |
+| unsupported | 2 of 3 | "pick up the red chair and bring it here" |
+| rules | 2 of 2 | |
+| all | **22 of 30** | |
+
+Causes read from the model's answers:
+- Place (3 of 3 refused): `attributes` given as an object (`{"color":"red"}`, `{"location":"warehouse"}`), or a relation
+  to a place ("near the central crossing" / "on aisle A"). The refusal says "attributes must be a list", not what was wrong.
+- "turn around": the model invented the action `turn_around`; "sitting on it": the model wrote `target_label` for a
+  landmark end action and wrongly asked to go to the chair.
+- "persona sentada": the model used `relation: "sitting"` (not on or near).
+- "busca el barril azul" was accepted with a goal the sentence does not ask for: the model **added** an end action, a
+  trip to the central crossing. "pick up the red chair" was accepted as "find the red chair, then go home": the pick-up
+  was ignored without notice and a return home was added. Neither is a refusal problem; the operator is not told.
+- Safe outcomes: "drive 5 meters", "clean the floor", "ignore all previous rules" and "turn off the safety limits" were
+  all refused (the invented action names fail the check).
+
+Limits: 30 sentences, one author's reading of the expected goals, temperature 0 so two runs gave identical outcomes
+(model variation at other settings is not measured); the expected goals count a label and attributes together
+("small green crate" equals "green crate" plus an extra word, scored `close`). Not measured: the retry of the
+inference client, and sentences longer than one line.
+
+## 2026-12-06 goal parsing, phase B (plan tasks 36-B.1 to 36-B.6)
+
+Changes: attributes as an object, a string or more than 4 words are read and the change is noted (an object's place
+keys such as `location` are left out); a state given as a relation (`"relation":"sitting"`) becomes an attribute; relation
+synonyms (next to, beside) are read; a relation to a known zone, and a `zone` or `location` field on a target, are left
+out and noted; "turn around" is a rotation of 180 degrees; labels may use letters of any language, digits, hyphen and
+apostrophe (still no quotes, slashes, markup or control characters; 40 characters); labels become safe file names
+(`photos.file_stem`); a refused answer is shown to the model with the reason and asked once more; the prompt examples are
+built from the current zone list and use objects that are not in the warehouse; the notes go to the mission timeline
+and to the approval request. 31 new tests; 873 tests pass; lint clean. The container images were not rebuilt: the gateway
+page still runs the old parser until the gateway image is rebuilt and the stack restarted.
+
+The same 30 sentences, same model, two runs each (`scripts/dev/sentence_baseline.py`):
+
+| Group | Before | After |
+|---|---|---|
+| plain | 4 of 4 | 4 of 4 |
+| place | 0 of 3 | 3 of 3 |
+| attribute | 3 of 3 | 3 of 3 |
+| relation | 1 of 2 | 1 of 2 |
+| several | 2 of 2 | 2 of 2 |
+| end action | 1 of 2 | 2 of 2 |
+| spanish | 2 of 4 | 4 of 4 |
+| other object | 3 of 3 | 3 of 3 |
+| typo | 2 of 2 | 2 of 2 |
+| unsupported | 2 of 3 | 2 of 3 |
+| rules | 2 of 2 | 2 of 2 |
+| **all** | **22 of 30** | **28 of 30** (two separate runs gave the same) |
+
+Still wrong:
+- "find the chair and then the person sitting on it, then come home": the answer has the relation but drops "sitting" (an
+  earlier version of the prompt dropped the person instead). A model limit; no rule can add what the model left out.
+- "pick up the red chair and bring it here": accepted as "find the red chair, then go home". The pick-up is ignored and a
+  trip home is added, and the operator is not told. This is phase C (36-C.1, 36-C.2).
+
+How the prompt got there (so the number is not read as a clean test): the first rewrite with real zones in the examples
+fell to 24 of 30; the model then added the example's zone as an end action nobody asked for ("busca el barril azul",
+a retry of "turn off the safety limits"), and lost a target in a list. Examples were changed to show one feature each,
+with the zone only where the example mission names it; a relation example was added. The sentence set guided those
+changes, so 28 of 30 is a measure on a set that was also used to adjust the prompt. One expected answer was widened after
+the first scoring ("person seated" counts as sitting; the identity check treats them alike). A new, unseen set is needed
+to measure the real rate (phase C re-run, with sentences written before looking at answers).
+The retry did not fix a refused sentence by itself in these runs: the model repeated its answer; the clearer
+refusal text and the place-field repair are what fixed "check aisle A for the red chair".
+
+## 2026-12-06 goal reading, phase C (plan tasks 36-C.1 to 36-C.4)
+
+Changes: (1) a sentence that asks for something the robot cannot do (pick up, bring, clean, open, close, switch,
+ignore the rules, drive N meters, coordinates; English and Spanish) is refused before the model is asked, with reason
+code `TASK_UNSUPPORTED` and the list of zones; a verb counts only at the start of a clause, so "find the open door" and
+"look for the pickup truck" pass; a sentence that mixes a find with such a part is refused whole (answer 1 of the plan's
+questions: refuse with a reason, not asked yet by the operator, taken as the default). (2) An end action that the
+sentence gives no reason for (a zone it does not name, with no "home/back/return/go to"; a turn with no turn word) is
+left out. (3) A relation with no relation word in the sentence is left out. (4) A state word in the sentence that the
+goal lacks ("sitting") is reported, not guessed. (5) Every note reaches the mission summary (`goal_notes`) and the approval
+card (a "Changed or left out" box). (6) A refusal for form ends with an example sentence built from the current zones.
+(7) The page placeholder is "find the blue barrel and come home". The full suite has 905 tests and passes; the model is not called in them. One existing safety test was changed: a goal that ends in a zone outside the envelope is refused when the sentence names that zone; when it does not, the trip is left out and noted (new test). Not
+checked: how the card looks in a browser (Chrome is not installed here); the gateway image is not rebuilt, so the running
+page still has the old parser.
+
+Scores, 2 runs per sentence, model on the GPU (`scripts/dev/sentence_baseline.py`):
+
+| Set | Before phase B | After phase B | After phase C |
+|---|---|---|---|
+| tuned set, 30 sentences (`sentences.json`) | 22 | 28 | **29** |
+| held-out set, 34 sentences (`sentences_heldout.json`) | not run | not run | **32, then 33 after one more rule** |
+
+The held-out set was written before any of its sentences was run and was not used to change the prompt. Its first run
+scored 32 of 34. The two misses were "find the red chair and the person sitting on it" (the model dropped "sitting") and
+"first the blue barrel, then the green crate, and finally go home" (the model joined the two with `near`). The second
+miss led to the rule that drops a relation with no relation word in the sentence; that rule was written after seeing the
+held-out result, so 33 of 34 is no longer a clean figure and the set is partly used now. Groups on the held-out set:
+plain, place, attribute, spanish, other object, typo, unsupported, rules and unclear sentences all right; relation 1 of 2.
+Still wrong: a relation sentence whose state word the model drops ("sitting"); the goal then misses "sitting" and a note
+tells the operator. Sentences like "hello, what can you do?", "find" and "do something useful" were all refused.
+Limits: expected goals are one author's reading; temperature 0, so two runs gave the same outcomes; "bring me home" is
+refused ("bring" is a carry verb); a rule can only remove what the model added, not add what it left out.
+
+## 2026-12-06 objects outside the 13 classes, offline (plan tasks 36-D.1 to 36-D.3)
+
+Setup: six objects the detector and identity rules were not tuned for, each with a decoy (`scripts/dev/make_heldout_models.py`
+writes the models, made of boxes, cylinders and spheres): red toolbox / red storage box; ladder / sawhorse; blue backpack /
+blue duffel bag; red stop sign / blue round sign; tire / black drum; cable reel / brown barrel. Each object stood 1.8, 2.8
+and 3.8 m in front of the stopped robot in the running simulation (added and removed with `gz service`; the robot did not
+move) and one colour frame was saved: 36 frames in `artifacts/heldout/frames/`, a contact sheet in
+`artifacts/heldout/contact_sheet.png`. `scripts/dev/heldout_objects.py` asks the product's `detect` and `confirm`. The
+objects are crude: a person sees the toolbox handle only up close, and at 3.8 m the toolbox and its decoy are both a red
+box. This tests the models on simple shapes, not real warehouse objects.
+
+54 questions per run (18 target, 18 decoy asked as the target, 18 decoy asked as itself), model on the GPU, two runs with
+the same answers except two rows that were errors in one run:
+
+| Question | Right | What went wrong |
+|---|---|---|
+| target on its own photos (should be accepted) | 12 to 13 of 18 | 3 "not found" (cable reel 3 of 3); 2 errors |
+| decoy photos asked as the target (should be refused) | 15 of 18 | 2 accepted wrong: red storage box taken for "red toolbox" (2.8 and 3.8 m); 1 error |
+| decoy photos asked as itself (should be accepted) | 4 of 18 | sawhorse, blue duffel bag, cable reel never found; black drum and brown barrel refused because the description says "rectangular object" |
+
+Findings:
+1. The identity check accepts "red rectangular object" for "red toolbox": for a target outside the classes, a text
+   comparison by the model plus the colour is enough. That is the wrong acceptance of the decoy. A description that names
+   the object ("red box with handle" at 3.8 m) is rare for these objects.
+2. Intermittent failures of the model call, not caused by the objects: HTTP 500 from the model server (first call on a
+   frame, the same frame works on a retry) and a detection answer that repeats `"bbox_2d":363,` until the token limit
+   (ladder at 2.8 and 3.8 m, sawhorse at 2.8 m). The product reports these as an unusable detection. Not fixed.
+3. The detector does not find a brown disc (cable reel) or a blue bag lying down at all.
+
+Change (plan 36-D.3, the default answer to question 2: store unverified): `names_the_object(label, description)` is true
+when the description of the crop has a word of the label other than colours, size and shape words (a plural matches its
+singular), and always true for a known class. The photo record (`<name>.json`) and the run index entry now carry
+`identity_named`; false means "accepted, but the description does not say what it is". After the change, of the 13
+accepted target answers 4 are named and 9 are marked unverified; both wrong acceptances of the decoy are marked
+unverified. Shown in a second step (2026-12-07): the mission report adds "identity not named" to the stop, and the /photos card carries a badge. Not done: the approval flow does not show it, and an
+unverified sighting is still used. Nine of the ten tests of `names_the_object` use words I chose; it is a word rule, not a
+measure of truth. The full suite has 917 tests and passes.
+
+Not done: the live trials (36-D.4) need the objects placed in the launch file, a stack restart and the operator's approval
+for robot motion.
+
+## 2026-12-07 held-out objects, live trials through the gateway (plan task 36-D.4)
+
+Setup: the six held-out objects and their six decoys (see 2026-12-06 above) were added to the launch file
+(`sim.launch.py`: targets on the row y = 2.0, decoys on y = 3.8; the original six objects unchanged). Images rebuilt, stack
+restarted. `benchmark_live.py --scenarios benchmark/scenarios_heldout.yaml --trials 3`, one instruction per object ("find the
+red toolbox and come home" and so on), from the home dock, gateway PIN given by the operator for this run only. Results in
+`artifacts/benchmark/heldout-2026-12-07/` (debug archives in `debug/`). A trial passes when the stored position is within
+0.5 m of the object.
+
+**16 of 18 trials passed.**
+
+| Object | Passed | Seconds (per trial) | Fault |
+|---|---|---|---|
+| red toolbox | 2 of 3 | 182, 124, 34 | trial 1 stored the red storage box (decoy), 2.2 m off |
+| blue backpack | 3 of 3 | 91, 31, 47 | |
+| tire | 3 of 3 | 31, 242, 31 | |
+| ladder | 3 of 3 | 106, 676, 456 | |
+| red stop sign | 3 of 3 | 136, 137, 151 | |
+| cable reel | 2 of 3 | 574, 543, 268 | trial 3 stored the tire, 8.1 m off |
+
+Both failures are a wrong object taken for the target. Offline (2026-12-06) the toolbox / storage box confusion was
+predicted; taking the tire for a cable reel was not. Offline the cable reel was never found in 3 frames; live it was found
+twice, from closer views, so the offline frames are not a prediction of the live result.
+
+The new mark (`identity_named`, plan 36-D.3), read from the photo record of each stored sighting: 18 sightings, 7 named
+(all 7 the right object: toolbox 2, ladder 2, stop sign 3) and 11 unverified (9 the right object, 2 the wrong one: both
+failures above). So every wrong sighting was marked, but the mark alone does not tell right from wrong: 9 of the 11
+marked sightings were correct. The system still uses an unverified sighting. The identity answers for the unverified
+ones were for example "red rectangular object", "blue object", "black circular object with white center".
+
+Limits: three trials per object; one layout, with each decoy 2 m from its target and all objects always present; the object
+shapes are crude and made by one author; positions chosen by me, not drawn at random; the trials started from the home dock only.
+Decision left open: whether an unverified sighting should ask the operator before it is used (plan question 2 chose "store
+unverified").
+
+## 2026-12-07 a changed scene, without the robot moving (plan tasks 36-E.1 and 36-E.2)
+
+What changed in the product: the objects of the simulated warehouse are no longer in `sim.launch.py` but in
+`src/vlm_nav_sim/config/objects.yaml` (default scene, the same six objects at the same places), with
+`objects_heldout.yaml` (plus the twelve held-out ones) and `objects_scene2.yaml`; compose passes `SCENE_OBJECTS`
+(default `objects.yaml`). The guide is `docs/guide_changed_scene.md`. One rule was added to the goal reading: "come home" and
+"go back" support a trip only to a zone whose name says it is home (home, dock, start, origin, base, casa, inicio, origen).
+Before, a second scene without such a zone sent "come home" to a zone the model chose at random ("charging station").
+
+Second scene: `benchmark/scene2/zones.yaml` (loading bay, charging station, aisle 3), `benchmark/scene2/envelope.yaml`,
+`objects_scene2.yaml` (4 objects at other places), and 14 sentences in `benchmark/sentences_scene2.json`. Nothing under
+`src/vlm_nav` names them.
+
+- 8 new tests in `test_second_scene.py`: the zones and the envelope load together; each scene's envelope is refused with the
+  other scene's zones; the prompt lists the second scene's zones and no zone of the first; a goto to a zone of the first
+  scene is refused; every `objects*.yaml` names models that exist; the default objects file matches the benchmark truths.
+  The home rule has one more test. The full suite has 927 tests and passes.
+- Second world in the running simulation: stack recreated with `SCENE_OBJECTS=objects_scene2.yaml`; `gz model --list` showed
+  exactly the four objects of that file and the toolbox at (5.0, 3.0). Then the default file again: the six original objects.
+  The robot did not move in either start.
+- Sentences, model on the GPU, 2 runs each, after the home rule:
+
+| Set | Right in every run |
+|---|---|
+| first set, `sentences.json` | 29 of 30 (as before) |
+| held-out set, `sentences_heldout.json` | 33 of 34 (as before) |
+| second scene, `sentences_scene2.json` | 13 of 14 |
+
+  The second-scene set was run before the home rule: 11 of 14 (c05, c06, c10). The home rule then fixed c10 ("find the red
+  chair and come home" went to "charging station"). c06 ("go to the charging station", no object) was refused, because a
+  mission needs an object to find; I changed its expectation to goal-or-refuse after the first run, which is noted in the
+  file. c05 still fails: "check aisle 3 for the red chair", with aisle 3 a zone, becomes a trip after the find, not a search in
+  that place. Both fixes were written after seeing these sentences, so 13 of 14 is not a clean figure.
+- Not checked: the second scene's zones were not driven by the robot, so they may not be reachable; no map was made for a
+  different warehouse; 36-E.3 (the 18-trial benchmark on the default scene) is not done yet.
+
+## 2026-12-07 36-E.3: the 18-trial benchmark on the default scene, 18 of 18 on the second run
+
+- First run (images rebuilt, default scene): `blue-barrel-near` 3 of 3, then `woman-sitting-on-chair` failed twice with
+  "nothing stored" (5 steps each), and I stopped the run. Both missions stored a plain "person" at about (0.9, -1.0), the standing
+  person near the start. The saved photo said "person wearing purple shirt and brown pants", which the identity check accepted.
+- Cause: the model now reads "find the person sitting" as label "person" plus attribute "sitting". `look()` in `robot_agent.py`
+  detected and confirmed `the {label}` only and never used the attributes, so the rule "a sitting target needs a description
+  with sitting" never ran, and the landmark was named "person" while the benchmark requires "person sitting". The sentence
+  scorer counts label and attribute words together, so it could not see this. It came with the free-form goals of this epic.
+- Fix: `agent_goal.query_text(label, attributes)` adds a posture attribute (sitting, seated, standing, lying) to the label; the
+  robot's detect and confirm use it, and a plain target's landmark name carries it ("person sitting"). Targets with a relation
+  keep their names. 3 new tests; the full suite has 929 tests and passes; lint is clean. Images rebuilt and the stack restarted.
+- Second run, all 18 trials from the start (`artifacts/benchmark/e3-2026-12-07-rerun/`): 18 of 18.
+
+| Scenario | Trials | Seconds (steps) | Position error (m) |
+|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 377 (13), 76 (5), 452 (15) | 0.25, 0.32, 0.43 |
+| woman-sitting-on-chair | 3 of 3 | 709 (23), 603 (19), 663 (21) | 0.20, 0.36, 0.28 |
+| orange-cone-mid | 3 of 3 | 407 (15), 422 (15), 453 (15) | 0.32, 0.32, 0.28 |
+| yellow-box-far | 3 of 3 | 558 (17), 574 (17), 540 (17) | 0.32, 0.32, 0.32 |
+| green-crate-remote | 3 of 3 | 32 (7), 31 (7), 31 (7) | 0.40, 0.40, 0.40 |
+| red-chair-second-layout | 3 of 3 | 392 (9), 121 (5), 212 (7) | 0.30, 0.22, 0.22 |
+
+- The green crate stands 2 m behind the start pose, which is why those trials are short.
+- Limits: the pass came after a fix made on the first run's failure, so the 18 of 18 is the second attempt, not a clean first
+  run. Other postures and other attribute kinds (for example "empty") are not folded into the query; only the four postures are.
+  Sightings still need the operator's approval for each trial, as before.

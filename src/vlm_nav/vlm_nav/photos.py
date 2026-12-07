@@ -20,6 +20,16 @@ def last_photo_number(folder):
     return max((int(match.group(1)) for match in found if match), default=0)
 
 
+_UNSAFE_STEM = re.compile(r"[^\w-]+")
+MAX_STEM = 40
+
+
+def file_stem(label):
+    """A label as the start of a file name: letters, digits, `_` and `-` only, so no label can leave its folder."""
+    stem = _UNSAFE_STEM.sub("_", str(label).strip().lower()).strip("_.-")[:MAX_STEM]
+    return stem or "object"
+
+
 def unused_path(folder, stem):
     """`<folder>/<stem>.png`, or the first `<stem>_<number>.png` that does not exist yet."""
     path, number = Path(folder) / f"{stem}.png", 1
@@ -37,7 +47,7 @@ def describe_photo(path):
     path = Path(path)
     clean = path.with_name(path.stem + "_clean.png")
     entry = {"path_annotated": str(path), "path_clean": str(clean) if clean.is_file() else None, "sha256": None,
-             "taken_at": None, "pose": None, "box": None}
+             "taken_at": None, "pose": None, "box": None, "identity_named": None}
     try:
         entry["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         taken = path.stat().st_mtime
@@ -49,6 +59,7 @@ def describe_photo(path):
         pose = record.get("robot_pose")
         entry["pose"] = None if pose is None else [float(pose[0]), float(pose[1])]
         entry["box"] = record.get("box")
+        entry["identity_named"] = record.get("identity_named")
     except (OSError, ValueError, TypeError, IndexError, AttributeError):
         pass  # a plain photo (a plan mission) has no record beside it
     return entry
@@ -80,7 +91,7 @@ def draw_tag(image, box, text, colour=(0, 0, 255)):
                 thickness=weight, lineType=cv2.LINE_AA)
 
 
-def write_photo_record(path, bgr, box, label, identity, pose, score=None, similarity=None):
+def write_photo_record(path, bgr, box, label, identity, pose, score=None, similarity=None, identity_named=None):
     """Write <name>.png (boxed), <name>_clean.png (the frame the model saw) and <name>.json (what was decided)."""
     path = Path(path)
     annotated = bgr.copy()
@@ -91,7 +102,8 @@ def write_photo_record(path, bgr, box, label, identity, pose, score=None, simila
     cv2.imwrite(str(path.with_name(path.stem + "_clean.png")), bgr)
     record = {"label": label, "box": [x1, y1, x2, y2], "identity_answer": identity, "robot_pose": pose,
               "score": None if score is None else round(float(score), ndigits=4),
-              "similarity": None if similarity is None else round(float(similarity), ndigits=4)}
+              "similarity": None if similarity is None else round(float(similarity), ndigits=4),
+              "identity_named": identity_named}  # False: accepted, but the description does not say what it is
     path.with_suffix(".json").write_text(json.dumps(record, indent=1), encoding="utf-8")
 
 

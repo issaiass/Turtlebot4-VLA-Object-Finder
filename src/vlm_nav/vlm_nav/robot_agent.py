@@ -40,6 +40,7 @@ from tf2_ros import Buffer, TransformListener
 
 from vlm_nav import detection_marks
 from vlm_nav.agent_loop import AgentLoop
+from vlm_nav.agent_goal import query_text
 from vlm_nav.envelope import EnvelopeError, load_checked
 from vlm_nav.escape import (
     FORWARD,
@@ -58,10 +59,11 @@ from vlm_nav.escape import (
 )
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.goal_stop import hold_goal
-from vlm_nav.photos import last_photo_number, write_diagnostic, write_photo_record
+from vlm_nav.photos import file_stem, last_photo_number, write_diagnostic, write_photo_record
 from vlm_nav.model_device import read_gpu_share
 from vlm_nav.perception import (
     approach_toward_box,
+    names_the_object,
     ObjectNotFound,
     PerceptionError,
     TURN,
@@ -662,12 +664,12 @@ class RobotExecutor(Node):
         bgr = self.bridge.imgmsg_to_cv2(color, "bgr8")
         box = None
         try:
-            box, _ = self.backend.detect(bgr, f"the {label}")
+            box, _ = self.backend.detect(bgr, f"the {query_text(label, attributes)}")
             # A box cut off at the left or right is a partly visible object: not used. Top and bottom may be cut:
             # a tall object seen from close up is still located by its width and the depth in view.
             require_complete_box(box, bgr.shape[1], bgr.shape[0], sides_only=True)
             # Identity check on a crop, as in the navigator: a detection must be confirmed before it is used.
-            identity = self.backend.confirm(bgr, box, f"the {label}")
+            identity = self.backend.confirm(bgr, box, f"the {query_text(label, attributes)}")
         except (ObjectNotFound, UnusableDetection) as exc:
             self._save_no_target(label, bgr, type(exc).__name__, str(exc))
             if box is not None:
@@ -882,12 +884,14 @@ class RobotExecutor(Node):
     def _save_photo(self, bgr, box, label, identity=None, score=None, similarity=None):
         """Save the annotated photo, plus the clean frame and a record (box, identity answer, pose) for diagnosis."""
         self._photo_count += 1
-        path = self.photo_dir / f'{label.replace(" ", "_")}_{self._photo_count:04d}.png'
+        path = self.photo_dir / f"{file_stem(label)}_{self._photo_count:04d}.png"
         try:
             pose = [round(float(v), 3) for v in self.pose]
         except Exception:  # noqa: BLE001 - the record is diagnostic; a missing pose must not stop the sighting
             pose = None
-        write_photo_record(path, bgr, box, label, identity, pose, score=score, similarity=similarity)
+        named = None if identity is None else names_the_object(label, identity)
+        write_photo_record(path, bgr, box, label, identity, pose, score=score, similarity=similarity,
+                           identity_named=named)
         return str(path)
 
     def scan(self, queries, headings=8):
