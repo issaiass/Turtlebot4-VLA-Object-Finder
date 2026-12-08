@@ -27,6 +27,7 @@
     <span id="sb-mode" class="pill">mode: ?</span>
     <span id="sb-robot" class="pill">robot: ?</span>
     <span id="sb-mission" class="pill">mission: none</span>
+    <span id="sb-role" class="pill">role: ?</span>
     <span id="sb-event" class="event">No event yet.</span>
   </div>
 
@@ -62,6 +63,9 @@
           <textarea id="text" rows="3" placeholder="e.g. find the blue barrel and come home"></textarea>
           <label class="check" id="approve-actions-row" hidden>
             <input id="approve-actions" type="checkbox"> Approve each action before the robot does it
+          </label>
+          <label class="check" id="sighting-ask-row" hidden>
+            <input id="sighting-ask" type="checkbox"> Ask me before storing a sighting whose identity was not named
           </label>
           <div class="row">
             <select id="language" aria-label="Language">
@@ -116,7 +120,25 @@
           <button type="button" id="action-all" class="ghost">Approve all remaining</button>
         </div>
         <button type="button" id="action-stop" class="danger wide">STOP</button>
-        <p class="hint">Deny pauses the mission without running the action.</p>
+        <p id="action-hint" class="hint">Deny pauses the mission without running the action.</p>
+      </section>
+
+      <section id="manual-card" class="card" hidden aria-labelledby="manual-title">
+        <h2 id="manual-title">Drive by hand</h2>
+        <p class="hint">Taking over pauses the mission and stops the robot. The robot moves only while you hold a
+          button, at a low speed, and stops by itself half a second after the page stops sending. It does not plan
+          around people: watch the camera. The mission stays paused until you resume it.</p>
+        <button type="button" id="manual-start" class="ghost wide">Take over</button>
+        <div id="manual-pad" hidden>
+          <div class="padgrid" role="group" aria-label="Hold a button to drive">
+            <button type="button" class="pad" id="pad-fwd" data-linear="1" data-angular="0" aria-label="Forward">&uarr;</button>
+            <button type="button" class="pad" id="pad-left" data-linear="0" data-angular="1" aria-label="Turn left">&larr;</button>
+            <button type="button" class="pad" id="pad-right" data-linear="0" data-angular="-1" aria-label="Turn right">&rarr;</button>
+            <button type="button" class="pad" id="pad-back" data-linear="-1" data-angular="0" aria-label="Back">&darr;</button>
+          </div>
+          <p id="manual-status" class="hint" role="status">Hold a button, or the arrow keys, to drive.</p>
+          <button type="button" id="manual-end" class="primary wide">Give control back</button>
+        </div>
       </section>
 
       <section id="correction-card" class="card" hidden aria-labelledby="correction-title">
@@ -136,6 +158,27 @@
         </div>
         <p class="hint">Nothing moves until you approve. An approved change waits for the robot's current action to end;
           use STOP to interrupt.</p>
+      </section>
+
+      <section id="map-card" class="card" aria-labelledby="mv-title">
+        <h2 id="mv-title">Map</h2>
+        <p class="hint">Read only. Nothing on this map moves the robot. With the map focused, arrow keys pan, + and - zoom, 0 resets.</p>
+        <div class="mapbox">
+          <canvas id="mv-canvas" aria-label="Map with the robot, path, stops and landmarks" tabindex="0"></canvas>
+          <p id="mv-empty" class="hint">No map yet.</p>
+        </div>
+        <div class="row">
+          <button type="button" id="mv-in" class="ghost" aria-label="Zoom in">+</button>
+          <button type="button" id="mv-out" class="ghost" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="mv-reset" class="ghost">Fit</button>
+        </div>
+        <div class="layers" role="group" aria-label="Map layers">
+          <label><input type="checkbox" id="mv-path" checked> Path</label>
+          <label><input type="checkbox" id="mv-stops" checked> Stops</label>
+          <label><input type="checkbox" id="mv-landmarks" checked> Landmarks</label>
+          <label><input type="checkbox" id="mv-costmap"> Costmap</label>
+        </div>
+        <p id="mv-info" class="hint" role="status"></p>
       </section>
 
       <section id="found-card" class="card" hidden aria-labelledby="found-title">
@@ -306,5 +349,7 @@
   <script src="/static/mission.js" defer></script>
   <script src="/static/photos.js" defer></script>
   <script src="/static/navigator.js" defer></script>
+  <script src="/static/mapview.js" defer></script>
+  <script src="/static/manualdrive.js" defer></script>
 </body>
 </html>

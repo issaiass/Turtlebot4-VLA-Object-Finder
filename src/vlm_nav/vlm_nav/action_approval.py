@@ -30,6 +30,7 @@ class Pending:
     id: str
     text: str
     expires: float  # wall-clock time, for the page
+    sighting: bool = False  # a question about a sighting, not an action: "approve all remaining" does not apply
 
 
 class ApprovalGate:
@@ -51,7 +52,7 @@ class ApprovalGate:
         with self._changed:
             return None if self._answer is not None or self._cancelled else self._pending
 
-    def ask(self, text, opened=None, abandoned=None, poll=0.5):
+    def ask(self, text, opened=None, abandoned=None, poll=0.5, sighting=False):
         """Wait for the operator's decision on the action described by `text`.
 
         `opened` is called once the action can be answered. `abandoned` is checked while waiting, and ends the wait
@@ -60,9 +61,9 @@ class ApprovalGate:
         with self._changed:
             if self._cancelled:
                 return STOPPED
-            if self._all:
+            if self._all and not sighting:
                 return AUTOMATIC
-            self._pending = Pending(secrets.token_hex(8), text, self._wall() + self.seconds)
+            self._pending = Pending(secrets.token_hex(8), text, self._wall() + self.seconds, sighting=sighting)
             self._answer = None
         deadline = self._clock() + self.seconds
         try:
@@ -94,7 +95,7 @@ class ApprovalGate:
             if self._cancelled or waiting is None or waiting.id != request_id or self._answer is not None:
                 raise RejectedInput(MISSION_STATE_INVALID, "That action is no longer waiting for an answer.")
             self._answer = decision
-            self._all = self._all or decision == APPROVED_ALL
+            self._all = self._all or (decision == APPROVED_ALL and not waiting.sighting)
             self._changed.notify_all()
 
     def cancel(self):

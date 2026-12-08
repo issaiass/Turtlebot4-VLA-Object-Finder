@@ -14,3 +14,7 @@ project. Original resource URLs and pinned versions are recorded in
 scripts/runtime/warehouse_assets.lock.json. Runtime preparation reduces sensor rates,
 keeps OAK-D/RPLIDAR, resolves resources locally, and substitutes a Gazebo
 differential-drive plugin for the Create3 hardware/docking stack.
+
+vlm_nav/data/haarcascade_frontalface_default.xml: OpenCV frontal face detector by Rainer Lienhart, under the
+Intel License Agreement for Open Source Computer Vision Library (the licence text is in the file header).
+Used only to blur faces in photos and reports.

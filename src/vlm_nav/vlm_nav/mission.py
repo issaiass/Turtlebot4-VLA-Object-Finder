@@ -201,6 +201,7 @@ class Mission:
     goal: object = None  # agent_goal.MissionGoal for agent missions
     landmarks: dict = field(default_factory=dict)
     approve_actions: bool = False  # agent missions: every action waits for the operator (task 28-G.5)
+    sighting_policy: str = "flag"  # agent missions: flag = use an unnamed-identity sighting and say so; ask = ask first
     correction: object = None  # the proposed correction that waits for the operator (plan section 22)
     correction_status: str = "proposed"  # proposed, then approved; the slot is empty (None) after any other end
     correction_until: object = None  # when an approved correction stops being valid (a datetime)

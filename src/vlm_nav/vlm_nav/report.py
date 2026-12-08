@@ -7,6 +7,7 @@ changed since it was hashed; it does not prove the report is authentic (plan sec
 
 import datetime
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, PageBreak
+
+from vlm_nav import privacy
 
 SUMMARY_PROMPT_HEAD = (
     "Write a short English summary for a client report from these findings. "
@@ -100,20 +103,31 @@ def _stop_page(stop, styles):
             [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dfe6ee")), ("GRID", (0, 0), (-1, -1), 0.25, colors.grey)]
         )
     )
+    picture, blurred = _picture(photo) if has_photo else (None, 0)
+    note = f"; {blurred} face(s) blurred in this copy, the hash is of the original photo" if blurred else ""
     return [
         Paragraph(f"Stop {stop['stop_id']}", styles["Heading1"]),
         Paragraph(_escape(stop.get("reason") or ""), styles["Normal"]),
         Paragraph(f"Time: {_escape(stop.get('time', ''))}", styles["Normal"]),
         Spacer(1, 0.3 * cm),
         (
-            Image(str(photo), width=12 * cm, height=9 * cm, kind="proportional")
+            Image(picture, width=12 * cm, height=9 * cm, kind="proportional")
             if has_photo
             else Paragraph("(no photo for this item)", styles["Normal"])
         ),
-        Paragraph(f"Photo SHA-256: {digest}", styles["Code"]),
+        Paragraph(f"Photo SHA-256: {digest}{note}", styles["Code"]),
         Spacer(1, 0.4 * cm),
         table,
     ]
+
+
+def _picture(photo):
+    """What goes into the report for a photo file: (file or buffer, faces blurred). Faces are blurred unless off."""
+    if privacy.enabled():
+        data, count = privacy.blurred_png(photo)
+        if data is not None:
+            return io.BytesIO(data), count
+    return str(photo), 0
 
 
 def _escape(text):

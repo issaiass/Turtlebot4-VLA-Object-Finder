@@ -452,7 +452,54 @@ def test_the_page_has_the_correction_card_wired_to_the_routes(client):
         assert f'id="{element}"' in page
     script = client.get("/static/mission.js").get_data(as_text=True)
     pieces = (
-        "/correction'", "'/correction/' + c.id + '/' + answer", "correction.approved", "renderCorrection(state.mission)",
+        "/correction'", "'/correction/' + c.id + '/' + answer", "correction.approved",
+        "renderCorrection(state.mission)",
     )
     for piece in pieces:
         assert piece in script
+
+
+def test_the_page_has_a_read_only_map_card_with_layers(client):
+    page = client.get("/").get_data(as_text=True)
+    for element in ("map-card", "mv-canvas", "mv-in", "mv-out", "mv-reset", "mv-path", "mv-stops", "mv-landmarks",
+                    "mv-costmap"):
+        assert f'id="{element}"' in page
+    assert "/static/mapview.js" in page
+    script = client.get("/static/mapview.js").get_data(as_text=True)
+    assert "/api/navigator/telemetry" in script and "/api/navigator/map.png" in script
+    assert "if (data.target) polyline(context, data.plan" in script  # a finished goal leaves no path
+    assert "'POST'" not in script and "method:" not in script  # the map only reads
+
+
+def test_the_page_offers_the_sighting_choice_and_the_script_sends_it(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'id="sighting-ask"' in page and 'id="action-hint"' in page
+    script = client.get("/static/mission.js").get_data(as_text=True)
+    for piece in ("body.sighting_policy = $('sighting-ask').checked ? 'ask' : 'flag'", "waiting.kind === 'sighting'"):
+        assert piece in script
+
+
+def test_the_status_bar_shows_the_role(client):
+    assert 'id="sb-role"' in client.get("/").get_data(as_text=True)
+    assert "'role: ' + (status.role" in client.get("/static/mission.js").get_data(as_text=True)
+
+
+def test_the_page_has_the_manual_drive_card_with_a_deadman_heartbeat(client):
+    page = client.get("/").get_data(as_text=True)
+    for element in ("manual-card", "manual-start", "manual-pad", "manual-end", "pad-fwd", "pad-back"):
+        assert f'id="{element}"' in page
+    script = client.get("/static/manualdrive.js").get_data(as_text=True)
+    for piece in ("HEARTBEAT_MS = 200", "'pointerleave'", "window.addEventListener('blur', release)", "'pagehide'",
+                  "visibilitychange", "/api/manual/drive"):
+        assert piece in script
+
+
+def test_the_page_keeps_its_keyboard_and_contrast_fixes(client):
+    css = client.get("/static/mission.css").get_data(as_text=True)
+    assert "#mv-canvas:focus-visible" in css
+    assert "button.danger { background: var(--danger); color: var(--accent-ink)" in css
+    assert ".check input { width: 24px; min-height: 24px" in css
+    script = client.get("/static/mapview.js").get_data(as_text=True)
+    for key in ("ArrowLeft", "ArrowDown", "event.key === '+'"):
+        assert key in script
+    assert "$('pin').focus()" in client.get("/static/mission.js").get_data(as_text=True)

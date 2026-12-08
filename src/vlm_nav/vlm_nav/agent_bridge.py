@@ -242,6 +242,35 @@ def create_bridge(executor, token, zones=None):
         moving = executor.request_stop()  # not under the motion lock: stop must not wait for a goal
         return jsonify({"stopped": True, "motion": moving})
 
+    # The operator's manual takeover with its deadman (docs/manual_drive_design.md). None takes the motion lock.
+    @app.post("/manual/start")
+    def manual_start():
+        if not hasattr(executor, "manual_start"):
+            return jsonify({"error": "this robot has no manual drive"}), 501
+        try:
+            return jsonify(executor.manual_start())
+        except RuntimeError as error:
+            return jsonify({"error": str(error)}), 409
+
+    @app.post("/manual/drive")
+    def manual_drive():
+        data = body()
+        try:
+            executor.manual_drive(data.get("linear"), data.get("angular"))
+        except ValueError as error:
+            raise BadRequest(str(error)) from None
+        except PermissionError as error:
+            return jsonify({"error": str(error)}), 409
+        return jsonify({"ok": True})
+
+    @app.post("/manual/end")
+    def manual_end():
+        return jsonify({"was_active": bool(executor.manual_end("operator"))})
+
+    @app.get("/manual/state")
+    def manual_state():
+        return jsonify(executor.manual_state())
+
     # The gateway lease of an agent run (docs/watchdog_design.md). None of these calls takes the motion lock.
     @app.post("/lease/start")
     def lease_start():

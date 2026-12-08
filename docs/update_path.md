@@ -1,0 +1,52 @@
+# Updating the stack and undoing an update (plan task 27-U.1)
+
+Status: written and exercised on 2026-12-08 on this machine (gateway rolled back and forward). Image signing (27-U.2) is not done.
+
+## What there is to update
+
+Three images are built here and tagged `:local`: `vlm-workshop-ros` (simulation, application, gateway), `vlm-workshop-search`,
+`vlm-workshop-audio`. The Ollama image is pulled at a pinned version. Mission data lives in Docker volumes
+(`vlm-workshop-missions`, `vlm-workshop-agent-photos`, the Ollama models) and is not touched by an image update.
+
+Building writes into the same `:local` tag, so **the previous image is lost unless it is tagged first**. That is the whole reason for
+`scripts/runtime/update_images.sh`.
+
+## Update
+
+1. Gates on the source: `scripts/dev/lint.sh`, then the tests (`PYTHONPATH=src/vlm_nav python -m pytest -q src/vlm_nav/test`).
+2. Keep what runs now: `scripts/runtime/update_images.sh snapshot` (prints the stamp, for example `20261208-123622`).
+3. Build the service you changed: `docker compose -f compose.yaml -f compose.gpu.yaml --profile simulation --profile search build gateway`
+   (the gateway, application and simulation share one image; the other two build from their own Dockerfiles).
+4. Recreate only that service: `... up -d --no-deps gateway`. Static files and templates are inside the image, so a page change needs the
+   build too.
+5. Check: the service becomes `healthy` (`docker compose ps`), the page loads, and `GET /api/status` answers.
+
+What a recreate costs, by service:
+
+| Service | Effect of recreating it |
+|---|---|
+| gateway | Sessions end (log in again); a running mission is cancelled by the process ending; about 30 to 60 s until it answers |
+| application | The robot's start position becomes unconfirmed (confirm it on the page); the navigation stack restarts (about 1 to 2 minutes) |
+| simulation | The simulated world restarts, the robot goes back to its start pose; the application should be restarted after it |
+| inference | The model reloads into the GPU (minutes) |
+
+Do not update while a mission runs.
+
+## Undo
+
+`scripts/runtime/update_images.sh rollback <stamp> <service>...` puts the snapshot back as `:local` and recreates the named services
+without building. Example: `rollback 20261208-123622 gateway`. `list` shows the snapshots.
+Roll forward again by building and recreating as in the update steps. Snapshots are tags, not copies: delete old ones with
+`docker rmi vlm-workshop-ros:prev-<stamp>` when they are not needed.
+
+The rollback was tried: after a gateway build that added `GET /api/config/changes`, `rollback` brought the previous image and that route
+answered 404; a rebuild and recreate brought the route back. Data was not affected. One thing to know: a rollback retags *all* snapshot
+images in the stamp, so services you did not name keep running the image they have until they are recreated.
+
+## What is not covered
+
+- Signing and verifying images (27-U.2): needs a signing tool and a place for the key, see the plan.
+- Data format changes: no migration exists. A new version that changes the mission files would need its own note.
+- The image build is not reproducible bit for bit (apt and pip fetch at build time); a snapshot is the way back, not a rebuild.
+- Nothing here updates the host (Docker, the NVIDIA driver) or the `.env` file. `.env` changes are logged at the next gateway start
+  (`config.jsonl`, `GET /api/config/changes`).

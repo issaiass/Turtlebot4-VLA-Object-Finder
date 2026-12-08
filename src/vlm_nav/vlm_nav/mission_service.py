@@ -22,6 +22,7 @@ from vlm_nav.email_report import send_report
 from vlm_nav.mission import Mission, State, Stop, validate_tool_call
 from vlm_nav.model_device import MIN_GPU_SHARE
 from vlm_nav.observability import Journal
+from vlm_nav.tracing import Tracer
 from vlm_nav.photos import unused_path
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
 from vlm_nav.reasons import (
@@ -38,6 +39,7 @@ from vlm_nav.report import build_report, summary_prompt
 from vlm_nav.run_record import RunRecorder
 
 
+SIGHTING_POLICIES = ("flag", "ask")
 CORRECTION_SECONDS = 300  # an approved correction not reached in this time is dropped (docs/correction_design.md)
 LEASE_LOST = "The gateway lease ran out: the robot lost contact with the gateway and stopped itself."
 
@@ -142,6 +144,7 @@ class MissionService:
         self.store = Path(store)
         self.executor = executor
         self.journal = journal or Journal(self.store / "journal")
+        self.tracer = Tracer(self.store / "traces")  # spans, journal first (plan 27-T)
         self.recorder = RunRecorder(self.store, self.journal)
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -153,22 +156,29 @@ class MissionService:
         self._correction_lock = threading.Lock()
 
     # --- intake -------------------------------------------------------------
-    def create(self, text, language="en", approve_actions=False):
+    def create(self, text, language="en", approve_actions=False, sighting_policy="flag"):
         """Create a mission from typed text. Empty text is rejected with TRANSCRIPT_EMPTY and journaled.
 
-        `approve_actions` makes every action of an agent run wait for the operator.
+        `approve_actions` makes every action of an agent run wait for the operator. `sighting_policy` is "flag" (use a
+        sighting whose identity was not named and say so in the report) or "ask" (ask the operator before storing it).
         """
+        if sighting_policy not in SIGHTING_POLICIES:
+            raise RejectedInput(TOOL_ARG_INVALID, "sighting_policy must be flag or ask.")
         if not isinstance(approve_actions, bool):
             raise RejectedInput(TOOL_ARG_INVALID, "approve_actions must be true or false.")
         text = (text or "").strip()
         if not text:
             self.journal.record("-", "typed", "rejected", input_text=text, reason="TRANSCRIPT_EMPTY")
             raise RejectedInput("TRANSCRIPT_EMPTY", "Type or speak a mission first.")
-        mission = Mission(uuid.uuid4().hex[:12], text, language, approve_actions=approve_actions)
+        mission = Mission(
+            uuid.uuid4().hex[:12], text, language, approve_actions=approve_actions, sighting_policy=sighting_policy
+        )
         self.missions[mission.id] = mission
         created = {"text": text, "language": language}
         if approve_actions:
             created["approve_actions"] = True
+        if sighting_policy != "flag":
+            created["sighting_policy"] = sighting_policy
         mission.log.append("mission.created", created)
         self.journal.record(mission.id, "typed", "accepted", input_text=text)
         self.recorder.save(mission)
@@ -270,7 +280,7 @@ class MissionService:
             if self.executing:
                 raise RejectedInput(MISSION_STATE_INVALID, "An agent run is still working or stopping; try again.")
             self.executing.add(mission_id)
-            if mission.approve_actions:  # made here, so that a Stop right after the claim finds it
+            if mission.approve_actions or mission.sighting_policy == "ask":  # made here: a Stop right after finds it
                 self.gates[mission_id] = self.approval_gate()
         return mission
 
@@ -321,6 +331,11 @@ class MissionService:
             def ask_operator(text, opened):
                 return gate.ask(text, opened=opened, abandoned=lambda: mission.state is not State.RUNNING)
 
+            def ask_sighting(text, opened):
+                return gate.ask(
+                    text, opened=opened, abandoned=lambda: mission.state is not State.RUNNING, sighting=True
+                )
+
             taken = []
 
             def take_correction():
@@ -330,8 +345,9 @@ class MissionService:
                 return correction
 
             loop = AgentLoop(
-                agent_executor, mission.goal, approve=None if gate is None else ask_operator,
-                correction=take_correction,
+                agent_executor, mission.goal, approve=ask_operator if mission.approve_actions else None,
+                correction=take_correction, ask_sighting=ask_sighting if mission.sighting_policy == "ask" else None,
+                tracer=self.tracer, mission_id=mission.id,
             )
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 

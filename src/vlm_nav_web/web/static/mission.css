@@ -1,6 +1,6 @@
 :root {
-  --bg: #f5f7fa; --card: #ffffff; --ink: #14202e; --muted: #5b6b7d; --line: #d8e0ea;
-  --accent: #1f6fb4; --accent-ink: #ffffff; --ok: #1e7a4c; --warn: #9a6a00; --danger: #b3261e;
+  --bg: #f5f7fa; --card: #ffffff; --ink: #14202e; --muted: #4f5f71; --line: #d8e0ea;
+  --accent: #1f6fb4; --accent-ink: #ffffff; --ok: #1e7a4c; --warn: #86590a; --danger: #b3261e;
   --done: #1e7a4c; --current: #1f6fb4; --pending: #8a98a8;
   --radius: 14px; --gap: 14px;
 }
@@ -39,7 +39,7 @@ button { font: inherit; min-height: 44px; padding: 10px 16px; border-radius: 10p
   background: var(--card); color: var(--ink); cursor: pointer; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
-button.danger { background: var(--danger); color: #fff; border-color: transparent; font-weight: 800;
+button.danger { background: var(--danger); color: var(--accent-ink); border-color: transparent; font-weight: 800;
   letter-spacing: .08em; }
 button.ghost { background: transparent; }
 button.wide { width: 100%; }
@@ -55,7 +55,7 @@ button.wide { width: 100%; }
 .pill.bad { color: var(--danger); border-color: var(--danger); }
 .check { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); }
 .check[hidden] { display: none; }
-.check input { width: 22px; min-height: 22px; margin-top: 3px; }
+.check input { width: 24px; min-height: 24px; margin-top: 2px; flex: none; }
 .login { max-width: 420px; margin: 40px auto; }
 .stops, .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .stops li, .timeline li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -151,3 +151,23 @@ main > div[role="tabpanel"], #app > div[role="tabpanel"] { display: grid; gap: v
 .camerabox img.depthlayer { position: absolute; inset: 0; opacity: .55; pointer-events: none; }
 .camerabox img.depthlayer[hidden] { display: none; }
 .camerabox img.depthlayer:not([hidden]) + p { display: none; }
+
+/* Map card (plan section 25) */
+.mapbox { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #dfe3e8;
+  aspect-ratio: 4 / 3; }
+.mapbox canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.mapbox p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #2b3947; }
+.mapbox p[hidden] { display: none; }
+.layers { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; }
+.layers label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.layers input { width: 24px; min-height: 24px; flex: none; }
+
+/* Manual drive pad (plan task 32-D) */
+.padgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-areas: ". fwd ." "left back right";
+  gap: 8px; margin: 12px 0; max-width: 300px; }
+.pad { min-height: 64px; font-size: 1.6rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+#pad-fwd { grid-area: fwd; } #pad-left { grid-area: left; } #pad-right { grid-area: right; } #pad-back { grid-area: back; }
+.pad:active { background: var(--accent); color: #fff; }
+
+/* Accessibility (plan task 27-A): the focusable map canvas shows a focus ring */
+#mv-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

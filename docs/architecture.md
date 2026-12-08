@@ -105,6 +105,20 @@ flowchart LR
   and the operating envelope, and run with the normal action code, so a correction cannot do more than the model can.
   `return_home` on an agent mission drives to the zone whose name has a home word, then pauses the mission (status
   `corrected`). Stop keeps an approved correction for Resume. Details and decisions: `correction_design.md`.
+- **Map view** (`mapview.js`, plan section 25): the Mission tab's Map card reads `/api/navigator/telemetry` once a second
+  (pose, plan, trail, map size and origin, costmap placement), the map picture from `/api/navigator/map.png` (loaded again
+  only when the map changes) and the global costmap picture from `/api/navigator/costmap/global.png` (only while the
+  Costmap layer is on). Stops and landmarks come from the mission summary the page already holds. The path is drawn only
+  while the navigator has a goal. The page only reads: the script sends no request that changes anything.
+- **Roles and audit** (`auth.py`, `audit.py`, plan 27.1): a session has a role. The operator PIN gives `operator`; an
+  optional second PIN (`REVIEWER_PIN_HASH`) gives `reviewer`, which is read only. `require_session` refuses any request
+  other than GET, HEAD or OPTIONS from a reviewer with 403 `ROLE_FORBIDDEN`, so every route added later is covered
+  without a per-route decision. Every changing request, accepted or refused, adds a line to `audit.jsonl` (role, client,
+  session hash, route template, mission id, status, reason code; no body, no token).
+- **Manual takeover** (`manual_drive.py`, plan 32-D): *Take over* is a Stop plus a state on the robot side. While it is
+  on, the page's heartbeats set the wanted speeds and a 10 Hz timer in `robot_agent.py` publishes them to `/cmd_vel`,
+  capped, with zero whenever the newest heartbeat is older than 0.5 s or the lidar shows something close. Nothing is
+  published when no takeover is active, so Nav2 is not fought. Details: `manual_drive_design.md`.
 - **Detection history:** the last 8 frames the model marked, with the box drawn, the verdict (label, status, score,
   similarity) as text, and a band colour from `detection_marks.py`.
 - **Depth overlay:** `nav_view.depth_view` colours the latest depth frame (blue near, red far, 0.15 to 8 m, the limits

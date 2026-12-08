@@ -12,6 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false,
     positionTimer: null, statusTimer: null };
+  window.missionView = { mission: () => state.mission };  // read by the map view
   const TABS = ['mission', 'navigator', 'reports', 'photos'];
 
   function toast(message, bad = false) {
@@ -43,6 +44,7 @@
   }
 
   function showApp(signedIn) {
+    const wasInLogin = $('login').contains(document.activeElement);
     $('login').hidden = signedIn;
     $('app').hidden = !signedIn;
     $('logout').hidden = !signedIn;
@@ -52,6 +54,9 @@
     $('photo-locked').hidden = true;  // the photos tab locks itself only when a request answers 401
     $('photo-app').hidden = !signedIn;
     $('statusbar').hidden = !signedIn;
+    // Keyboard users: land on the PIN field when locked, and keep their place when the form disappears.
+    if (!signedIn) $('pin').focus();
+    else if (wasInLogin) { const link = document.querySelector('#tabs a[aria-selected="true"]') || document.querySelector('#tabs a'); if (link) link.focus(); }
     clearInterval(state.positionTimer);
     clearInterval(state.statusTimer);
     if (signedIn) {
@@ -100,6 +105,8 @@
     const robot = status.robot || { ready: true, reason: '' };
     barPill('sb-robot', robot.ready ? 'robot: ready' : 'robot: not ready', robot.ready ? 'ok' : 'bad');
     $('sb-robot').title = robot.reason || '';
+    barPill('sb-role', 'role: ' + (status.role || '?'), status.role === 'reviewer' ? 'warn' : '');
+    $('sb-role').title = status.role === 'reviewer' ? 'Read only: this session cannot change anything.' : '';
     const id = state.mission ? state.mission.id : status.active_mission;
     if (!id) { $('sb-event').textContent = 'No event yet.'; return; }
     const journal = await api('GET', '/api/journal/' + encodeURIComponent(id)).catch(() => null);
@@ -220,7 +227,9 @@
         list.appendChild(li);
       });
       $('goal-end').textContent = (m.end_actions.length ? 'Afterwards: ' + m.end_actions.join(', then ') : 'Nothing afterwards.')
-        + (m.approve_actions ? ' Each action will wait for your approval.' : '');
+        + (m.approve_actions ? ' Each action will wait for your approval.' : '')
+        + (m.sighting_policy === 'ask' ? ' A sighting whose identity was not named will wait for your answer.'
+          : ' A sighting whose identity was not named is used and marked in the report.');
       return;
     }
     m.stops.forEach((stop) => {
@@ -260,9 +269,14 @@
     card.hidden = !waiting;
     card.dataset.request = waiting ? waiting.id : '';
     if (!waiting) return;
+    const sighting = waiting.kind === 'sighting';
+    $('action-title').textContent = sighting ? 'Store this sighting?' : 'Approve the next action';
+    $('action-hint').textContent = sighting ? 'Deny drops this sighting; the search goes on.'
+      : 'Deny pauses the mission without running the action.';
+    $('action-all').hidden = sighting;  // approve-all applies to actions only
     $('action-text').textContent = waiting.text;
     $('action-time').textContent = 'Not answered in ' + Math.ceil(waiting.seconds_left / 60)
-      + ' min: the action is not run and the mission pauses.';
+      + ' min: nothing is stored or run' + (sighting ? '.' : ' and the mission pauses.');
     if (fresh) {
       answerButtons(true);
       card.scrollIntoView({ block: 'center' });
@@ -469,6 +483,7 @@
     if (!status) return;
     state.agent = !!status.agent;
     $('approve-actions-row').hidden = !state.agent;
+    $('sighting-ask-row').hidden = !state.agent;
     if (status.active_mission && !state.mission) {
       state.mission = { id: status.active_mission };
       state.seq = 0;
@@ -613,6 +628,7 @@
       const body = { text, language: $('language').value };
       if (state.agent) {
         body.approve_actions = $('approve-actions').checked;
+        body.sighting_policy = $('sighting-ask').checked ? 'ask' : 'flag';
         // The agent reads the sentence into a goal in one call; nothing moves until it is approved and run.
         let planned;
         try {

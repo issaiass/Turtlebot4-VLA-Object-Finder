@@ -24,20 +24,20 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Done** | 6 | 0 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Done** | 15 | 0 | 1 |
-| 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Pending** | 0 | 6 | 0 |
+| 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **In progress** | 5 | 1 | 0 |
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
-| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 1 | 18 | 0 |
+| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 15 | 3 | 1 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Pending** | 0 | 12 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Pending** | 0 | 7 | 4 |
-| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 4 | 4 | 5 |
+| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 5 | 2 | 6 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **118** | **98** | **37** |
+| | **Total (lowest-level items)** | | | **138** | **76** | **39** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -269,17 +269,17 @@ As an operator, I want one screen for everything.
 | Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional) | 24-M.4 Report preview before the send button, showing recipient and PDF contents | Done |
 | Stage 5: Keyboard (done 2026-12-07) | 24-K.1 Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done |
 
-## Epic 25: Map view in the Mission tab (Pending)
+## Epic 25: Map view in the Mission tab (In progress)
 
 As an operator, I want to watch the robot on the map.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 25-V.1 Read-only gateway route `GET /api/map` returning the map as PNG with origin and resolution | Pending |
-| Tasks | 25-V.2 Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Pending |
-| Tasks | 25-V.3 Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Pending |
-| Tasks | 25-V.4 Layer toggles: path, stops, landmarks, costmap | Pending |
-| Tasks | 25-V.5 Phone width: the view fits the screen, no horizontal scroll | Pending |
+| Tasks | 25-V.1 Read-only gateway route `GET /api/map` returning the map as PNG with origin and resolution | Done |
+| Tasks | 25-V.2 Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Done |
+| Tasks | 25-V.3 Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Done |
+| Tasks | 25-V.4 Layer toggles: path, stops, landmarks, costmap | Done |
+| Tasks | 25-V.5 Phone width: the view fits the screen, no horizontal scroll | Done |
 | Tasks | 25-V.6 Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Pending |
 
 ## Epic 26: Foxglove reviewer layout (Pending)
@@ -301,25 +301,25 @@ As an owner, I want roles, audit, privacy and accessibility.
 
 | Task | Subtask | Status |
 |---|---|---|
-| 27.1 Roles and audit log | 27-R.1 Two roles: operator (approve and stop) and reviewer (read-only: missions, photos, reports) | Pending |
-| 27.1 Roles and audit log | 27-R.2 Role check on every route listed in section 13 | Pending |
-| 27.1 Roles and audit log | 27-R.3 Audit record: who approved, who stopped, who corrected, when, with the mission id | Pending |
-| 27.1 Roles and audit log | 27-R.4 Test: a reviewer session gets 403 on the approve, stop, and correction routes | Pending |
-| 27.2 Tracing | 27-T.1 A span for each agent step, each VLM call, and each gateway request, with the mission id | Pending |
-| 27.2 Tracing | 27-T.2 Spans are written to the journal first; OpenTelemetry export is optional | Pending |
-| 27.2 Tracing | 27-T.3 No prompt text or secret in span attributes | Pending |
-| 27.2 Tracing | 27-T.4 Test: a mock mission produces one span per step, in the correct order | Pending |
+| 27.1 Roles and audit log | 27-R.1 Two roles: operator (approve and stop) and reviewer (read-only: missions, photos, reports) | Later / optional |
+| 27.1 Roles and audit log | 27-R.2 Role check on every route listed in section 13 | Done |
+| 27.1 Roles and audit log | 27-R.3 Audit record: who approved, who stopped, who corrected, when, with the mission id | Done |
+| 27.1 Roles and audit log | 27-R.4 Test: a reviewer session gets 403 on the approve, stop, and correction routes | Done |
+| 27.2 Tracing | 27-T.1 A span for each agent step, each VLM call, and each gateway request, with the mission id | Done |
+| 27.2 Tracing | 27-T.2 Spans are written to the journal first; OpenTelemetry export is optional | Done |
+| 27.2 Tracing | 27-T.3 No prompt text or secret in span attributes | Done |
+| 27.2 Tracing | 27-T.4 Test: a mock mission produces one span per step, in the correct order | Done |
 | 27.3 Safety documentation | 27-S.1 Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Pending |
 | 27.3 Safety documentation | 27-S.2 State clearly: not certified, simulation only | Pending |
 | 27.3 Safety documentation | 27-S.3 Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Done |
-| 27.4 Signed updates | 27-U.1 Document the update path: build, sign the image, deploy, roll back | Pending |
+| 27.4 Signed updates | 27-U.1 Document the update path: build, sign the image, deploy, roll back | Done |
 | 27.4 Signed updates | 27-U.2 Sign the container image; check the signature before start | Pending |
-| 27.4 Signed updates | 27-U.3 Log every config change with its old and new value (not secrets) | Pending |
-| 27.5 Privacy for camera data | 27-P.1 Apply `RETENTION_DAYS` to photos and reports, with a delete job | Pending |
-| 27.5 Privacy for camera data | 27-P.2 Blur faces in reports and on the photo page by default | Pending |
-| 27.5 Privacy for camera data | 27-P.3 Document who can see photos (operator and reviewer roles) | Pending |
-| 27.6 Accessibility | 27-A.1 WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Pending |
-| 27.6 Accessibility | 27-A.2 Keyboard-only run of a full mission | Pending |
+| 27.4 Signed updates | 27-U.3 Log every config change with its old and new value (not secrets) | Done |
+| 27.5 Privacy for camera data | 27-P.1 Apply `RETENTION_DAYS` to photos and reports, with a delete job | Done |
+| 27.5 Privacy for camera data | 27-P.2 Blur faces in reports and on the photo page by default | Done |
+| 27.5 Privacy for camera data | 27-P.3 Document who can see photos (operator and reviewer roles) | Done |
+| 27.6 Accessibility | 27-A.1 WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Done |
+| 27.6 Accessibility | 27-A.2 Keyboard-only run of a full mission | Done |
 
 ## Epic 28: Agent path hardening (Done)
 
@@ -405,8 +405,8 @@ As an owner, I want the robot to stop safely when control is lost.
 | 32.2 Robot model identification | 32-I.1 Short identification run in simulation to measure speed and acceleration limits | Pending |
 | 32.2 Robot model identification | 32-I.2 Use the measured limits as the values in the operating envelope (section 28, task 28-G.3) | Pending |
 | 32.2 Robot model identification | 32-I.3 Repeat on hardware when task 10.5 or section 19 hardware work exists | Later / optional |
-| 32.3 Deadman switch for manual drive | 32-D.1 Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Pending |
-| 32.3 Deadman switch for manual drive | 32-D.2 Test: a manual drive command stops when the release event is missed or the page is closed | Pending |
+| 32.3 Deadman switch for manual drive | 32-D.1 Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Done |
+| 32.3 Deadman switch for manual drive | 32-D.2 Test: a manual drive command stops when the release event is missed or the page is closed | Later / optional |
 | 32.4 Safety-rated speed by distance | - | Later / optional |
 | 32.5 Controller comparison | - | Later / optional |
 | 32.6 Real-time timing | - | Later / optional |

@@ -447,6 +447,10 @@ Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before 
 - 2026-12-03: pushed to GitHub; first CI run passed. Status badge added to the README. Tasks 11.3 and 11.4 done; 11.5 lacks a mock-world run in CI.
 - 2026-12-03: two-sighting rule turned on for gateway missions with a directed second view; ROS 2 limited to loopback by a Fast DDS profile. Unit-tested and stack ready; not yet driven or benchmarked.
 - 2026-12-07: mid-run correction (section 22) built: proposal, Approve and Deny, one slot with a 5-minute expiry, run at the next safe point for route and agent missions, journal entries, and the page card. Live on the simulator: `goto_zone` (waited 67 s for the action in flight, then arrived) and, on 2026-12-08, `return_home` (arrived, mission paused). A first `return_home` run failed in Nav2 and was reported correctly.
+- 2026-12-08: map view in the Mission tab built (section 25): map, costmap, path, robot, stops, landmarks, layer toggles, zoom and pan. Checked in a browser on a mock navigator and on the live simulator. The path is drawn only while the navigator has a goal.
+- 2026-12-08: sighting policy per mission (`sighting_policy`: `flag` default or `ask`) built and checked live on the page; the question 36.8 item 2 is closed. Not run on the robot with a real unnamed sighting.
+- 2026-12-08: roles and audit (27-R) built: operator and optional read-only reviewer sessions, a role check on every changing route, and an audit record. Checked live with the operator session; the reviewer session was tested only in unit tests (no reviewer PIN is set on the live gateway).
+- 2026-12-08: manual takeover with a deadman built (32-D): *Take over* pauses the mission and stops the robot, a hold-to-drive pad sends heartbeats, the robot stops by itself 0.5 s after they stop, low speed caps, lidar block, operator role only, audited. Driven on the simulator: 0.15 m/s held, zero about 1 s after the page was closed mid-hold.
 
 ## 18. Committed backlog: depth and benchmark (decided 2026-12-01)
 
@@ -776,7 +780,7 @@ the default tab.
 Stage 1 is done when every feature of the two current pages works on the single tabbed page at
 desktop and phone width, and the status bar shows mode, readiness, and the last event on every tab.
 
-## 25. Nav2 map view in the Mission tab (decided 2026-12-01)
+## 25. Nav2 map view in the Mission tab (decided 2026-12-01; built 2026-12-08, checked live)
 
 A read-only 2D view of the map, planned path, robot pose, stops, and landmarks, inside the Mission
 tab (section 24). Decided: the view is read-only, nothing on it sends a robot command, and RViz
@@ -796,12 +800,12 @@ stays a developer tool in the GUI container. Foxglove is an optional later task.
 
 | Task | Work | Status |
 |---|---|---|
-| 25-V.1 | Read-only gateway route `GET /api/map` returning the map as PNG with origin and resolution | Pending |
-| 25-V.2 | Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Pending |
-| 25-V.3 | Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Pending |
-| 25-V.4 | Layer toggles: path, stops, landmarks, costmap | Pending |
-| 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Pending |
-| 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Pending |
+| 25-V.1 | Read-only gateway route `GET /api/map` returning the map as PNG with origin and resolution | Done 2026-12-08 (served as `GET /api/navigator/map.png` and `/api/navigator/costmap/global.png` and `local.png`, passed on from the navigator behind the session; the origin and resolution come in the telemetry) |
+| 25-V.2 | Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Done 2026-12-08 (pose, path and trail are in `GET /api/navigator/telemetry`; read only, behind the session) |
+| 25-V.3 | Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Done 2026-12-08 (new Map card and `mapview.js`: map, costmap, path, trail, robot, stops, landmarks; zoom buttons, wheel and drag) |
+| 25-V.4 | Layer toggles: path, stops, landmarks, costmap | Done 2026-12-08 (Path, Stops, Landmarks, Costmap) |
+| 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Done 2026-12-08 (390 px wide, 0 px sideways scroll, mock and live; not tried on a real phone) |
+| 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Pending (tests check the routes, the card, that the path is drawn only while a goal is active, and that the script only reads; a robot moving during a mission was not watched) |
 | 25-V.7 | Foxglove bridge for reviewers: moved to section 26 | Moved |
 
 ### Dependencies
@@ -854,19 +858,19 @@ safety certification is claimed. Fleet management (item 1) and digital twin repl
 
 | Task | Work | Status |
 |---|---|---|
-| 27-R.1 | Two roles: operator (approve and stop) and reviewer (read-only: missions, photos, reports) | Pending |
-| 27-R.2 | Role check on every route listed in section 13 | Pending |
-| 27-R.3 | Audit record: who approved, who stopped, who corrected, when, with the mission id | Pending |
-| 27-R.4 | Test: a reviewer session gets 403 on the approve, stop, and correction routes | Pending |
+| 27-R.1 | Two roles: operator (approve and stop) and reviewer (read-only: missions, photos, reports) | Done 2026-12-08 (operator PIN gives the operator role; an optional `REVIEWER_PIN_HASH` gives a read-only reviewer session) |
+| 27-R.2 | Role check on every route listed in section 13 | Done 2026-12-08 (one check in the session wrapper: any changing request needs the operator role; a test walks every POST, PUT, PATCH and DELETE route) |
+| 27-R.3 | Audit record: who approved, who stopped, who corrected, when, with the mission id | Done 2026-12-08 (`audit.jsonl`: time, role, client, session hash, route, mission id, result; no bodies; `GET /api/missions/<id>/audit`) |
+| 27-R.4 | Test: a reviewer session gets 403 on the approve, stop, and correction routes | Done 2026-12-08 (reviewer gets 403 on stop, approve, resume, run, plan, cancel and the correction routes; state unchanged) |
 
 ### 27.2 Tracing
 
 | Task | Work | Status |
 |---|---|---|
-| 27-T.1 | A span for each agent step, each VLM call, and each gateway request, with the mission id | Pending |
-| 27-T.2 | Spans are written to the journal first; OpenTelemetry export is optional | Pending |
-| 27-T.3 | No prompt text or secret in span attributes | Pending |
-| 27-T.4 | Test: a mock mission produces one span per step, in the correct order | Pending |
+| 27-T.1 | A span for each agent step, each VLM call, and each gateway request, with the mission id | Done 2026-12-08 (agent step, `vlm.decide` for each model answer, `tool.<action>` for each action including the look that runs the vision model, and each changing gateway request; read requests are not traced; [tracing_design.md](tracing_design.md)) |
+| 27-T.2 | Spans are written to the journal first; OpenTelemetry export is optional | Done 2026-12-08 (journal file first; an exporter hook exists and a failing exporter is ignored; no OpenTelemetry exporter is built) |
+| 27-T.3 | No prompt text or secret in span attributes | Done 2026-12-08 (scalars only, 64 characters at most, prompt, text, answer, message, token, pin and similar names dropped and counted) |
+| 27-T.4 | Test: a mock mission produces one span per step, in the correct order | Done 2026-12-08 (`test_tracing.py`) |
 
 ### 27.3 Safety documentation
 
@@ -880,24 +884,24 @@ safety certification is claimed. Fleet management (item 1) and digital twin repl
 
 | Task | Work | Status |
 |---|---|---|
-| 27-U.1 | Document the update path: build, sign the image, deploy, roll back | Pending |
+| 27-U.1 | Document the update path: build, sign the image, deploy, roll back | Done 2026-12-08 for build, deploy and roll back ([update_path.md](update_path.md), `scripts/runtime/update_images.sh`, rollback tried on the gateway); the sign step waits for 27-U.2 |
 | 27-U.2 | Sign the container image; check the signature before start | Pending |
-| 27-U.3 | Log every config change with its old and new value (not secrets) | Pending |
+| 27-U.3 | Log every config change with its old and new value (not secrets) | Done 2026-12-08 (`config.jsonl`: operator settings and watched `.env` values at each gateway start; secrets only as `[secret]`; `GET /api/config/changes`) |
 
 ### 27.5 Privacy for camera data
 
 | Task | Work | Status |
 |---|---|---|
-| 27-P.1 | Apply `RETENTION_DAYS` to photos and reports, with a delete job | Pending |
-| 27-P.2 | Blur faces in reports and on the photo page by default | Pending |
-| 27-P.3 | Document who can see photos (operator and reviewer roles) | Pending |
+| 27-P.1 | Apply `RETENTION_DAYS` to photos and reports, with a delete job | Done 2026-12-08 (gateway job live; the robot-photo job is in the application image and starts at its next recreate; [privacy.md](privacy.md)) |
+| 27-P.2 | Blur faces in reports and on the photo page by default | Done 2026-12-08 (frontal cascade, fail closed; recall on real faces not measured) |
+| 27-P.3 | Document who can see photos (operator and reviewer roles) | Done 2026-12-08 ([privacy.md](privacy.md)) |
 
 ### 27.6 Accessibility
 
 | Task | Work | Status |
 |---|---|---|
-| 27-A.1 | WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Pending |
-| 27-A.2 | Keyboard-only run of a full mission | Pending |
+| 27-A.1 | WCAG 2.2 AA check on the tabbed page: contrast, focus order, labels | Done 2026-12-08 (own script `scripts/dev/a11y_audit.py`, not a full WCAG audit; see validation.md) |
+| 27-A.2 | Keyboard-only run of a full mission | Done 2026-12-08 (login, mission create, map, takeover card reached by keyboard; mock robot) |
 
 ### Later options (not planned)
 - Fleet and traffic management (item 1), for a multi-robot project.
@@ -1116,14 +1120,14 @@ Design, built and tested in simulation 2026-12-05: [watchdog_design.md](watchdog
 
 ### 32.3 Deadman switch for manual drive (item 6)
 
-The project has no browser manual-drive feature today. The only planned manual drive is the Foxglove
+The project had no browser manual-drive feature until 2026-12-08, when the takeover below was built (owner's choice: autonomous by default, manual only as an override). The other planned manual drive is the Foxglove
 teleop panel (task 26-F.3), which is off by default. These tasks apply to that panel and to any manual
 drive added later.
 
 | Task | Work | Status |
 |---|---|---|
-| 32-D.1 | Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Pending |
-| 32-D.2 | Test: a manual drive command stops when the release event is missed or the page is closed | Pending |
+| 32-D.1 | Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Done 2026-12-08 (built as an explicit takeover; design in [manual_drive_design.md](manual_drive_design.md); mock robots, a browser, and a live drive on the simulator) |
+| 32-D.2 | Test: a manual drive command stops when the release event is missed or the page is closed | Done 2026-12-08 (unit tests, bridge and gateway tests; a browser check closed the page mid-hold and the velocity was zero 0.8 s later) |
 
 ### 32.4 Safety-rated speed by distance (item 2, later option)
 
@@ -1391,8 +1395,10 @@ ignored is shown to the operator before approval; nothing is dropped silently.
 ### 36.8 Questions for the operator (answers change Phases C and D)
 
 1. A request that cannot be done or is unclear: refuse with a reason (proposed), or ask one clarifying question first?
-2. An object outside the 13 classes whose identity the check cannot confirm: store it as "unverified" and say so
-   (proposed, as photo search already does), or refuse to store it?
+2. An object whose identity the check cannot name: store it as "unverified" and say so (proposed, as photo search
+   already does), or refuse to store it? **Decided 2026-12-08:** a choice per mission, made when the mission is created:
+   `flag` (the default: use the sighting and mark it in the report) or `ask` (ask the operator before storing it; a
+   denied sighting is dropped and the search goes on). The page has a checkbox in the composer.
 3. Languages: English and Spanish only, or any language the model reads?
 4. New simulation objects: use free models with a compatible licence (proposed), or objects built for this project?
 

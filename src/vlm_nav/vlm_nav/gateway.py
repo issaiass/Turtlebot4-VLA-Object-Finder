@@ -5,7 +5,7 @@ Routes (all JSON; errors carry a reason code):
   POST /api/logout
   GET  /api/status
   POST /api/missions                  {text, language}
-  POST /api/agent/missions            {text, language, approve_actions}
+  POST /api/agent/missions            {text, language, approve_actions, sighting_policy: flag | ask}
   POST /api/missions/<id>/plan
   POST /api/missions/<id>/approve
   POST /api/missions/<id>/run
@@ -15,6 +15,9 @@ Routes (all JSON; errors carry a reason code):
   POST /api/missions/<id>/correction/<proposal>/approve|deny   answer the proposal; approving runs it at a safe point
   POST /api/missions/<id>/correction  {text}   a proposal only; nothing moves until it is approved (plan section 22)
   POST /api/missions/<id>/report
+  POST /api/manual/start | drive | end   take over, heartbeat drive, give control back (operator only, 32-D)
+  GET  /api/missions/<id>/audit       who changed the mission and when (27-R.3)
+  GET  /api/missions/<id>/trace       spans: steps, model calls, tools, changing requests (27-T)
   GET  /api/missions/<id>/report/preview   who gets it, from whom, file name, size, SHA-256
   GET  /api/missions/<id>/report.pdf       the built PDF, to read before it is sent
   POST /api/missions/<id>/send        {recipient, confirmed: true}
@@ -23,6 +26,7 @@ Routes (all JSON; errors carry a reason code):
   GET  /api/missions/<id>/debug   zip: mission, events, journal, photo hashes
   GET  /api/position   POST /api/position/confirm {confirmed}   (the robot's assumed start position)
   GET  /api/settings   PUT /api/settings   {report_recipient, sender_address}
+  GET  /api/config/changes            every setting and watched .env change, old and new value (27-U.3)
   GET  /                              the phone-first page
   GET  /photos                        photo and mission search page (read only; /api/photos/...)
 
@@ -42,15 +46,20 @@ from flask import Flask, Response, jsonify, request, send_file, send_from_direct
 from vlm_nav import navigator_proxy, photo_pages
 from vlm_nav.debug_bundle import build_bundle
 from vlm_nav.report import sha256_file
-from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
+from vlm_nav.mission import State
+from vlm_nav.config_log import ConfigLog
+from vlm_nav.audit import SAFE_METHODS, UNAUDITED_ROUTES, AuditLog, who
+from vlm_nav.auth import OPERATOR, Login, RateLimiter, Sessions, lan_only, session_cookie
 from vlm_nav.reasons import (
     RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED, POSITION_UNCONFIRMED,
-    TOOL_ARG_INVALID,
+    TOOL_ARG_INVALID, ROLE_FORBIDDEN,
 )
 from vlm_nav.settings import gmail_app_password
 
 DEFAULT_WEB = Path(__file__).resolve().parents[2] / "vlm_nav_web" / "web"
-ERROR_STATUS = {PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 409, POSITION_UNCONFIRMED: 409}
+ERROR_STATUS = {
+    PIN_INVALID: 401, PIN_RATE_LIMITED: 429, MISSION_STATE_INVALID: 409, POSITION_UNCONFIRMED: 409, ROLE_FORBIDDEN: 403,
+}
 
 
 MAX_VOICE_BYTES = 5 * 1024 * 1024
@@ -77,6 +86,7 @@ def create_app(
     robot_photos=None,
     mode="mock",
     navigator_url=None,
+    reviewer_pin_hash=None,
 ):
     app = Flask(__name__, static_folder=None)
     web_root = Path(web_root)
@@ -99,7 +109,10 @@ def create_app(
             threading.Thread(target=held, daemon=True).start()
         else:
             held()
-    login = Login(pin_hash, sessions, RateLimiter(limit=5, window=60))
+    login = Login(pin_hash, sessions, RateLimiter(limit=5, window=60), reviewer_hash=reviewer_pin_hash)
+    audit = AuditLog(service.store / "audit.jsonl")
+    config_log = ConfigLog(service.store)  # every setting and watched .env change with old and new value (27-U.3)
+    config_log.record_start()
     zone_poses = dict(zones)
     report_dir = Path(report_dir)
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -118,9 +131,50 @@ def create_app(
         def wrapper(*args, **kwargs):
             if enforce_lan and not lan_only(request.remote_addr or ""):
                 return jsonify({"error": {"code": PIN_INVALID, "message": "Access is limited to the LAN."}}), 403
-            if not sessions.valid(request.cookies.get("vlm_session")):
+            token = request.cookies.get("vlm_session")
+            if not sessions.valid(token):
                 return jsonify({"error": {"code": PIN_INVALID, "message": "Log in with your PIN first."}}), 401
-            response = app.make_response(handler(*args, **kwargs))
+            role = sessions.role(token) or OPERATOR
+            changes = request.method not in SAFE_METHODS
+            audited = changes and (request.url_rule is None or request.url_rule.rule not in UNAUDITED_ROUTES)
+            mission_id = kwargs.get("mission_id")
+
+            def record(*, status, reason=None):
+                if audited:
+                    audit.record(
+                        role=role, client=request.remote_addr or "", session=who(token), method=request.method,
+                        route=request.url_rule.rule if request.url_rule else request.path, mission_id=mission_id,
+                        status=status, reason=reason,
+                    )
+
+            if changes and role != OPERATOR:  # a reviewer reads; it never commands the robot or a mission
+                record(status=403, reason=ROLE_FORBIDDEN)
+                message = "A reviewer session can only read. Log in with the operator PIN to change anything."
+                return jsonify({"error": {"code": ROLE_FORBIDDEN, "message": message}}), 403
+            route = request.url_rule.rule if request.url_rule else request.path
+            # Only changing requests are traced: the page polls many read routes every second.
+            span = service.tracer.start("gateway.request", mission_id, route=route, method=request.method).enter() \
+                if audited else None
+            try:
+                response = app.make_response(handler(*args, **kwargs))
+            except RejectedInput as exc:
+                if span is not None:
+                    span.set(status=ERROR_STATUS.get(exc.code, 400))
+                    span.fail(exc.code)
+                    span.end()
+                record(status=ERROR_STATUS.get(exc.code, 400), reason=exc.code)
+                raise
+            except Exception as exc:
+                if span is not None:
+                    span.fail(type(exc).__name__)
+                    span.end()
+                raise
+            if span is not None:
+                span.set(status=response.status_code)
+                if response.status_code >= 400:
+                    span.fail(response.status_code)
+                span.end()
+            record(status=response.status_code)
             if sessions.held:  # the browser must not drop the cookie while the server keeps the session
                 response.headers["Set-Cookie"] = session_cookie(request.cookies["vlm_session"], cookie_age)
             return response
@@ -133,8 +187,11 @@ def create_app(
         return send_from_directory(web_root / "templates", "mission.html")
 
     if robot_photos is not None:  # read-only photo and mission search (plan 21-D)
+        def can_unblur():  # only the operator may ask for the original photo (plan 27-P.2)
+            return sessions.role(request.cookies.get("vlm_session")) == OPERATOR
+
         photo_pages.register(app, require_session=require_session, store=service.store, robot_photos=robot_photos,
-                             web_root=web_root)
+                             web_root=web_root, can_unblur=can_unblur)
 
     if navigator_url:  # the navigator through the PIN session (plan 24-N.1); port 8000 stays on localhost
         navigator_proxy.register(app, require_session=require_session, service=service, url=navigator_url)
@@ -172,9 +229,89 @@ def create_app(
                 "missions": [m.id for m in service.missions.values()][-20:],
                 "agent": agent_executor is not None,
                 "mode": mode,
+                "role": sessions.role(request.cookies.get("vlm_session")),
                 "robot": {"ready": trusted, "reason": "" if trusted else str(report.get("reason", ""))},
             }
         )
+
+    @app.get("/api/missions/<mission_id>/audit")
+    @require_session
+    def api_audit(mission_id):
+        """Who changed this mission and when: role, client, session hash, route and result (never a request body)."""
+        service.get(mission_id)
+        return jsonify({"mission_id": mission_id, "entries": audit.read(mission_id)})
+
+    @app.get("/api/missions/<mission_id>/trace")
+    @require_session
+    def api_trace(mission_id):
+        """The spans of this mission in the order they ended; no prompt text or secret is ever in one."""
+        service.get(mission_id)
+        return jsonify({"mission_id": mission_id, "spans": service.tracer.read(mission_id)})
+
+    # Manual takeover with a deadman (plan task 32-D, docs/manual_drive_design.md). The robot side keeps the deadman:
+    # it zeroes the velocity when heartbeats stop. Only the operator role gets past require_session on a POST.
+    def manual_robot():
+        if agent_executor is None or not hasattr(agent_executor, "manual_start"):
+            raise RejectedInput(MISSION_STATE_INVALID, "Manual drive needs the robot to be connected.")
+        return agent_executor
+
+    def manual_call(work):
+        try:
+            return work()
+        except OSError as exc:  # the bridge was not reached, or refused (for example: still moving)
+            status = 409 if "HTTP 409" in str(exc) else 502
+            return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": str(exc)}}), status
+
+    @app.get("/api/manual")
+    @require_session
+    def api_manual_state():
+        return manual_call(lambda: jsonify(manual_robot().manual_state()))
+
+    @app.post("/api/manual/start")
+    @require_session
+    def api_manual_start():
+        """Take over: pause a running mission, stop the robot, and allow heartbeat-driven manual drive."""
+        robot = manual_robot()
+        mission = service.get(service.active) if service.active else None
+        if mission is not None and mission.state is State.RUNNING:
+            service.stop(mission.id)
+        try:
+            robot.request_stop()  # cancels any goal in flight and tells a running agent loop to end
+        except OSError:
+            pass  # the takeover below reports an unreachable robot
+        if service.executing:
+            raise RejectedInput(MISSION_STATE_INVALID, "The agent is still stopping; try again in a moment.")
+        state = manual_call(robot.manual_start)
+        if not isinstance(state, dict):
+            return state
+        service.journal.record(
+            mission.id if mission is not None else "-", "operator", "accepted", detail={"kind": "manual_takeover_start"}
+        )
+        return jsonify(state)
+
+    @app.post("/api/manual/drive")
+    @require_session
+    def api_manual_drive():
+        """A heartbeat: the wanted speeds as shares of the caps (-1 to 1). Not audited (it comes 5 times a second)."""
+        body = request.get_json(silent=True) or {}
+        linear, angular = body.get("linear"), body.get("angular")
+        for value in (linear, angular):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not -1 <= value <= 1:
+                raise RejectedInput(TOOL_ARG_INVALID, "linear and angular must be numbers from -1 to 1.")
+        reply = manual_call(lambda: manual_robot().manual_drive(float(linear), float(angular)))
+        return jsonify({"ok": True}) if reply is None else reply
+
+    @app.post("/api/manual/end")
+    @require_session
+    def api_manual_end():
+        """Give control back. The mission stays paused; the operator resumes it."""
+        was = manual_call(manual_robot().manual_end)
+        if isinstance(was, tuple):
+            return was
+        service.journal.record(
+            service.active or "-", "operator", "accepted", detail={"kind": "manual_takeover_end", "was_active": was}
+        )
+        return jsonify({"ended": True, "was_active": was})
 
     @app.get("/api/position")
     @require_session
@@ -212,7 +349,10 @@ def create_app(
                 return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": message}}), 503
             allowed = None if envelope is None else envelope.zones
         approve_actions = body.get("approve_actions", APPROVE_ACTIONS_UNASKED)
-        mission = service.create(body.get("text", ""), body.get("language", "en"), approve_actions=approve_actions)
+        mission = service.create(
+            body.get("text", ""), body.get("language", "en"), approve_actions=approve_actions,
+            sighting_policy=body.get("sighting_policy", "flag"),
+        )
         service.plan_agent(mission.id, list(zone_poses), allowed=allowed)
         return jsonify(_summary(mission, service)), 201
 
@@ -486,7 +626,20 @@ def create_app(
     @app.put("/api/settings")
     @require_session
     def api_settings_put():
-        return jsonify(settings.save(**(request.get_json(silent=True) or {})))
+        values = request.get_json(silent=True) or {}
+        before = settings.load()
+        saved = settings.save(**values)
+        token = request.cookies.get("vlm_session")
+        for key in sorted(values):
+            config_log.record(source="settings", key=key, old=before.get(key), new=saved.get(key),
+                              role=sessions.role(token), session=who(token))
+        return jsonify(saved)
+
+    @app.get("/api/config/changes")
+    @require_session
+    def api_config_changes():
+        """Every logged configuration change, oldest first; secrets only ever as [secret]."""
+        return jsonify({"changes": config_log.read()})
 
     return app
 
@@ -530,11 +683,15 @@ def _summary(mission, service=None):
         summary["goal_notes"] = list(goal.notes)  # what the goal reading repaired or left out (plan 36-C.1)
         summary["landmarks"] = mission.landmarks
         summary["approve_actions"] = mission.approve_actions
+        summary["sighting_policy"] = mission.sighting_policy
         waiting = None if service is None else service.pending_action(mission.id)
         summary["pending_action"] = None
         if waiting is not None:
             left = max(NO_TIME_LEFT, round(waiting.expires - time.time()))
-            summary["pending_action"] = {"id": waiting.id, "text": waiting.text, "seconds_left": left}
+            summary["pending_action"] = {
+                "id": waiting.id, "text": waiting.text, "seconds_left": left,
+                "kind": "sighting" if waiting.sighting else "action",
+            }
     return summary
 
 

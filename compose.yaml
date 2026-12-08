@@ -93,6 +93,12 @@ services:
       <<: *ros-env
       SOFTWARE_RENDERING: '1'
     command: [ros2, launch, vlm_nav_sim, sim.launch.py, 'objects:=${SCENE_OBJECTS:-objects.yaml}']  # objects file in src/vlm_nav_sim/config/
+    healthcheck:  # healthy while the simulator publishes /clock (each check costs about 2 s of CPU, so it runs every 30 s)
+      test: [CMD-SHELL, "bash -c 'source /opt/ros/jazzy/setup.bash; timeout 20 ros2 topic echo --once /clock 2>/dev/null | grep -q sec'"]
+      interval: 30s
+      timeout: 25s
+      start_period: 120s
+      retries: 3
   application:
     <<: *ros
     profiles: [simulation]
@@ -109,6 +115,7 @@ services:
     environment:
       <<: *ros-env
       AGENT_TOKEN: ${AGENT_TOKEN:-}  # agent bridge: the gateway's shared secret; the bridge refuses to start without it
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}  # robot photos older than this are deleted (0 keeps everything)
       AGENT_PORT: "8091"  # not 8090: the audio service uses 8090 on the same host network
     command: [ros2, launch, vlm_nav_bringup, navigation.launch.py, 'web_port:=${WEB_PORT:-8000}', 'mapping:=${MAPPING:-false}',
               'depth_layer:=${DEPTH_LAYER:-true}']
@@ -131,10 +138,13 @@ services:
       INFERENCE_URL: http://127.0.0.1:8081
       WAYPOINT_CLEARANCE_M: ${WAYPOINT_CLEARANCE_M:-0.45}
       PIN_HASH: ${PIN_HASH:-}  # required by the gateway; it exits with a message if empty
+      REVIEWER_PIN_HASH: ${REVIEWER_PIN_HASH:-}  # optional: a second PIN for a read-only reviewer session
       GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
       AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
       AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
       NAVIGATOR_URL: http://127.0.0.1:${WEB_PORT:-8000}  # the navigator page, reached through the PIN session
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}  # photos, reports, journals and records older than this are deleted (0: keep)
+      BLUR_FACES: ${BLUR_FACES:-1}  # 0 shows faces in photos and reports (not recommended)
       AGENT_TOKEN: ${AGENT_TOKEN:-}
       AGENT_TWO_SIGHTINGS: ${AGENT_TWO_SIGHTINGS:-0}  # 1: two agreeing sightings before storing (experimental, slower)
       TLS_CERT: /run/certs/lan.pem
@@ -146,6 +156,12 @@ services:
     depends_on:
       application:
         condition: service_healthy
+    healthcheck:  # healthy while the login page answers over TLS (the certificate is self-signed, hence -k)
+      test: [CMD, curl, -fsSk, -o, /dev/null, 'https://${LAN_HOST:-127.0.0.1}:${GATEWAY_PORT:-8443}/']
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     command: [python3, /ws/scripts/run_gateway.py, '--host', '${LAN_HOST:-127.0.0.1}', '--port', '${GATEWAY_PORT:-8443}', '--zones', /ws/src/vlm_nav_bringup/config/zones.yaml]
   external:
     <<: *ros
@@ -180,6 +196,12 @@ services:
       - missions:/data:ro
       - agent-photos:/ws/agent_photos:ro
       - search-index:/search
+    healthcheck:  # healthy while the sync process runs (the container has no network, so nothing can be asked of it)
+      test: [CMD, python, -c, "import os,sys; sys.exit(0 if any(b'photosearch' in open('/proc/%s/cmdline' % p, 'rb').read() for p in os.listdir('/proc') if p.isdigit() and p != str(os.getpid())) else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     command: [python, -m, vlm_nav.photosearch, sync, --watch, '30']
 volumes:
   search-index:

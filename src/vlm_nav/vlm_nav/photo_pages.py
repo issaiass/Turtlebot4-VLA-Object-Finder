@@ -9,9 +9,9 @@ import datetime
 import re
 from pathlib import Path
 
-from flask import abort, jsonify, redirect, request, send_file
+from flask import Response, abort, jsonify, redirect, request, send_file
 
-from vlm_nav import missionsearch, photosearch
+from vlm_nav import missionsearch, photosearch, privacy
 
 MIN_SHOWN = 1
 MAX_SHOWN = 50
@@ -19,7 +19,7 @@ _NAME = re.compile(r"^[A-Za-z0-9_.-]+\.png$")
 _MISSION = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
-def register(app, require_session, store, robot_photos, web_root):
+def register(app, require_session, store, robot_photos, web_root, can_unblur=lambda: False):
     """Add the `/photos` page and the `/api/photos/...` routes to the gateway app."""
     store = Path(store)
     folders = {"robot": Path(robot_photos), "store": store / "photos"}
@@ -104,6 +104,11 @@ def register(app, require_session, store, robot_photos, web_root):
         path = None if folder is None or not _NAME.match(name) else folder / name
         if path is None or not path.is_file():
             abort(404)
+        if privacy.enabled() and not (request.args.get("faces") == "show" and can_unblur()):
+            data, _ = privacy.blurred_png(path)
+            if data is None:
+                abort(404)  # an unreadable image is not sent unblurred
+            return Response(data, mimetype="image/png", headers={"Cache-Control": "private, max-age=3600"})
         return send_file(path, mimetype="image/png", max_age=3600)
 
     @app.get("/api/photos/report/<mission_id>")

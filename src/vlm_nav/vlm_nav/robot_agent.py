@@ -13,6 +13,7 @@ Unverified until it runs in the simulation (see docs/validation.md).
 
 import argparse
 import math
+import os
 import random
 import sys
 import threading
@@ -38,7 +39,7 @@ from std_msgs.msg import String
 from tf2_geometry_msgs import do_transform_point
 from tf2_ros import Buffer, TransformListener
 
-from vlm_nav import detection_marks
+from vlm_nav import detection_marks, retention
 from vlm_nav.agent_loop import AgentLoop
 from vlm_nav.agent_goal import query_text
 from vlm_nav.envelope import EnvelopeError, load_checked
@@ -59,6 +60,7 @@ from vlm_nav.escape import (
 )
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.goal_stop import hold_goal
+from vlm_nav.manual_drive import ManualDrive
 from vlm_nav.photos import file_stem, last_photo_number, write_diagnostic, write_photo_record
 from vlm_nav.model_device import read_gpu_share
 from vlm_nav.perception import (
@@ -123,6 +125,8 @@ class RobotExecutor(Node):
         self._envelope = envelope
         self.photo_dir = Path(photo_dir)
         self.photo_dir.mkdir(parents=True, exist_ok=True)
+        days = int(os.environ.get("RETENTION_DAYS", "30") or 0)
+        retention.start_daily([(self.photo_dir, retention.ROBOT_FOLDERS)], days=days)
         self._photo_count = last_photo_number(self.photo_dir)  # never overwrite the photo of an earlier run
         self.zones = dict(zones)
         self.world = type("World", (), {"zones": self.zones})()
@@ -184,6 +188,9 @@ class RobotExecutor(Node):
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         self._cmd_pub = self.create_publisher(Twist, "/cmd_vel", qos_profile=10)
+        self.manual = ManualDrive()  # the operator's takeover with its deadman (plan task 32-D)
+        self._manual_was_active = False
+        self.create_timer(timer_period_sec=0.1, callback=self._manual_tick)
         self._mark_pub = self.create_publisher(String, detection_marks.TOPIC, qos_profile=10)
         self._odom_xy = None
         self.create_subscription(Odometry, "/odom", self._on_odom, qos_profile=10)
@@ -248,8 +255,45 @@ class RobotExecutor(Node):
     def stop_requested(self):
         return self._stop
 
+    # --- manual takeover (plan task 32-D) ----------------------------------------------
+    def _manual_tick(self):
+        """While the operator drives: publish the capped velocity, or zero without a fresh heartbeat. Nothing is
+        published when no takeover is active (and once more, zero, when one has just ended), so Nav2 is not fought."""
+        active = self.manual.active
+        if not active and not self._manual_was_active:
+            return
+        front = min(self._scan_front_min, self._low_clearance(FORWARD))
+        rear = min(self._scan_rear_min, self._low_clearance(REVERSE))
+        linear, angular = self.manual.command(front_min=front, rear_min=rear)
+        cmd = Twist()
+        cmd.linear.x, cmd.angular.z = float(linear), float(angular)
+        self._cmd_pub.publish(cmd)
+        self._manual_was_active = self.manual.active
+
+    def manual_start(self):
+        """The operator takes over. Refused while a drive, a turn or a back-out is still running."""
+        with self._lock:
+            handle = self._goal
+        if handle is not None or self._pushing:
+            raise RuntimeError("The robot is still moving; stop it first.")
+        self.manual.start()
+        return self.manual.state()
+
+    def manual_drive(self, linear, angular):
+        self.manual.beat(linear, angular)
+
+    def manual_end(self, reason="operator"):
+        was = self.manual.end(reason)
+        self._cmd_pub.publish(Twist())  # zero now, without waiting for the next tick
+        return was
+
+    def manual_state(self):
+        return self.manual.state()
+
     def request_stop(self):
         """Stop the robot. True when a drive, a turn, or a back-out was running."""
+        if self.manual.end("stop"):
+            self._cmd_pub.publish(Twist())
         self._stop = True
         self._view_permit.cancel()  # a drive waiting for permission is refused
         with self._lock:

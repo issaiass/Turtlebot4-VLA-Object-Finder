@@ -133,9 +133,13 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Run index (SQLite: missions, stops, photos, detections, landmarks) | Built; recording since 2026-12-05 (see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20 |
 | Index rebuild command (regenerates the index from the mission files; never changes a file) | Built (`rebuild`, see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
 | Photo and mission search (command line, and the **Photos** tab behind the PIN, read-only) | Built; search quality measured on 18 queries over 233 simulator photos | [docs/plan.md](docs/plan.md) section 21, [docs/validation.md](docs/validation.md) |
-| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. The Photos tab shows each result's verdict, reason, mission, report and SHA-256 (checked on the live gateway on 2026-12-07). The mid-run correction card (propose, Approve, Deny) is built; on the live simulator an approved `goto_zone` (2026-12-07) and `return_home` (2026-12-08) ran at the next safe point, after the action in flight. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
+| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, read-only map in the Mission tab, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. The Photos tab shows each result's verdict, reason, mission, report and SHA-256 (checked on the live gateway on 2026-12-07). The mid-run correction card (propose, Approve, Deny) is built; on the live simulator an approved `goto_zone` (2026-12-07) and `return_home` (2026-12-08) ran at the next safe point, after the action in flight. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
 | Free-form instructions and any object ("find the person sitting", "the box next to the shelf") | Built; 18 of 18 on the benchmark on 2026-12-07, second attempt after a posture fix | [docs/plan.md](docs/plan.md) section 36, [docs/validation.md](docs/validation.md) |
 | Mid-run correction with approval ("go to the dock", "go home", "skip stop 2") | Built. The operator's words become one typed proposal by fixed rules; nothing moves until Approve; an approved change runs at the next safe point (after the action in flight, never by cancelling it) through the same checks as a model action, and expires after 5 minutes. Stop keeps it for Resume. Live on the simulator: `goto_zone` (2026-12-07) and `return_home` (2026-12-08, one earlier run failed in Nav2 and was reported correctly). Not tried on the real robot or a phone; spoken corrections (22-H.7) are optional and not built. | [docs/correction_design.md](docs/correction_design.md), [docs/plan.md](docs/plan.md) section 22, [docs/validation.md](docs/validation.md) |
+| Manual takeover with a deadman ("Drive by hand" card) | Built: *Take over* pauses the mission and stops the robot; a hold-to-drive pad or the arrow keys send a heartbeat every 0.2 s; the robot stops by itself 0.5 s after the heartbeats stop; 0.15 m/s and 0.5 rad/s caps; forward or reverse blocked within 0.35 m on the lidar or the depth layer; operator role only; start and end audited. Tested with mock robots and in a browser (closing the page mid-hold stopped it). Driven on the simulator on 2026-12-08 (0.15 m/s held; speed zero about 1 s after the page was closed mid-hold). **Not driven on the real robot; the lidar block was not triggered live.** | [docs/manual_drive_design.md](docs/manual_drive_design.md) |
+| Privacy of camera data | Built: faces are blurred in photos on the Photos page and in new reports (the operator can fetch an original; a reviewer cannot); `RETENTION_DAYS` (default 30) deletes old photos, reports, journals and records. Frontal-face detector only; recall on real faces not measured; 9 percent of simulator photos get a needless blur. | [docs/privacy.md](docs/privacy.md) |
+| Tracing | Built: a span for each agent step, model answer, tool action and changing gateway request, written to `traces/<mission>.jsonl` and readable at `GET /api/missions/<id>/trace`; no prompt text or secret in spans. Tested on the mock world; no real mission traced yet; no OpenTelemetry exporter. | [docs/tracing_design.md](docs/tracing_design.md) |
+| Update, rollback and config-change log | Built: `scripts/runtime/update_images.sh` keeps the images before a build and rolls back (tried on the gateway); `config.jsonl` records every setting and `.env` change with old and new value, secrets only as `[secret]`. Image signing not done. | [docs/update_path.md](docs/update_path.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
 
@@ -364,7 +368,7 @@ The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (
 
 | Kind | Items |
 |---|---|
-| Inputs | HTTP requests and the `vlm_session` cookie; `PIN_HASH`, `MISSION_STORE`, zones (YAML), `GMAIL_APP_PASSWORD` (environment) |
+| Inputs | HTTP requests and the `vlm_session` cookie; `PIN_HASH`, `REVIEWER_PIN_HASH` (optional), `MISSION_STORE`, zones (YAML), `GMAIL_APP_PASSWORD` (environment) |
 | Outputs | JSON responses with reason codes, NDJSON event stream, PDF file names, send results |
 | Internal variables | `Sessions` (token → expiry, held while a mission runs), `RateLimiter` (failures per client, 5 per 60 s), `zone_poses`, `report_dir`, `send.log` path |
 
@@ -887,7 +891,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (997 at the last full run, 2026-12-07, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1070 (1 skipped) at the last full run, 2026-12-08, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -909,6 +913,17 @@ PYTHONPATH=src/vlm_nav python3 -m vlm_nav.auth      # type the PIN, press Enter;
 
 Put the printed value in `.env` as `PIN_HASH=`, with each `$` written as `$$`. The PIN must be
 at least 6 characters. Never put the PIN itself in `.env`.
+
+**Optional second PIN, read only.** Make a second hash the same way and put it in `.env` as `REVIEWER_PIN_HASH=`.
+A login with that PIN is a *reviewer* session: it can read missions, photos, reports, the camera and the map, but every
+request that changes anything (create, approve, run, stop, correct, end, send, settings, speech, navigator commands)
+is refused with 403 `ROLE_FORBIDDEN`. The status bar shows `role: operator` or `role: reviewer`. Without
+`REVIEWER_PIN_HASH` there is only the operator role. A reviewer cannot press STOP: keep the operator PIN for whoever
+stands next to the robot.
+
+Every changing request is recorded in `audit.jsonl` in the mission store: time, role, client address, a short hash of
+the session (never the token), the route, the mission id and the result. Request bodies are never stored.
+`GET /api/missions/<id>/audit` shows the lines of one mission.
 
 A login lasts 30 minutes from the PIN entry. While a mission is running, a login that was valid when the run began
 stays valid, so that Stop keeps working; after the run, an idle login has expired.
@@ -1090,7 +1105,7 @@ curl -sk -b $JAR "$H/api/missions/$ID/events?since=0"
 
 | Step | Request | Expected result |
 |---|---|---|
-| Create and plan | `POST /api/agent/missions` `{"text": "find the red chair"}`, optionally `"approve_actions": true` | 201, `targets: ["red chair"]`, `state: "approving"`; 503 if the agent is not connected |
+| Create and plan | `POST /api/agent/missions` `{"text": "find the red chair"}`, optionally `"approve_actions": true` and `"sighting_policy": "ask"` (default `"flag"`: a sighting whose identity the check did not name is used and marked in the report; `ask`: the operator is asked first, and a denied sighting is dropped) | 201, `targets: ["red chair"]`, `state: "approving"`; 503 if the agent is not connected |
 | Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
 | Run | `POST /api/missions/<id>/agent/run` | 202; 409 if the goal is not approved yet |
 | Answer an action | `POST /api/missions/<id>/actions/<request_id>` `{"decision": "approve"}` (or `approve_all`, `deny`) | 200; 409 if that action is no longer waiting. `GET /api/missions/<id>` gives `pending_action` with its `id` |
@@ -1103,9 +1118,11 @@ All behind the session. They pass to the web bridge on localhost and change noth
 |---|---|
 | `GET /api/navigator/status` , `/telemetry` | the navigator's readiness, and telemetry with the recent detections |
 | `GET /api/navigator/detection/<n>.jpg` , `/depth.jpg` | a marked frame; the latest depth frame coloured by distance (404 until one exists) |
+| `GET /api/navigator/map.png` , `/costmap/<global\|local>.png` | the occupancy map and a costmap as pictures (404 until the navigator has one; any other costmap name is 400); the map's size and origin, the pose, the path and the trail are in `/telemetry` |
 | `GET /api/navigator/video_feed` | the camera as a multipart JPEG stream |
 | `POST /api/navigator/infer` `{"prompt": "..."}` | NDJSON progress. 409 `MISSION_STATE_INVALID` while a mission runs or is paused; 409 `POSITION_UNCONFIRMED`; 429 `PIN_RATE_LIMITED` after 6 a minute. **The robot moves.** |
 | `POST /api/navigator/cancel` | never refused |
+| `POST /api/manual/start` , `/drive` `{"linear": 0.5, "angular": 0}` , `/end`; `GET /api/manual` | manual takeover (operator only, 403 for a reviewer). `start` pauses a running mission and stops the robot (409 while the agent still stops or the robot moves); `drive` is a heartbeat with shares of the caps from -1 to 1 (400 otherwise), and the robot stops 0.5 s after the last one; `end` gives control back (the mission stays paused). Start and end are audited, heartbeats are not |
 | Any of them without a session, or when the navigator does not answer | 401; 502 `NAVIGATOR_UNREACHABLE` |
 
 ### 4. Settings

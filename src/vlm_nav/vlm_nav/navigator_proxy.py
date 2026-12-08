@@ -108,6 +108,18 @@ def register(app, require_session, service, url, limit=None):
     def navigator_depth():
         return passed_on("/depth.jpg")
 
+    @app.get("/api/navigator/map.png")
+    @require_session
+    def navigator_map():
+        return passed_on("/map.png")
+
+    @app.get("/api/navigator/costmap/<name>.png")
+    @require_session
+    def navigator_costmap(name):
+        if name not in ("global", "local"):
+            return jsonify({"error": {"code": "TOOL_ARG_INVALID", "message": "Costmap is global or local."}}), 400
+        return passed_on(f"/costmap/{name}.png")
+
     @app.get("/api/navigator/video_feed")
     @require_session
     def navigator_video():

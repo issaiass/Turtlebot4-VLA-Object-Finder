@@ -3,6 +3,9 @@
 
 Environment (see docs/plan.md section 8):
   PIN_HASH          scrypt hash of the operator PIN (create with: python3 -m vlm_nav.auth "<pin>")
+  REVIEWER_PIN_HASH optional scrypt hash of a second PIN that gives a read-only reviewer session
+  RETENTION_DAYS    days to keep photos, reports, journals and records (default 30; 0 keeps everything)
+  BLUR_FACES        "0" turns off the face blur in photos and reports (default on)
   MISSION_STORE     folder for missions, journal, settings, and reports (default data/)
   GMAIL_APP_PASSWORD, sender address via settings (read at send time only)
   AGENT_URL, AGENT_TOKEN  agent bridge in the application container (unset: agent routes return 503)
@@ -45,6 +48,9 @@ def main(argv=None):
     pin_hash = os.environ.get("PIN_HASH", "")
     if not pin_hash.startswith("scrypt$"):
         parser.error('PIN_HASH is not set. Create one with: python3 -m vlm_nav.auth "<pin>"')
+    reviewer_hash = os.environ.get("REVIEWER_PIN_HASH", "")
+    if reviewer_hash and not reviewer_hash.startswith("scrypt$"):
+        parser.error("REVIEWER_PIN_HASH is set but is not a scrypt hash. Create one like PIN_HASH.")
     store = Path(os.environ.get("MISSION_STORE", "data"))
     store.mkdir(parents=True, exist_ok=True)
     if args.executor == "ros":
@@ -84,7 +90,12 @@ def main(argv=None):
         robot_photos=os.environ.get("ROBOT_PHOTOS", "/ws/agent_photos"),
         mode=args.executor,
         navigator_url=os.environ.get("NAVIGATOR_URL") or None,
+        reviewer_pin_hash=reviewer_hash or None,
     )
+    from vlm_nav import retention
+
+    days = int(os.environ.get("RETENTION_DAYS", "30") or 0)
+    retention.start_daily([(store, retention.STORE_FOLDERS)], days=days)
     tls = tls_context(args.host, os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", ""))
     app.run(host=args.host, port=args.port, threaded=True, ssl_context=tls)
 

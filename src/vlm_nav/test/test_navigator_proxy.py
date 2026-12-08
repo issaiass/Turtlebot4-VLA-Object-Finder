@@ -40,6 +40,10 @@ class FakeNavigator(http.server.BaseHTTPRequestHandler):
             self.answer(status=200, body=b"jpegbytes", kind="image/jpeg")
         elif self.path == "/depth.jpg":
             self.answer(status=200, body=b"depthjpeg", kind="image/jpeg")
+        elif self.path == "/map.png":
+            self.answer(status=200, body=b"mappng", kind="image/png")
+        elif self.path == "/costmap/global.png":
+            self.answer(status=200, body=b"costpng", kind="image/png")
         elif self.path == "/detection/4.jpg":
             self.answer(status=404, body=b'{"error": "That frame is no longer kept."}')
         elif self.path == "/video_feed":
@@ -104,6 +108,14 @@ def test_reading_routes_pass_the_navigator_answer_on(navigator):
     assert client.get("/api/navigator/depth.jpg").data == b"depthjpeg"
 
 
+def test_the_map_and_the_costmap_are_passed_on_and_other_costmaps_are_refused(navigator):
+    client = bare_client(navigator, FakeService())
+    assert client.get("/api/navigator/map.png").data == b"mappng"
+    assert client.get("/api/navigator/costmap/global.png").data == b"costpng"
+    assert client.get("/api/navigator/costmap/../status.png").status_code == 404
+    assert client.get("/api/navigator/costmap/secret.png").status_code == 400
+
+
 def test_the_camera_stream_is_passed_on(navigator):
     reply = bare_client(navigator, FakeService()).get("/api/navigator/video_feed")
     assert reply.mimetype == "multipart/x-mixed-replace" and b"AAAA" in reply.data and b"BBBB" in reply.data
@@ -160,6 +172,7 @@ def test_the_gateway_routes_need_the_pin_session_and_exist_only_with_a_navigator
 
     client = gateway(navigator)
     for method, path in (("get", "/api/navigator/status"), ("get", "/api/navigator/video_feed"),
+                         ("get", "/api/navigator/map.png"), ("get", "/api/navigator/costmap/global.png"),
                          ("post", "/api/navigator/infer"), ("post", "/api/navigator/cancel")):
         assert getattr(client, method)(path).status_code == 401, path
     assert not FakeNavigator.seen

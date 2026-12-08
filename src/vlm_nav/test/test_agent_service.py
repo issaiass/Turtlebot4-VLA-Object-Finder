@@ -435,3 +435,78 @@ def test_each_agent_run_resets_the_robot_side_before_it_starts(tmp_path):
     world.request_stop()  # left over from an earlier mission
     report = service.run_agent(mission.id, world, tmp_path / "reports")
     assert report.status == "done"
+
+
+# --- sighting policy: flag (default) or ask before storing a sighting whose identity was not named -------------
+
+
+def _unnamed_sighting_loop(tmp_path, answer):
+    """A loop holding one pending sighting whose photo record says the identity was not named."""
+    import json as _json
+
+    from vlm_nav.agent_loop import AgentLoop
+
+    photo = tmp_path / "chair.png"
+    photo.write_bytes(b"png")
+    photo.with_suffix(".json").write_text(_json.dumps({"identity_named": False}), encoding="utf-8")
+    asked = []
+
+    def ask(text, opened):
+        asked.append(text)
+        return answer
+
+    loop = AgentLoop(agent_world(tmp_path), ["red chair"], ask_sighting=ask)
+    loop.pending["red chair"] = {"label": "red chair", "x": 1.0, "y": 2.0, "photo": str(photo)}
+    return loop, asked
+
+
+def test_with_the_ask_policy_an_unnamed_sighting_is_stored_only_when_the_operator_allows_it(tmp_path):
+    loop, asked = _unnamed_sighting_loop(tmp_path, "approve")
+    assert loop._remember("red chair").startswith("red chair stored")
+    assert len(asked) == 1 and "did not name" in asked[0] and "red chair" in loop.landmarks
+
+
+def test_with_the_ask_policy_a_denied_sighting_is_dropped(tmp_path):
+    loop, asked = _unnamed_sighting_loop(tmp_path, "deny")
+    assert "not stored" in loop._remember("red chair")
+    assert asked and "red chair" not in loop.landmarks and "red chair" not in loop.pending
+
+
+def test_a_named_identity_is_never_asked_about(tmp_path):
+    loop, asked = _unnamed_sighting_loop(tmp_path, "deny")
+    photo = loop.pending["red chair"]["photo"]
+    Path(photo).with_suffix(".json").write_text(json.dumps({"identity_named": True}), encoding="utf-8")
+    assert loop._remember("red chair").startswith("red chair stored") and asked == []
+
+
+def test_without_the_ask_policy_an_unnamed_sighting_is_stored_without_asking(tmp_path):
+    loop, asked = _unnamed_sighting_loop(tmp_path, "deny")
+    loop.ask_sighting = None
+    assert loop._remember("red chair").startswith("red chair stored") and asked == []
+
+
+def test_the_policy_is_chosen_when_the_mission_is_made_and_must_be_flag_or_ask(tmp_path):
+    service = MissionService(tmp_path, GoalPlanner(list(ZONES)))
+    assert service.create("find the red chair").sighting_policy == "flag"
+    assert service.create("find the red chair", sighting_policy="ask").sighting_policy == "ask"
+    with pytest.raises(RejectedInput) as refused:
+        service.create("find the red chair", sighting_policy="sometimes")
+    assert refused.value.code == "TOOL_ARG_INVALID"
+
+
+def test_a_sighting_question_has_its_own_kind_and_does_not_set_approve_all(tmp_path):
+    import threading
+
+    from vlm_nav.action_approval import ApprovalGate
+
+    gate = ApprovalGate(seconds=0.3)
+    result = []
+    thread = threading.Thread(target=lambda: result.append(gate.ask("store?", sighting=True, poll=0.02)))
+    thread.start()
+    while gate.pending is None:
+        pass
+    assert gate.pending.sighting is True
+    gate.answer(gate.pending.id, "approve_all")
+    thread.join()
+    assert result == ["approve_all"]
+    assert gate.ask("an action", poll=0.02) == "timeout"  # "approve all" from a sighting did not cover actions

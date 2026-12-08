@@ -13,6 +13,7 @@ an earlier target, and final actions done in order after every target is found. 
 accepted only when both are complete.
 """
 
+import contextlib
 import json
 import math
 import time
@@ -90,7 +91,7 @@ class AgentLoop:
 
     def __init__(
         self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
-        on_log=None, approve=None, correction=None,
+        on_log=None, approve=None, correction=None, ask_sighting=None, tracer=None, mission_id=None,
     ):
         """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
         `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
@@ -99,7 +100,10 @@ class AgentLoop:
         `correction()` returns the operator's approved correction, once, or None. It is asked at the top of each
         step (docs/correction_design.md); the loop reports how it ended through `on_log` (kind "correction").
         """
+        self.tracer, self.mission_id = tracer, mission_id  # spans for each step, model call and tool (tracing.py)
+        self._step_span = None
         self.correction_source = correction
+        self.ask_sighting = ask_sighting  # asks before storing a sighting with no named identity; None: store it
         self.on_log = on_log
         self.approve = approve
         self.waited = 0.0  # seconds spent waiting for answers; not part of the mission time
@@ -178,6 +182,7 @@ class AgentLoop:
         except NotApproved as refusal:
             return self._not_approved(refusal)
         finally:
+            self._end_step_span()  # a step cut short by an exception still ends its span
             if self.approve is not None:
                 try:
                     self._ask_for_view_drives(None)
@@ -204,6 +209,9 @@ class AgentLoop:
             )
         for step in range(1, self.max_steps + 1):
             self._step = step
+            self._end_step_span()
+            if self.tracer is not None:
+                self._step_span = self.tracer.start("agent.step", self.mission_id, step=step).enter()
             if self.executor.stop_requested():
                 self._log("stop", step=step)
                 return self._report("stopped", step - 1, "operator stop")
@@ -392,7 +400,8 @@ class AgentLoop:
         )
         for attempt in range(self.corrections + 1):
             try:
-                answer = self.executor.decide(prompt)
+                with self._span("vlm.decide", step=step, attempt=attempt):
+                    answer = self.executor.decide(prompt)
             except (OSError, TimeoutError) as error:
                 # The model server failed (HTTP 500, timeout, refused). Count it as a failed attempt.
                 self._log("tool_error", step=step, action="decide", message=str(error))
@@ -440,7 +449,8 @@ class AgentLoop:
         failure = None
         try:
             self._limit_search(searching)
-            outcome = self._perform(action)
+            with self._span(f"tool.{action.name}"):
+                outcome = self._perform(action)
         except (PerceptionError, TimeoutError, OSError) as error:
             self._log("tool_error", action=action.name, message=str(error))
             code = getattr(error, "code", None)  # a sensor reason from the robot, when it gave one
@@ -669,6 +679,9 @@ class AgentLoop:
         if hit is None:
             return "nothing to remember"
         photo = hit.get("photo", "") or ""
+        declined = self._declined(name, hit, photo)
+        if declined:
+            return declined
         sha = _sha256(photo) if photo else ""
         stored = time.time()
         self.landmarks[name] = {
@@ -686,6 +699,26 @@ class AgentLoop:
         rest = self._in_view()
         return f"{name} stored" + (f"; {rest}" if rest else "")
 
+    def _declined(self, name, hit, photo):
+        """With the "ask" policy: ask before storing a sighting whose identity check did not name the object.
+
+        Returns a refusal text when the operator did not allow it, else None. "flag" never asks (the report says so).
+        """
+        from vlm_nav.report import photo_identity_named
+
+        if self.ask_sighting is None or photo_identity_named(photo) is not False:
+            return None
+        text = (f"The identity check did not name the {hit['label']}; it described it by colour and shape only. "
+                f"Store it as {name}?")
+        asked = self.clock()
+        answer = self.ask_sighting(text, lambda: self._log("approval", step=self._step, text=text))
+        seconds = self.clock() - asked
+        self.waited += seconds
+        self._log("approval_answer", step=self._step, text=text, answer=answer, seconds=round(seconds, 1))
+        if answer in ALLOWS:
+            return None
+        return f"{name} not stored: the operator did not accept a sighting whose identity was not named"
+
     def _search(self, strategy):
         if not self.views_seen:
             strategy = "greedy"  # the first move follows the planned route, not a random detour
@@ -695,5 +728,16 @@ class AgentLoop:
         self.views_seen.add(tuple(target))
         return "moved to a new viewpoint" if self.executor.navigate(target) else "viewpoint unreachable"
 
+    def _end_step_span(self, status=None):
+        if self._step_span is not None:
+            if status not in (None, "done"):
+                self._step_span.set(end=status)
+            self._step_span.end()
+            self._step_span = None
+
+    def _span(self, name, **attrs):
+        return self.tracer.span(name, self.mission_id, **attrs) if self.tracer is not None else contextlib.nullcontext()
+
     def _report(self, status, steps, reason):
+        self._end_step_span(status)
         return LoopReport(status=status, steps=steps, reason=reason, landmarks=dict(self.landmarks), log=self.log)

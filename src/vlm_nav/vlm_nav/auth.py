@@ -14,6 +14,8 @@ from collections import deque
 
 from vlm_nav.reasons import RejectedInput, PIN_INVALID, PIN_RATE_LIMITED
 
+OPERATOR = "operator"
+REVIEWER = "reviewer"
 SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 
 
@@ -70,13 +72,19 @@ class Sessions:
     def __init__(self, ttl_seconds=30 * 60, clock=time.monotonic):
         self.ttl, self.clock = ttl_seconds, clock
         self._tokens = {}
+        self._roles = {}  # token -> "operator" or "reviewer"
         self._holds = {}  # one entry per run under way: its key -> when it began
 
-    def create(self):
-        """Create a new session and return its token."""
+    def create(self, role=OPERATOR):
+        """Create a new session for a role and return its token."""
         token = secrets.token_urlsafe(32)
         self._tokens[token] = self.clock() + self.ttl
+        self._roles[token] = role
         return token
+
+    def role(self, token):
+        """The role of a session: operator (may command the robot) or reviewer (read only); None when unknown."""
+        return self._roles.get(token or "")
 
     def valid(self, token):
         """True when the token exists and has not expired."""
@@ -108,21 +116,28 @@ class Sessions:
     def revoke(self, token):
         """End a session early (logout)."""
         self._tokens.pop(token or "", None)
+        self._roles.pop(token or "", None)
 
 
 class Login:
     """PIN check with rate limiting. Returns a session token or raises RejectedInput."""
 
-    def __init__(self, pin_hash, sessions, limiter):
+    def __init__(self, pin_hash, sessions, limiter, reviewer_hash=None):
         self.pin_hash, self.sessions, self.limiter = pin_hash, sessions, limiter
+        self.reviewer_hash = reviewer_hash  # optional second PIN for a read-only reviewer session
 
     def attempt(self, client, pin):
-        """Check the rate limit, then the PIN. Returns a session token; a wrong PIN is recorded and refused."""
+        """Check the rate limit, then the PIN. Returns a session token; a wrong PIN is recorded and refused.
+
+        The operator PIN gives the operator role; the reviewer PIN, when one is set, gives the read-only reviewer role.
+        """
         self.limiter.check(client)
-        if not verify_pin(pin, self.pin_hash):
-            self.limiter.record_failure(client)
-            raise RejectedInput(PIN_INVALID, "Wrong PIN.")
-        return self.sessions.create()
+        if verify_pin(pin, self.pin_hash):
+            return self.sessions.create(role=OPERATOR)
+        if self.reviewer_hash and verify_pin(pin, self.reviewer_hash):
+            return self.sessions.create(role=REVIEWER)
+        self.limiter.record_failure(client)
+        raise RejectedInput(PIN_INVALID, "Wrong PIN.")
 
 
 def session_cookie(token, max_age):

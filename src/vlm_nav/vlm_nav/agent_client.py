@@ -104,6 +104,19 @@ class RemoteAgentExecutor:
     def clear_stop(self):
         self._call("POST", "/clear_stop", {})
 
+    # The operator's manual takeover (plan task 32-D). The robot side keeps the deadman.
+    def manual_start(self):
+        return self._call("POST", "/manual/start", {})
+
+    def manual_drive(self, linear, angular):
+        self._call("POST", "/manual/drive", {"linear": linear, "angular": angular})
+
+    def manual_end(self):
+        return bool(self._call("POST", "/manual/end", {})["was_active"])
+
+    def manual_state(self):
+        return self._call("GET", "/manual/state")
+
     @property
     def pose(self):
         data = self._call("GET", "/pose")
