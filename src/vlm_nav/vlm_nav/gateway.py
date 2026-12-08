@@ -12,6 +12,8 @@ Routes (all JSON; errors carry a reason code):
   POST /api/missions/<id>/stop        always allowed with a session
   POST /api/missions/<id>/actions/<request_id>   {decision: approve | approve_all | deny}
   POST /api/missions/<id>/resume      {confirmed: true}
+  POST /api/missions/<id>/correction/<proposal>/approve|deny   answer the proposal; approving runs it at a safe point
+  POST /api/missions/<id>/correction  {text}   a proposal only; nothing moves until it is approved (plan section 22)
   POST /api/missions/<id>/report
   GET  /api/missions/<id>/report/preview   who gets it, from whom, file name, size, SHA-256
   GET  /api/missions/<id>/report.pdf       the built PDF, to read before it is sent
@@ -43,6 +45,7 @@ from vlm_nav.report import sha256_file
 from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
 from vlm_nav.reasons import (
     RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED, POSITION_UNCONFIRMED,
+    TOOL_ARG_INVALID,
 )
 from vlm_nav.settings import gmail_app_password
 
@@ -295,6 +298,28 @@ def create_app(
         body = request.get_json(silent=True) or {}
         return jsonify(_summary(service.resume(mission_id, body.get("confirmed")), service))
 
+    corrections_limit = navigator_proxy.InstructionLimit()
+
+    @app.post("/api/missions/<mission_id>/correction")
+    @require_session
+    def api_correction(mission_id):
+        """The operator's words for a running or paused mission, as one proposal. It does not move the robot."""
+        corrections_limit.take(request.remote_addr or "")
+        body = request.get_json(silent=True) or {}
+        proposal = service.propose_correction(mission_id, body.get("text"), list(zone_poses))
+        return jsonify({"proposal": proposal.to_dict(), "mission": _summary(service.get(mission_id), service)}), 201
+
+    @app.post("/api/missions/<mission_id>/correction/<proposal_id>/<answer>")
+    @require_session
+    def api_correction_answer(mission_id, proposal_id, answer):
+        """Approve or deny the waiting proposal. Approving moves nothing: it runs at the mission's next safe point."""
+        if answer not in ("approve", "deny"):
+            raise RejectedInput(TOOL_ARG_INVALID, "Answer approve or deny.")
+        if answer == "approve":
+            corrections_limit.take(request.remote_addr or "")
+        service.answer_correction(mission_id, proposal_id, answer == "approve")
+        return jsonify(_summary(service.get(mission_id), service))
+
     @app.post("/api/missions/<mission_id>/report")
     @require_session
     def api_report(mission_id):
@@ -466,6 +491,12 @@ def create_app(
     return app
 
 
+def _correction(mission, service):
+    if service is not None:
+        return service.correction_view(mission)
+    return None if mission.correction is None else mission.correction.to_dict()
+
+
 def _summary(mission, service=None):
     from vlm_nav.agent_goal import describe_end_action
 
@@ -491,6 +522,7 @@ def _summary(mission, service=None):
         "labels": mission.labels,
         "executing": service is not None and mission.id in service.executing,
         "last_seq": len(mission.log),
+        "correction": _correction(mission, service),
     }
     if goal is not None:
         summary["targets"] = [t.name for t in goal.targets]

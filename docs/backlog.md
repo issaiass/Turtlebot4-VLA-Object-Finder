@@ -1,4 +1,4 @@
-# Backlog by status (snapshot 2026-12-07)
+# Backlog by status (snapshot 2026-12-08)
 
 Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
 the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
@@ -21,9 +21,9 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | R | Reliability items | an operator, I want known failures fixed | **In progress** | 9 | 1 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
 | 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Done** | 18 | 0 | 0 |
-| 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
+| 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Done** | 6 | 0 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
-| 24 | Single tabbed operator page | an operator, I want one screen for everything | **In progress** | 13 | 2 | 1 |
+| 24 | Single tabbed operator page | an operator, I want one screen for everything | **Done** | 15 | 0 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Pending** | 0 | 6 | 0 |
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 1 | 18 | 0 |
@@ -37,7 +37,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **110** | **106** | **37** |
+| | **Total (lowest-level items)** | | | **118** | **98** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -216,18 +216,18 @@ As an operator, I want to find past sightings with their evidence.
 | Phase E: Measure and decide | 21-E.2 Add BM25 only if the caption search shows a clear gap (section 20 optional task); reranking stays out unless measured | Done |
 | Phase E: Measure and decide | 21-E.3 Record results in `docs/validation.md`, including failures | Done |
 
-## Epic 22: Mid-run correction with approval (Pending)
+## Epic 22: Mid-run correction with approval (Done)
 
 As an operator, I want to correct a running mission safely.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 22-H.1 Correction route `POST /api/missions/<id>/correction` with validation (running or paused, text length, rate limit) | Pending |
-| Tasks | 22-H.2 Map the text to one typed action (`skip_stop`, `goto_zone`, `return_home`) or refuse with a reason code; unit tests | Pending |
-| Tasks | 22-H.3 Web page shows the proposal with its target and effect, with Approve and Deny | Pending |
-| Tasks | 22-H.4 Run an approved action at the next safe point only | Pending |
-| Tasks | 22-H.5 Journal entries for message, proposal, decision, and result | Pending |
-| Tasks | 22-H.6 Tests: stop works while a proposal waits; a denied proposal causes no motion; a correction while idle is refused | Pending |
+| Tasks | 22-H.1 Correction route `POST /api/missions/<id>/correction` with validation (running or paused, text length, rate limit) | Done |
+| Tasks | 22-H.2 Map the text to one typed action (`skip_stop`, `goto_zone`, `return_home`) or refuse with a reason code; unit tests | Done |
+| Tasks | 22-H.3 Approve and Deny for the proposal: routes, one slot, status and 5-minute expiry, and the page card (24-M.2) | Done |
+| Tasks | 22-H.4 Run an approved action at the next safe point only | Done |
+| Tasks | 22-H.5 Journal entries for message, proposal, decision, and result | Done |
+| Tasks | 22-H.6 Tests: stop works while a proposal waits; a denied proposal causes no motion; a correction while idle is refused | Done |
 | Tasks | 22-H.7 Optional: spoken proposal read-back and voice approval under push-to-talk (section 5) | Later / optional |
 
 ## Epic 23: Journal and position view (Later / optional)
@@ -246,7 +246,7 @@ As an operator, I want to see what the robot did and where.
 | 23.2 Position view | 23-P.3 Click a stop or landmark to open its photo and its detections | Later / optional |
 | 23.2 Position view | 23-P.4 Works on a phone width, with no horizontal scroll | Later / optional |
 
-## Epic 24: Single tabbed operator page (In progress)
+## Epic 24: Single tabbed operator page (Done)
 
 As an operator, I want one screen for everything.
 
@@ -263,10 +263,10 @@ As an operator, I want one screen for everything.
 | Stage 2: Navigator proxy and readiness checklist (done 2026-12-07) | 24-N.3 Port 8000 page keeps its current behaviour, on localhost only | Done |
 | Stage 3: Navigator detail (done 2026-12-07) | 24-D.1 Detection history strip: last frames with boxes and verdicts | Done |
 | Stage 3: Navigator detail (done 2026-12-07) | 24-D.2 Depth overlay toggle, with invalid depth marked | Done |
-| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.1 Map with stops and robot pose, from the position view (section 23) | Later / optional |
-| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.2 Mid-run correction card with Approve and Deny (section 22) | Pending |
-| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.3 Photo search tab, with verdict and evidence per result (section 21) | Pending |
-| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.4 Report preview before the send button, showing recipient and PDF contents | Done |
+| Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional) | 24-M.1 Map with stops and robot pose, from the position view (section 23) | Later / optional |
+| Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional) | 24-M.2 Mid-run correction card with Approve and Deny (section 22) | Done |
+| Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional) | 24-M.3 Photo search tab, with verdict and evidence per result (section 21) | Done |
+| Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional) | 24-M.4 Report preview before the send button, showing recipient and PDF contents | Done |
 | Stage 5: Keyboard (done 2026-12-07) | 24-K.1 Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done |
 
 ## Epic 25: Map view in the Mission tab (Pending)

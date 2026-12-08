@@ -123,6 +123,81 @@ def test_report_preview_needs_a_session(client):
     assert client.get("/api/missions/x/report.pdf").status_code == 401
 
 
+def running_mission(client):
+    login(client)
+    mission_id = client.post("/api/missions", json={"text": "check aisle A and the dock"}).get_json()["id"]
+    client.post(f"/api/missions/{mission_id}/plan")
+    client.post(f"/api/missions/{mission_id}/approve")  # running, not yet run: the robot has not been sent anywhere
+    return mission_id
+
+
+def test_a_correction_is_only_a_proposal_and_nothing_moves(client):
+    mission_id = running_mission(client)
+    moved = []
+    service = client.application.config["service"]
+    service.executor.navigate = lambda stop: moved.append(stop.id) or True
+    service.executor.go_home = lambda: moved.append("home")
+    reply = client.post(f"/api/missions/{mission_id}/correction", json={"text": "skip stop 2"})
+    assert reply.status_code == 201
+    body = reply.get_json()
+    assert (body["proposal"]["action"], body["proposal"]["args"]) == ("skip_stop", {"stop_id": 2})
+    assert body["mission"]["correction"]["id"] == body["proposal"]["id"] and body["mission"]["state"] == "running"
+    assert moved == [] and [s["status"] for s in body["mission"]["stops"]] == ["pending", "pending"]
+    kinds = [json.loads(line)["type"] for line in
+             client.get(f"/api/missions/{mission_id}/events?since=0").get_data(as_text=True).splitlines()]
+    assert "correction.proposed" in kinds
+
+
+def test_a_new_correction_replaces_the_one_that_waits(client):
+    mission_id = running_mission(client)
+    first = client.post(f"/api/missions/{mission_id}/correction", json={"text": "skip stop 1"}).get_json()
+    second = client.post(f"/api/missions/{mission_id}/correction", json={"text": "go to the dock"}).get_json()
+    assert second["mission"]["correction"]["id"] == second["proposal"]["id"] != first["proposal"]["id"]
+    assert second["proposal"]["action"] == "goto_zone"
+
+
+def test_a_correction_needs_a_running_or_paused_mission(client):
+    login(client)
+    idle = client.post("/api/missions", json={"text": "x"}).get_json()["id"]
+    refused = client.post(f"/api/missions/{idle}/correction", json={"text": "go home"})
+    assert refused.status_code == 409 and refused.get_json()["error"]["code"] == "MISSION_STATE_INVALID"
+    mission_id = running_mission(client)
+    client.post(f"/api/missions/{mission_id}/stop")  # paused: still takes a correction
+    assert client.post(f"/api/missions/{mission_id}/correction", json={"text": "go home"}).status_code == 201
+
+
+def test_refused_corrections_carry_a_reason_code_and_reach_the_journal(client):
+    mission_id = running_mission(client)
+    for text, code in (("pick up the box", "TASK_UNSUPPORTED"), ("go to the moon", "TOOL_ARG_OUT_OF_BOUNDS"),
+                       ("", "TOOL_ARG_INVALID"), ("x" * 300, "TOOL_ARG_OUT_OF_BOUNDS")):
+        reply = client.post(f"/api/missions/{mission_id}/correction", json={"text": text})
+        assert reply.status_code == 400 and reply.get_json()["error"]["code"] == code, text
+    assert client.get(f"/api/missions/{mission_id}").get_json()["correction"] is None
+    journal = client.get(f"/api/journal/{mission_id}").get_json()["entries"]
+    corrections = [e for e in journal if (e["detail"] or {}).get("kind") == "correction"]
+    assert [e["reason"] for e in corrections] == ["TASK_UNSUPPORTED", "TOOL_ARG_OUT_OF_BOUNDS", "TOOL_ARG_INVALID",
+                                                  "TOOL_ARG_OUT_OF_BOUNDS"]
+    assert all(e["source"] == "operator" and e["decision"] == "rejected" for e in corrections)
+    assert "pick up the box" not in json.dumps(journal)  # the journal keeps a hash of the words, not the words
+
+
+def test_an_accepted_correction_is_journaled(client):
+    mission_id = running_mission(client)
+    client.post(f"/api/missions/{mission_id}/correction", json={"text": "skip stop 2"})
+    entry = [e for e in client.get(f"/api/journal/{mission_id}").get_json()["entries"]
+             if (e["detail"] or {}).get("kind") == "correction"][0]
+    assert (entry["decision"], entry["detail"]["action"], entry["detail"]["args"]) == ("accepted", "skip_stop",
+                                                                                      {"stop_id": 2})
+
+
+def test_corrections_need_a_session_and_are_rate_limited(client):
+    assert client.post("/api/missions/x/correction", json={"text": "go home"}).status_code == 401
+    mission_id = running_mission(client)
+    codes = [client.post(f"/api/missions/{mission_id}/correction", json={"text": "go home"}).status_code
+             for _ in range(8)]
+    assert codes[:6] == [201] * 6 and codes[6:] == [429, 429]
+
+
 def test_settings_round_trip_and_reject_bad_address(client):
     login(client)
     assert client.put("/api/settings", json={"report_recipient": "client@example.com"}).status_code == 200
@@ -344,3 +419,40 @@ def test_the_photos_tab_does_not_lock_itself_before_login(client):
     script = client.get("/static/photos.js").get_data(as_text=True)
     assert "get('/api/status')" not in script
     assert "photo-locked" in client.get("/static/mission.js").get_data(as_text=True)
+
+
+def test_a_correction_is_approved_through_the_gateway_and_shows_its_status(client):
+    mission_id = running_mission(client)
+    reply = client.post(f"/api/missions/{mission_id}/correction", json={"text": "skip stop 2"})
+    proposal = reply.get_json()["proposal"]
+    answered = client.post(f"/api/missions/{mission_id}/correction/{proposal['id']}/approve")
+    assert answered.status_code == 200
+    shown = answered.get_json()["correction"]
+    assert shown["status"] == "approved" and shown["id"] == proposal["id"] and shown["expires_in"] > 0
+    again = client.post(f"/api/missions/{mission_id}/correction/{proposal['id']}/approve")
+    assert again.status_code == 409
+
+
+def test_a_correction_is_denied_through_the_gateway(client):
+    mission_id = running_mission(client)
+    reply = client.post(f"/api/missions/{mission_id}/correction", json={"text": "skip stop 2"})
+    proposal = reply.get_json()["proposal"]
+    answered = client.post(f"/api/missions/{mission_id}/correction/{proposal['id']}/deny")
+    assert answered.get_json()["correction"] is None
+    assert client.post(f"/api/missions/{mission_id}/correction/{proposal['id']}/maybe").status_code == 400
+
+
+def test_answering_a_correction_needs_the_session(client):
+    assert client.post("/api/missions/x/correction/y/approve").status_code == 401
+
+
+def test_the_page_has_the_correction_card_wired_to_the_routes(client):
+    page = client.get("/").get_data(as_text=True)
+    for element in ("correction-card", "correction-form", "correction-text", "correction-approve", "correction-deny"):
+        assert f'id="{element}"' in page
+    script = client.get("/static/mission.js").get_data(as_text=True)
+    pieces = (
+        "/correction'", "'/correction/' + c.id + '/' + answer", "correction.approved", "renderCorrection(state.mission)",
+    )
+    for piece in pieces:
+        assert piece in script

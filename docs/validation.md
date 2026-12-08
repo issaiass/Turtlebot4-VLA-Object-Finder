@@ -2205,3 +2205,53 @@ Second scene: `benchmark/scene2/zones.yaml` (loading bay, charging station, aisl
 - `/api/navigator/depth.jpg` through the gateway answered 200 with a real depth picture (floor blue, a person and shelves, magenta where depth is not usable).
 - Found on the live page: the layer was blank at each refresh because the image `src` was replaced every second. Fixed by loading each frame off screen and swapping it in when ready; gateway rebuilt. Live page then showed the overlay on the camera (320 px wide both layers), no script errors, no failed requests, no sideways overflow.
 - Still not seen live: the detection history strip with real detections (none were marked), and a phone.
+
+## 24-M.3 photo search tab, evidence per result (2026-12-07)
+
+- The Photos tab (epic 21) already searched by words, label, mission and date, and showed verdict, reason, identity, mission and report. Added: the photo's SHA-256 and a line saying the file still matches it (or a warning when it differs), a note "N found of M photos searched", and photos that open full size in a new tab.
+- A photo with no mission record shows "SHA-256 now" and says it cannot be checked, because that hash is computed on the spot and proves nothing.
+- Mistake caught by the browser check: my first edit pasted a block at the top of `photos.js` and broke the tab; the string-matching tests still passed. Fixed; the browser check on mock data then passed.
+- Live check on the rebuilt gateway with real photos (label "blue barrel"): "18 found of 328 photos searched", the first card CONFIRMED with SHA-256 and "The file matches this hash", 5 of 5 thumbnails loaded, no script errors, 0 px overflow. 948 tests pass, lint clean.
+- Not done: image-similarity search stays in the `search` container, not in the tab; not tried on a phone; a changed-file warning was not triggered live (no photo was altered).
+
+## 22-H.1 and 22-H.2: mid-run corrections as proposals (2026-12-07)
+
+- New `vlm_nav/corrections.py`: `interpret(text, zones, stops)` turns one sentence into one typed proposal by fixed rules (no model call, so the same words always give the same proposal and the words cannot widen what is allowed): `skip_stop(stop_id)` ("skip stop 2", "skip the next stop", "skip aisle B"), `goto_zone(zone)` ("go to the dock"), `return_home()` ("go home", "come back"). English and some Spanish. Refusals use existing reason codes: `TASK_UNSUPPORTED` (not one of the three, more than one action, or a mission with no stops to skip), `TOOL_ARG_OUT_OF_BOUNDS` (no such zone or stop, a stop already done, text over 200 characters), `TOOL_ARG_INVALID` (empty), `TASK_RELATION_AMBIGUOUS` (more than one zone or stop fits).
+- `MissionService.propose_correction` accepts it only for a running or paused mission, keeps it as `mission.correction` (a new proposal replaces one that waits) and writes the event `correction.proposed`. The gateway route `POST /api/missions/<id>/correction` sits behind the session and a 6 a minute limit; `/api/missions/<id>` shows `correction`.
+- Journal: every message is recorded, accepted or refused with its reason code, with a hash of the words (not the words).
+- Tests: 22 in `test_corrections.py` and 6 in `test_gateway.py` (nothing moves, a new proposal replaces the old, idle refused, paused accepted, refusals with codes, journal, session and rate limit).
+- **Not done, and it matters:** a proposal does nothing yet. There is no Approve or Deny (22-H.3), no execution at a safe point (22-H.4), and the decision and result journal entries (22-H.5) wait for those. Not run on the robot or in a browser. For agent missions (the only kind the live gateway runs) `skip_stop` is refused because they have no stops; `goto_zone` and `return_home` will need a way into the agent loop in 22-H.4.
+
+## 22-H.3, 22-H.4, 22-H.5: an approved correction runs at a safe point (2026-12-07)
+
+The owner accepted the three recommendations of `correction_design.md`: no second approval under "approve each action", an approved correction survives Stop (and runs after Resume, expiring after 5 minutes), and `return_home` pauses an agent mission.
+
+- **Service:** `answer_correction` (approve or deny the current proposal id; a stale or repeated answer is `MISSION_STATE_INVALID`), `take_correction` (once, at a safe point; an expired one is dropped and journaled), `correction_view` (`status`, `expires_in`), `clear_correction` (mission ended or cancelled). One slot: a new proposal replaces one that waits and is refused while an approved one waits.
+- **Gateway:** `POST /api/missions/<id>/correction/<proposal>/approve|deny`, behind the session; approve shares the 6 a minute limit.
+- **Route missions (mock mode):** at the top of each stop. `skip_stop` marks the stop `skipped`, `goto_zone` adds a stop for that zone first, `return_home` goes home and reports. A resumed route leaves skipped stops out.
+- **Agent missions:** the loop asks for the correction at the top of each step. It is built from the typed zone (never the words), passed through `parse_action` and the operating envelope, and run with the normal action code. A refusal means no motion and the model goes on. The repeat counter is reset; it is not asked a second time under per-action approval. `return_home` needs a zone with a home word ("home dock"), is refused at proposal time without one, drives there, and ends the run with status `corrected`, which pauses the mission with the landmarks kept (not journaled as a target not found).
+- **Journal and events:** `correction_approved` or `correction_denied`, `correction_executing`, `correction_result` (done, failed with a reason code, expired, cleared); events `correction.approved`, `.denied`, `.executing`, `.result`.
+- **Tests:** 16 in `test_correction_run.py` (approve, deny, stale id, one slot, expiry, skip, goto, return home, Stop then Resume, cancel clears, agent goto first, agent return home pauses, no home zone, envelope refusal and unknown zone with no motion, no second approval) and 3 in `test_gateway.py`. 995 tests pass, lint clean.
+- **Not done, and it matters:** not run on the simulator or the robot; the page has no Approve or Deny buttons yet (24-M.2), so today the routes are used by API only. A correction waits for the action in flight (up to the search limit); STOP is the urgent path. The gateway image has not been rebuilt with the new routes. A route's `goto_zone` stop uses the mock executor's zone table; the live executor never runs route missions.
+
+## 24-M.2: correction card on the Mission tab (2026-12-07)
+
+- New "Change the plan" card, shown while a mission is running or paused: a text box and Propose, then the proposal's effect in words with Approve and Deny, then "Approved: it runs when the robot's current action ends" with the minutes left. Timeline lines for each correction event. The note says STOP interrupts.
+- Browser check on the mock gateway (390 px wide): card hidden before a mission, shown when running; "skip stop 2" proposed, approved, Run pressed; the timeline showed proposed, approved, running, done; stop 2 skipped; card gone after. No script errors. (A first failure was a stale mock server, not the page.)
+- Gateway image rebuilt and recreated with the new routes and card. 996 tests pass, lint clean.
+- **Not done:** the live check (create, approve, propose and approve a correction without pressing Run, then Stop and End) was blocked by the permission classifier and not retried. The robot has not run a correction on the simulator. Not tried on a phone.
+
+## 22-H.6 and 24-M.2: a correction on the live simulator (2026-12-07, 23:31)
+
+- Live gateway (rebuilt), simulator robot, page driven in a browser. Mission "find the red chair": created, goal approved, then on the page "go to central crossing" proposed ("Drive to central crossing at the next safe point") and approved, then Run.
+- Timeline: proposed 23:31:39, approved 23:31:40. The robot's first action (the opening look, with a closer look) ended at 23:32:47, **67 s after the approval**; then "Running your change", `goto_zone: arrived` at 23:33:09, "Your change was done". The agent then stored the red chair and finished (goal met, report written, mission done). No script errors.
+- This shows the design as intended: the correction did not cancel the action in flight, it ran at the next step, went through the normal drive code, and the agent resumed its goal.
+- Found: the timeline said "done" twice (the event and the agent step). Fixed: the agent step is not copied. 997 tests pass, lint clean; gateway rebuilt again.
+- `return_home` was run live afterwards (see the next entry). A refusal on the robot is still covered only by mock-world unit tests. Not tried on a phone or the real robot.
+
+## 22-H: `return_home` on the live simulator (2026-12-08)
+
+- Mission "find a yellow bicycle" (not in the world, so the agent keeps searching). "go home" proposed: "Drive to home dock, then pause the mission, at the next safe point"; approved; Run.
+- **Run 1:** the correction waited for the opening look (18 s), then `goto_zone` to home dock failed: the Nav2 controller aborted after 0.85 m ("Goal failed", `TASK_NAVIGATION_FAILED`). The page and journal showed "Your change did not run (failed)", the agent went on with its own choice, and Stop and End worked. The failure is in the simulator's navigation from that spot, not in the correction path, which reported it correctly.
+- **Run 2** (new mission, robot elsewhere): the look ended, the change ran, `goto_zone: arrived` (29 s), "Your change was done", and the mission went to **paused** by itself, as designed. Then ended by hand. No script errors in either run.
+- Not exercised live: landmarks kept on pause (nothing was found in these runs; unit-tested on the mock world).

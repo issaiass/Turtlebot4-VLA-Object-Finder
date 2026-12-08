@@ -133,8 +133,9 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Run index (SQLite: missions, stops, photos, detections, landmarks) | Built; recording since 2026-12-05 (see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20 |
 | Index rebuild command (regenerates the index from the mission files; never changes a file) | Built (`rebuild`, see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
 | Photo and mission search (command line, and the **Photos** tab behind the PIN, read-only) | Built; search quality measured on 18 queries over 233 simulator photos | [docs/plan.md](docs/plan.md) section 21, [docs/validation.md](docs/validation.md) |
-| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. Photo search tab and the correction card are not built. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
+| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. The Photos tab shows each result's verdict, reason, mission, report and SHA-256 (checked on the live gateway on 2026-12-07). The mid-run correction card (propose, Approve, Deny) is built; on the live simulator an approved `goto_zone` (2026-12-07) and `return_home` (2026-12-08) ran at the next safe point, after the action in flight. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
 | Free-form instructions and any object ("find the person sitting", "the box next to the shelf") | Built; 18 of 18 on the benchmark on 2026-12-07, second attempt after a posture fix | [docs/plan.md](docs/plan.md) section 36, [docs/validation.md](docs/validation.md) |
+| Mid-run correction with approval ("go to the dock", "go home", "skip stop 2") | Built. The operator's words become one typed proposal by fixed rules; nothing moves until Approve; an approved change runs at the next safe point (after the action in flight, never by cancelling it) through the same checks as a model action, and expires after 5 minutes. Stop keeps it for Resume. Live on the simulator: `goto_zone` (2026-12-07) and `return_home` (2026-12-08, one earlier run failed in Nav2 and was reported correctly). Not tried on the real robot or a phone; spoken corrections (22-H.7) are optional and not built. | [docs/correction_design.md](docs/correction_design.md), [docs/plan.md](docs/plan.md) section 22, [docs/validation.md](docs/validation.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
 
@@ -374,9 +375,9 @@ The sources are in `docs/figures/*.dot`; the images are rendered with Graphviz (
 
 | Kind | Items |
 |---|---|
-| Inputs | Mission text, labels, executor results (plan text, photo, classification text, navigation success) |
+| Inputs | Mission text, labels, executor results (plan text, photo, classification text, navigation success), operator corrections and their answers |
 | Outputs | Mission state changes, events in the event log, PDF path, journal records |
-| Internal variables | `missions` (id → `Mission`), `active` (id of the running mission, kept while paused), `Journal` |
+| Internal variables | `missions` (id → `Mission`), `active` (id of the running mission, kept while paused), `Journal`, one correction slot per mission (proposed or approved, 5-minute expiry) |
 
 </details>
 
@@ -886,7 +887,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (944 at the last run, 2026-12-07, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (997 at the last full run, 2026-12-07, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -1070,6 +1071,7 @@ curl -sk -b $JAR $H/api/status
 | Events | `GET /api/missions/<id>/events?since=0` | NDJSON, one event per line, with `seq` |
 | Stop | `POST /api/missions/<id>/stop` | `state: "paused"`; motion is cancelled |
 | Resume | `POST /api/missions/<id>/resume` `{"confirmed": true}` | `state: "running"` |
+| Correct (propose, then approve) | `POST /api/missions/<id>/correction` `{"text": "skip stop 2"}` | 201 with a `proposal` (`skip_stop`, `goto_zone` or `return_home`, with its effect in words). Nothing moves until approved. Then `POST /api/missions/<id>/correction/<proposal>/approve` or `/deny` (approve runs it at the next safe point, within 5 minutes). 409 `MISSION_STATE_INVALID` unless the mission is running or paused; 400 with `TASK_UNSUPPORTED`, `TOOL_ARG_OUT_OF_BOUNDS` or `TOOL_ARG_INVALID`; 429 after 6 a minute |
 | Report | `POST /api/missions/<id>/report` | Not needed after a run: the PDF is built when the run finishes. Once the mission is `done`, this returns 409 `MISSION_STATE_INVALID` |
 | Send | `POST /api/missions/<id>/send` `{"recipient": "...", "confirmed": true}` | `{"ok": true}`; without `confirmed` it is refused |
 | Journal | `GET /api/journal/<id>` | every accepted and rejected input, with its reason code |

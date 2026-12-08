@@ -269,6 +269,40 @@
     }
   }
 
+  // Mid-run corrections (plan section 22): the words become one proposal; nothing moves until Approve, and an
+  // approved one runs when the robot's current action has ended.
+  function renderCorrection(m) {
+    const live = !!m && (m.state === 'running' || m.state === 'paused');
+    $('correction-card').hidden = !live;
+    const c = live ? m.correction : null;
+    $('correction-proposal').hidden = !c;
+    if (!c) return;
+    $('correction-effect').textContent = c.effect + (c.status === 'approved'
+      ? ' Approved: it runs when the robot\'s current action ends.' : '');
+    $('correction-time').textContent = c.status === 'approved'
+      ? 'Dropped if not reached in ' + Math.max(1, Math.ceil((c.expires_in || 0) / 60)) + ' min.'
+      : 'Waiting for your answer.';
+    $('correction-approve').hidden = c.status === 'approved';
+    $('correction-deny').hidden = c.status === 'approved';
+  }
+
+  async function proposeCorrection(event) {
+    event.preventDefault();
+    const text = $('correction-text').value.trim();
+    if (!text || !state.mission) return;
+    await act('Change', async () => {
+      const reply = await api('POST', '/api/missions/' + state.mission.id + '/correction', { text });
+      $('correction-text').value = '';
+      return reply.mission;
+    });
+  }
+
+  async function answerCorrection(answer) {
+    const c = state.mission && state.mission.correction;
+    if (!c) return;
+    await act('Answer', () => api('POST', '/api/missions/' + state.mission.id + '/correction/' + c.id + '/' + answer));
+  }
+
   const ANSWER_BUTTONS = ['action-approve', 'action-deny', 'action-all'];
   const answerButtons = (enabled) => ANSWER_BUTTONS.forEach((id) => { $(id).disabled = !enabled; });
 
@@ -328,6 +362,13 @@
       case 'mission.created': return 'Mission created.';
       case 'mission.state': return 'State: ' + p.from + ' → ' + p.to + (p.cause ? ' (' + p.cause + ')' : '');
       case 'agent.decision': return p.text || 'Decision.';
+      case 'correction.proposed': return 'Proposed: ' + p.effect;
+      case 'correction.superseded': return 'The earlier proposal was replaced.';
+      case 'correction.approved': return 'You approved the change; it runs when the current action ends.';
+      case 'correction.denied': return 'You denied the change.';
+      case 'correction.executing': return 'Running your change: ' + p.effect;
+      case 'correction.result':
+        return p.outcome === 'done' ? 'Your change was done.' : 'Your change did not run (' + p.outcome + ').';
       case 'handoff.request':
         return 'Waiting for your approval of the ' + (p.kind === 'approve_goal' ? 'goal.' : 'route.');
       case 'tool.call': return 'Calling ' + p.tool + '.';
@@ -362,6 +403,7 @@
     renderState(state.mission);
     renderStops(state.mission);
     renderAction(state.mission);
+    renderCorrection(state.mission);
     renderFound(state.mission);
     drawFlow();
   }
@@ -605,6 +647,9 @@
     const path = state.mission.kind === 'agent' ? '/agent/run' : '/run';
     act('Run', () => api('POST', '/api/missions/' + state.mission.id + path));
   });
+  $('correction-form').addEventListener('submit', proposeCorrection);
+  $('correction-approve').addEventListener('click', () => answerCorrection('approve'));
+  $('correction-deny').addEventListener('click', () => answerCorrection('deny'));
   $('action-approve').addEventListener('click', () => answerAction('approve'));
   $('action-deny').addEventListener('click', () => answerAction('deny'));
   $('action-all').addEventListener('click', () => answerAction('approve_all'));

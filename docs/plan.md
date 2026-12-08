@@ -446,6 +446,7 @@ Simulation results on 2026-11-28 (warehouse, GPU inference, full restart before 
 - 2026-12-03: local git repository created (project folder is the root); unit tests added to CI; real test PIN and LAN address replaced by dummies in tracked files. Nothing pushed.
 - 2026-12-03: pushed to GitHub; first CI run passed. Status badge added to the README. Tasks 11.3 and 11.4 done; 11.5 lacks a mock-world run in CI.
 - 2026-12-03: two-sighting rule turned on for gateway missions with a directed second view; ROS 2 limited to loopback by a Fast DDS profile. Unit-tested and stack ready; not yet driven or benchmarked.
+- 2026-12-07: mid-run correction (section 22) built: proposal, Approve and Deny, one slot with a 5-minute expiry, run at the next safe point for route and agent missions, journal entries, and the page card. Live on the simulator: `goto_zone` (waited 67 s for the action in flight, then arrived) and, on 2026-12-08, `return_home` (arrived, mission paused). A first `return_home` run failed in Nav2 and was reported correctly.
 
 ## 18. Committed backlog: depth and benchmark (decided 2026-12-01)
 
@@ -490,7 +491,7 @@ These are options only. Each needs a decision before it enters section 11 or the
 | SQLite index of missions, stops, photos, detections, and landmarks (section 20) | Search and compare runs; feeds the benchmark and photo search | Defaults used: existing `vlm-workshop-missions` volume, recording from the next run, optional task under epic 11 |
 | Photo and mission search with a query set, verdict and evidence on each result, and measured recall (section 21) | Usable and measurable search over past runs | Decided 2026-12-01: query set drafted from labelled frames; `/photos` in scope behind the PIN |
 | Journal rows and position view in the index (section 23) | Searchable step-by-step history and a map of each mission; meaning-based text search stays a later option | Optional, proposed 2026-12-01, not started |
-| Mid-run human correction with approval (section 22) | Operator corrects a running mission; the robot moves only after approval | Decided 2026-12-01: typed first; voice later as an option |
+| Mid-run human correction with approval (section 22) | Operator corrects a running mission; the robot moves only after approval | Done 2026-12-07 (typed; voice stays optional, 22-H.7) |
 
 ## 20. Run index in SQLite (decided 2026-12-01)
 
@@ -649,7 +650,7 @@ As built (2026-12-05):
 Every query in the set has a recorded recall@5 and precision@5, every result shows its verdict and
 evidence, and "no match" is shown for labels that were never detected.
 
-## 22. Mid-run human correction with approval (decided 2026-12-01)
+## 22. Mid-run human correction with approval (decided 2026-12-01; built and run on the simulator 2026-12-07 and 2026-12-08)
 
 The operator can correct a running mission, not only stop it. Stop (section 9) still works at any
 time. Decisions: typed corrections first; voice later as optional task 22-H.7; first actions limited to
@@ -667,13 +668,15 @@ time. Decisions: typed corrections first; voice later as optional task 22-H.7; f
 
 | Task | Work | Status |
 |---|---|---|
-| 22-H.1 | Correction route `POST /api/missions/<id>/correction` with validation (running or paused, text length, rate limit) | Pending |
-| 22-H.2 | Map the text to one typed action (`skip_stop`, `goto_zone`, `return_home`) or refuse with a reason code; unit tests | Pending |
-| 22-H.3 | Web page shows the proposal with its target and effect, with Approve and Deny | Pending |
-| 22-H.4 | Run an approved action at the next safe point only | Pending |
-| 22-H.5 | Journal entries for message, proposal, decision, and result | Pending |
-| 22-H.6 | Tests: stop works while a proposal waits; a denied proposal causes no motion; a correction while idle is refused | Pending |
+| 22-H.1 | Correction route `POST /api/missions/<id>/correction` with validation (running or paused, text length, rate limit) | Done 2026-12-07 (tests; not run on the robot) |
+| 22-H.2 | Map the text to one typed action (`skip_stop`, `goto_zone`, `return_home`) or refuse with a reason code; unit tests | Done 2026-12-07 (fixed rules, no model) |
+| 22-H.3 | Approve and Deny for the proposal: routes, one slot, status and 5-minute expiry, and the page card (24-M.2) | Done 2026-12-07 (service, routes and card) |
+| 22-H.4 | Run an approved action at the next safe point only | Done 2026-12-07 (route and agent missions on the mock world, tests; one live run on the simulator) |
+| 22-H.5 | Journal entries for message, proposal, decision, and result | Done 2026-12-07 (message, proposal, approve or deny, executing and result are journaled) |
+| 22-H.6 | Tests: stop works while a proposal waits; a denied proposal causes no motion; a correction while idle is refused | Done 2026-12-07 (unit tests, and a live run on the simulator) |
 | 22-H.7 | Optional: spoken proposal read-back and voice approval under push-to-talk (section 5) | Optional, pending |
+
+Design of tasks 22-H.3 to 22-H.5 (owner accepted the three recommended decisions 2026-12-07): [correction_design.md](correction_design.md).
 
 ### Done when
 In a simulation run, the operator skips a stop, or redirects to a zone, with one correction. The robot
@@ -726,7 +729,7 @@ the default tab.
 ### Decisions
 - Mission is the default tab. Navigator, Reports, and Photos are the other tabs.
 - The navigator is reached through the gateway with the PIN session and rate limit. Port 8000 stays on localhost, unchanged.
-- Stage order: 1 first, then 2 to 5. Items 24-M.2 and 24-M.3 also wait for sections 22 and 21.
+- Stage order: 1 first, then 2 to 5. Items 24-M.2 and 24-M.3 waited for sections 22 and 21; both are done.
 
 ### Stage 1: Shell and status bar (done 2026-12-07)
 
@@ -754,13 +757,13 @@ the default tab.
 | 24-D.1 | Detection history strip: last frames with boxes and verdicts | Done 2026-12-07 (fake navigator in a browser; not on the live robot) |
 | 24-D.2 | Depth overlay toggle, with invalid depth marked | Done 2026-12-07 (also checked on the live robot) |
 
-### Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending)
+### Stage 4: Mission, report, and photo views (24-M.2, 24-M.3 and 24-M.4 done 2026-12-07; 24-M.1 optional)
 
 | Task | Work | Status |
 |---|---|---|
 | 24-M.1 | Map with stops and robot pose, from the position view (section 23) | Optional, pending |
-| 24-M.2 | Mid-run correction card with Approve and Deny (section 22) | Pending, after section 22 |
-| 24-M.3 | Photo search tab, with verdict and evidence per result (section 21) | Pending, after section 21 |
+| 24-M.2 | Mid-run correction card with Approve and Deny (section 22) | Done 2026-12-07 |
+| 24-M.3 | Photo search tab, with verdict and evidence per result (section 21) | Done 2026-12-07 (live gateway, real photos) |
 | 24-M.4 | Report preview before the send button, showing recipient and PDF contents | Done 2026-12-07 (code and tests; not yet seen in a browser) |
 
 ### Stage 5: Keyboard (done 2026-12-07)
@@ -1260,7 +1263,7 @@ The order in which the work is done. Earlier sections say what; this section say
 | 4 | Tabbed page, stage 1 (shell and status bar) | 24 | The single operator screen |
 | 5 | Photo and mission search | 21 | Needs the index from step 3 |
 | 6 | Agent path hardening: envelope at start, per-search limit, stop latency, per-action approval | 28 | Safety before wider use |
-| 7 | Mid-run correction with approval | 22 | Needs the hardening in step 6 |
+| 7 | Mid-run correction with approval | 22 | Done 2026-12-07 (simulator runs of `goto_zone` 2026-12-07 and `return_home` 2026-12-08) |
 | 8 | Depth upgrade: costmap plugin, depth accuracy study, OAK-D recording | 10 (epic 10) | Largest change; measured against the benchmark |
 | 9 | Navigation, localization, perception, control, and path planning items | 30–34 | Each measured against the benchmark |
 | 10 | Web-for-robotics practices | 27 | Roles, tracing, privacy, accessibility |

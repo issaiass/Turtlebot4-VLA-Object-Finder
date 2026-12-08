@@ -96,6 +96,15 @@ flowchart LR
   and beyond 6 per minute (`PIN_RATE_LIMITED`). `cancel` is never refused. A navigator that does not answer gives 502
   `NAVIGATOR_UNREACHABLE`. Port 8000 stays on localhost and is unchanged. The guards live in one gateway process; they are
   not shared between gateways.
+- **Mid-run correction (section 22):** the Mission tab's "Change the plan" card sends the operator's words to
+  `POST /api/missions/<id>/correction`. `corrections.interpret` maps them by fixed rules (no model) to one typed
+  proposal: `skip_stop`, `goto_zone` or `return_home`. `MissionService` keeps one slot per mission (a proposal, then
+  approved or denied through `.../correction/<proposal>/approve|deny`; an approved one expires after 5 minutes) and hands
+  it out once through `take_correction`. The agent loop asks for it at the top of each step, route missions at the top of
+  each stop. It never cancels an action in flight. The action is built from the typed fields, checked by `parse_action`
+  and the operating envelope, and run with the normal action code, so a correction cannot do more than the model can.
+  `return_home` on an agent mission drives to the zone whose name has a home word, then pauses the mission (status
+  `corrected`). Stop keeps an approved correction for Resume. Details and decisions: `correction_design.md`.
 - **Detection history:** the last 8 frames the model marked, with the box drawn, the verdict (label, status, score,
   similarity) as text, and a band colour from `detection_marks.py`.
 - **Depth overlay:** `nav_view.depth_view` colours the latest depth frame (blue near, red far, 0.15 to 8 m, the limits

@@ -6,6 +6,7 @@ classification, the PDF, and the email gate. It reaches the robot only through a
 """
 
 import contextlib
+import dataclasses
 import datetime
 import functools
 import hashlib
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from vlm_nav.action_approval import ApprovalGate
 from vlm_nav.classify import parse_classification
+from vlm_nav.corrections import RETURN_HOME, home_zone, interpret as interpret_correction
 from vlm_nav.email_report import send_report
 from vlm_nav.mission import Mission, State, Stop, validate_tool_call
 from vlm_nav.model_device import MIN_GPU_SHARE
@@ -29,12 +31,14 @@ from vlm_nav.reasons import (
     MODEL_NOT_ON_GPU,
     POSITION_UNCONFIRMED,
     TOOL_ARG_INVALID,
+    TOOL_ARG_OUT_OF_BOUNDS,
     WAYPOINT_OUT_OF_BOUNDS,
 )
 from vlm_nav.report import build_report, summary_prompt
 from vlm_nav.run_record import RunRecorder
 
 
+CORRECTION_SECONDS = 300  # an approved correction not reached in this time is dropped (docs/correction_design.md)
 LEASE_LOST = "The gateway lease ran out: the robot lost contact with the gateway and stopped itself."
 
 
@@ -146,6 +150,7 @@ class MissionService:
         self.gates = {}  # mission id -> ApprovalGate of its current run, when every action needs approval
         self.approval_gate = ApprovalGate  # replaced in tests
         self._claim = threading.Lock()
+        self._correction_lock = threading.Lock()
 
     # --- intake -------------------------------------------------------------
     def create(self, text, language="en", approve_actions=False):
@@ -297,6 +302,8 @@ class MissionService:
             if mission_id in self.gates:
                 del self.gates[mission_id]
             self.executing.discard(mission_id)
+            if mission.state is not State.PAUSED:  # a paused mission keeps an approved correction for its Resume
+                self.clear_correction(mission)
             mission.log.append("agent.idle", {})  # tells the page that Run may be offered again
 
     def _run_agent(self, mission, agent_executor, report_dir):
@@ -314,10 +321,23 @@ class MissionService:
             def ask_operator(text, opened):
                 return gate.ask(text, opened=opened, abandoned=lambda: mission.state is not State.RUNNING)
 
-            loop = AgentLoop(agent_executor, mission.goal, approve=None if gate is None else ask_operator)
+            taken = []
+
+            def take_correction():
+                correction = self.take_correction(mission.id)
+                if correction is not None:
+                    taken.append(correction)
+                return correction
+
+            loop = AgentLoop(
+                agent_executor, mission.goal, approve=None if gate is None else ask_operator,
+                correction=take_correction,
+            )
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 
             def publish(entry):
+                if entry["kind"] == "correction" and taken:
+                    self.correction_result(mission, taken[-1], entry["outcome"], entry.get("reason"))
                 found = len(mission.landmarks)
                 mission.landmarks = dict(loop.landmarks)
                 self._publish_step(mission, entry)
@@ -337,7 +357,8 @@ class MissionService:
             if mission.state is State.RUNNING:
                 mission.move(State.PAUSED)
             return None
-        if report.status not in ("stopped", "not_approved"):  # the operator's own choice is not a refused input
+        # The operator's own choices (stop, no approval, a correction) are not refused inputs.
+        if report.status not in ("stopped", "not_approved", "corrected"):
             self.journal.record(
                 mission.id,
                 "agent",
@@ -379,6 +400,8 @@ class MissionService:
 
     def _publish_step(self, mission, entry):
         """Copy one agent log entry into the mission's event log while the agent runs."""
+        if entry["kind"] == "correction":
+            return  # the event log has its own correction.result line
         mission.log.append("agent.decision", {"text": _describe_entry(entry), "kind": entry["kind"]})
         if entry["kind"] == "rejected" and entry.get("reason") in ALL_CODES:
             # Every rejected step with a known reason code goes to the journal, not only the final result.
@@ -477,15 +500,47 @@ class MissionService:
         mission = self.get(mission_id)
         if mission.state is not State.RUNNING:
             raise RejectedInput(MISSION_STATE_INVALID, "Mission is not running.")
-        for stop in mission.stops:
+        queue = [stop for stop in mission.stops if stop.status != "skipped"]
+        home = False
+        while queue and not home:
             if mission.state is not State.RUNNING:
                 break  # paused by stop
-            self._check_stop(mission, stop)
+            queue, home = self._apply_correction(mission, queue)
+            if not queue or home:
+                continue
+            self._check_stop(mission, queue.pop(0))
             self.recorder.save(mission)
         if mission.state is State.RUNNING:
             self.executor.go_home()
             mission.move(State.REPORTING)
+        if mission.state is not State.PAUSED:  # a correction approved before Stop still runs after Resume
+            self.clear_correction(mission)
         return mission
+
+    def _apply_correction(self, mission, queue):
+        """At the top of a stop: run the approved correction on the route. Returns (the stops left, go home now)."""
+        correction = self.take_correction(mission.id)
+        if correction is None:
+            return queue, False
+        if correction.action == RETURN_HOME:
+            self.correction_result(mission, correction, "done")
+            return queue, True
+        if correction.action == "skip_stop":
+            target = [stop for stop in queue if stop.id == correction.args["stop_id"]]
+            if not target:
+                self.correction_result(mission, correction, "failed", TOOL_ARG_OUT_OF_BOUNDS)
+                return queue, False
+            target[0].status = "skipped"
+            self.correction_result(mission, correction, "done")
+            return [stop for stop in queue if stop is not target[0]], False
+        name = correction.args["zone"]
+        stop = Stop(id=len(mission.stops) + 1, x=0.0, y=0.0, reason=f"check {name}")
+        zone = getattr(self.executor, "zones", {}).get(name)
+        if zone is not None:
+            stop.x, stop.y, stop.yaw = zone
+        mission.stops.append(stop)
+        self.correction_result(mission, correction, "done")
+        return [stop] + queue, False
 
     def _check_stop(self, mission, stop):
         mission.log.append("tool.call", {"tool": "navigate_to", "args": {"stop_id": stop.id}})
@@ -531,6 +586,114 @@ class MissionService:
                     {"text": f"{finding.label} is {finding.verdict} at stop {stop.id} " f"({finding.confidence:.2f})."},
                 )
 
+    # --- corrections (plan section 22) --------------------------------------
+    def propose_correction(self, mission_id, text, zones):
+        """Turn the operator's words into one proposal and keep it for approval. Nothing moves here (22-H.1, 22-H.2).
+
+        Only a running or paused mission takes a correction. A new proposal replaces one that still waits. Every
+        message is journaled, accepted or refused, with the reason code of a refusal.
+        """
+        mission = self.get(mission_id)
+        try:
+            if mission.state not in (State.RUNNING, State.PAUSED):
+                raise RejectedInput(MISSION_STATE_INVALID, "A correction needs a running or paused mission.")
+            proposal = interpret_correction(text, zones, mission.stops)
+            if proposal.action == RETURN_HOME and getattr(mission, "goal", None) is not None:
+                home = home_zone(zones)
+                if home is None:
+                    raise RejectedInput(TOOL_ARG_OUT_OF_BOUNDS, "No zone is marked as home (for example, home dock).")
+                proposal = dataclasses.replace(
+                    proposal, args={"zone": home},
+                    effect=f"Drive to {home}, then pause the mission, at the next safe point.",
+                )
+        except RejectedInput as error:
+            self.journal.record(
+                mission_id, "operator", "rejected", input_text=text if isinstance(text, str) else None,
+                reason=error.code, detail={"kind": "correction", "message": error.message},
+            )
+            raise
+        with self._correction_lock:
+            if mission.correction is not None and mission.correction_status == "approved":
+                raise RejectedInput(MISSION_STATE_INVALID, "An approved correction is waiting to run; wait for it.")
+            replaced = mission.correction
+            mission.correction, mission.correction_status, mission.correction_until = proposal, "proposed", None
+        if replaced is not None:
+            mission.log.append("correction.superseded", {"id": replaced.id})
+        mission.log.append("correction.proposed", proposal.to_dict())
+        self.journal.record(
+            mission_id, "operator", "accepted", input_text=text,
+            detail={"kind": "correction", "proposal": proposal.id, "action": proposal.action, "args": proposal.args},
+        )
+        return proposal
+
+    def correction_view(self, mission):
+        """The waiting correction as the page shows it: the proposal, its status, and seconds left once approved."""
+        proposal = mission.correction
+        if proposal is None:
+            return None
+        left = None
+        if mission.correction_until is not None:
+            left = int((mission.correction_until - self.clock()).total_seconds())
+            left = left if left > 0 else 0
+        return {**proposal.to_dict(), "status": mission.correction_status, "expires_in": left}
+
+    def answer_correction(self, mission_id, proposal_id, approved):
+        """The operator's answer to the waiting proposal. Approving does not move anything: the mission takes the
+        correction at its next safe point (22-H.3)."""
+        mission = self.get(mission_id)
+        with self._correction_lock:
+            current = mission.correction
+            if current is None or current.id != proposal_id or mission.correction_status != "proposed":
+                raise RejectedInput(MISSION_STATE_INVALID, "That correction is no longer waiting for an answer.")
+            if approved and mission.state not in (State.RUNNING, State.PAUSED):
+                raise RejectedInput(MISSION_STATE_INVALID, "A correction needs a running or paused mission.")
+            if approved:
+                mission.correction_status = "approved"
+                mission.correction_until = self.clock() + datetime.timedelta(seconds=CORRECTION_SECONDS)
+            else:
+                mission.correction = None
+        name = "approved" if approved else "denied"
+        mission.log.append(f"correction.{name}", {"id": current.id})
+        self.journal.record(
+            mission_id, "operator", "accepted", detail={"kind": f"correction_{name}", "proposal": current.id}
+        )
+        return current
+
+    def take_correction(self, mission_id):
+        """The approved correction, once, at a safe point; None when there is none. An expired one is dropped."""
+        mission = self.get(mission_id)
+        with self._correction_lock:
+            current = mission.correction
+            if current is None or mission.correction_status != "approved":
+                return None
+            expired = mission.correction_until is not None and self.clock() > mission.correction_until
+            mission.correction, mission.correction_until = None, None
+        if expired:
+            self.correction_result(mission, current, "expired")
+            return None
+        mission.log.append("correction.executing", current.to_dict())
+        self.journal.record(
+            mission_id, "agent", "accepted", detail={"kind": "correction_executing", "proposal": current.id}
+        )
+        return current
+
+    def correction_result(self, mission, correction, outcome, reason=None):
+        """Record how a correction ended: done, failed (with a reason code), expired or cleared."""
+        mission.log.append("correction.result", {"id": correction.id, "outcome": outcome, "reason": reason})
+        failed = outcome in ("failed", "expired")
+        self.journal.record(
+            mission.id, "agent", "rejected" if failed else "accepted",
+            reason=(reason or MISSION_STATE_INVALID) if failed else None,
+            detail={"kind": "correction_result", "proposal": correction.id, "outcome": outcome},
+        )
+
+    def clear_correction(self, mission):
+        """Drop a waiting correction when the mission ends."""
+        with self._correction_lock:
+            current, mission.correction, mission.correction_until = mission.correction, None, None
+        if current is not None:
+            self.correction_result(mission, current, "cleared")
+
     # --- control ------------------------------------------------------------
     def stop(self, mission_id):
         """Pause the mission and cancel the current motion. The mission stays active for resume."""
@@ -564,6 +727,7 @@ class MissionService:
         if mission_id in self.executing:
             raise RejectedInput(MISSION_STATE_INVALID, "The robot is still stopping; try again.")
         mission.move(State.CANCELLED)
+        self.clear_correction(mission)
         if self.active == mission_id:
             self.active = None
         return mission

@@ -13,6 +13,7 @@ an earlier target, and final actions done in order after every target is found. 
 accepted only when both are complete.
 """
 
+import json
 import math
 import time
 from dataclasses import dataclass, field
@@ -63,9 +64,9 @@ class NotApproved(Exception):
 
 @dataclass
 class LoopReport:
-    """Result of one agent run: `status` is done, asked, budget, stopped, or not_approved; `log` is the full log."""
+    """Result of one agent run. `status`: done, asked, budget, stopped, not_approved, or corrected. `log`: all steps."""
 
-    status: str  # done | asked | budget | stopped | not_approved
+    status: str  # done | asked | budget | stopped | not_approved | corrected
     steps: int = 0
     reason: str = ""
     landmarks: dict = field(default_factory=dict)
@@ -89,13 +90,16 @@ class AgentLoop:
 
     def __init__(
         self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
-        on_log=None, approve=None,
+        on_log=None, approve=None, correction=None,
     ):
         """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
         `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
         `approve(text, opened)` waits for the operator's answer to one action (action_approval.ApprovalGate.ask).
         None, the default, runs the actions without asking.
+        `correction()` returns the operator's approved correction, once, or None. It is asked at the top of each
+        step (docs/correction_design.md); the loop reports how it ended through `on_log` (kind "correction").
         """
+        self.correction_source = correction
         self.on_log = on_log
         self.approve = approve
         self.waited = 0.0  # seconds spent waiting for answers; not part of the mission time
@@ -205,6 +209,12 @@ class AgentLoop:
                 return self._report("stopped", step - 1, "operator stop")
             if self.clock() - started - self.waited > self.max_seconds:
                 return self._report("budget", step - 1, "time budget reached")
+            corrected = self._corrected(step)
+            if corrected == "home":
+                return self._report("corrected", step, "operator correction: returned home")
+            if corrected == "done":
+                last, repeats = None, 0  # an operator's action is not a model loop
+                continue
             action = self._decide(instruction, step)
             if action is None:
                 self._log("ask", step=step, reason="no valid action after corrections")
@@ -246,6 +256,41 @@ class AgentLoop:
                 pose=[round(v, 2) for v in self.executor.pose] if hasattr(self.executor, "pose") else None,
             )
         return self._report("budget", self.max_steps, "step budget reached")
+
+    # --- operator corrections -----------------------------------------------------
+    def _corrected(self, step):
+        """Run the operator's approved correction at this safe point: "done", "home", or None when there is none.
+
+        It passes the same checks as a model action (parse_action, the operating envelope); a refusal means no motion
+        and the model goes on. Not asked again under per-action approval: the operator approved this exact effect.
+        """
+        if self.correction_source is None:
+            return None
+        correction = self.correction_source()
+        if correction is None:
+            return None
+        name = "goto_zone"
+        zone = correction.args.get("zone")
+        try:
+            if correction.action not in ("goto_zone", "return_home") or not zone:
+                raise RejectedInput(TOOL_UNKNOWN, f'A correction "{correction.action}" has no meaning for the agent.')
+            answer = json.dumps({"action": name, "args": {"zone": zone}})
+            action = parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+            if self.actions is not None and action.name not in self.actions:
+                raise RejectedInput(TOOL_UNKNOWN, f'Action "{action.name}" is outside the operating envelope.')
+        except RejectedInput as error:
+            self._log("correction", step=step, outcome="failed", reason=error.code, message=error.message)
+            self._log("rejected", step=step, reason=error.code, message=error.message)
+            return None
+        outcome = self._act(action)
+        self.last_outcome = outcome
+        self.history.append(f"operator correction, goto_zone {action.args}: {outcome}")
+        self._log("act", step=step, action=action.name, args=action.args, outcome=outcome, corrected=True)
+        self._log(
+            "correction", step=step, outcome="done" if outcome == "arrived" else "failed",
+            reason=None if outcome == "arrived" else FAILURE_REASONS.get(outcome),
+        )
+        return "home" if correction.action == "return_home" and outcome == "arrived" else "done"
 
     # --- per-action approval --------------------------------------------------------
     def _describe(self, action):

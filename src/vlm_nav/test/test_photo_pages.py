@@ -58,6 +58,20 @@ def test_text_search_gives_cards_with_urls_and_no_server_paths(signed_in):
     assert signed_in.get(card["photo_url"]).data == b"aaa111_stop1"
 
 
+def test_each_card_carries_its_hash_and_whether_the_file_still_matches(signed_in):
+    cards = signed_in.get("/api/photos/search?q=red chair").get_json()["results"]
+    assert all("sha256" in card and isinstance(card["file_changed"], bool) for card in cards)
+    robot = signed_in.get("/api/photos/search?label=forklift").get_json()["results"][0]
+    assert robot["mission_id"] is None  # no record holds its hash: the page must not call it verified
+
+
+def test_the_photos_script_shows_the_hash_and_opens_the_photo_full_size(signed_in):
+    script = signed_in.get("/static/photos.js").get_data(as_text=True)
+    assert "'SHA-256: ' + card.sha256" in script and "The file matches this hash." in script
+    assert "cannot be checked" in script
+    assert "Open the photo full size" in script
+
+
 def test_label_search_and_the_unknown_label_message(signed_in):
     found = signed_in.get("/api/photos/search?label=blue barrel").get_json()
     assert found["results"][0]["report_url"] == "/api/photos/report/ccc333"

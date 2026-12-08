@@ -32,7 +32,11 @@
       const image = el('img');
       image.src = card.photo_url; image.loading = 'lazy';
       image.alt = (card.labels || []).join(', ') || 'robot photo';
-      item.appendChild(image);
+      const full = el('a', null, 'photolink');  // the photo opens full size in a new tab
+      full.href = card.photo_url; full.target = '_blank'; full.rel = 'noopener';
+      full.setAttribute('aria-label', 'Open the photo full size');
+      full.appendChild(image);
+      item.appendChild(full);
     }
     const body = el('div');
     const mark = el('span', MARKS[card.verdict] || card.verdict, 'badge ' + card.verdict);
@@ -48,7 +52,20 @@
     if (card.pose) line(body, 'Place: x ' + card.pose[0].toFixed(2) + ', y ' + card.pose[1].toFixed(2));
     line(body, card.mission_id ? 'Mission ' + card.mission_id + ': ' + (card.mission_text || '')
       : 'No mission record: not verified');
-    if (card.file_changed) line(body, 'Warning: the photo file differs from the stored SHA-256.');
+    // Evidence: the hash recorded by a mission when the photo was taken, and whether the file still has it. A photo
+    // with no mission record has no recorded hash; the one shown is computed now and proves nothing.
+    if (card.sha256 && card.mission_id) {
+      body.appendChild(el('p', 'SHA-256: ' + card.sha256, 'line hash'));
+      line(body, card.file_changed ? '' : 'The file matches this hash.');
+    } else if (card.sha256) {
+      body.appendChild(el('p', 'SHA-256 now: ' + card.sha256, 'line hash'));
+      line(body, 'No record holds a hash for this photo, so it cannot be checked.');
+    } else {
+      line(body, 'No SHA-256 was stored: the file is not verified.');
+    }
+    if (card.file_changed && card.sha256 && card.mission_id) {
+      line(body, 'Warning: the photo file differs from the stored SHA-256.');
+    }
     if (card.mission_id) {
       const open = el('button', 'Open mission'); open.type = 'button';
       open.addEventListener('click', () => openMission(card.mission_id));
@@ -75,7 +92,9 @@
     if (!label && !q) { $('photo-note').textContent = 'Type words or a label.'; return; }
     try {
       const data = await get('/api/photos/search', { q, label, k: 20 });
-      fill($('photo-results'), $('photo-note'), data.results.map(photoCard), data.message, data.found);
+      const searched = typeof data.searched === 'number' ? ' of ' + data.searched + ' photos searched' : '';
+      fill($('photo-results'), $('photo-note'), data.results.map(photoCard),
+        data.message || (data.found ? data.found + ' found' + searched + '.' : ''), data.found);
     } catch (error) { $('photo-note').textContent = error.message; }
   }
 

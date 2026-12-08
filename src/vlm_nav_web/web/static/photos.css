@@ -10,3 +10,5 @@
 .cards button, .cards a { justify-self: start; }
 .row > div { flex: 1 1 140px; }
 @media (min-width: 640px) { .cards li { grid-template-columns: 320px 1fr; align-items: start; } }
+.photolink { display: block; }
+.line.hash { font-family: ui-monospace, monospace; font-size: 0.75rem; overflow-wrap: anywhere; }
