@@ -11,7 +11,8 @@
   ];
   const $ = (id) => document.getElementById(id);
   const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false,
-    positionTimer: null };
+    positionTimer: null, statusTimer: null };
+  const TABS = ['mission', 'navigator', 'reports', 'photos'];
 
   function toast(message, bad = false) {
     const node = document.createElement('div');
@@ -46,12 +47,66 @@
     $('app').hidden = !signedIn;
     $('logout').hidden = !signedIn;
     setPill(signedIn ? 'connected' : 'locked', signedIn ? 'ok' : '');
+    $('tabs').hidden = !signedIn;
+    if (!signedIn) document.dispatchEvent(new CustomEvent('tabchange', { detail: 'none' }));  // closes the camera
+    $('photo-locked').hidden = true;  // the photos tab locks itself only when a request answers 401
+    $('photo-app').hidden = !signedIn;
+    $('statusbar').hidden = !signedIn;
     clearInterval(state.positionTimer);
+    clearInterval(state.statusTimer);
     if (signedIn) {
-      loadSettings(); connect(); loadPosition();
+      loadSettings(); connect(); loadPosition(); showTab();
+      refreshStatusBar();
       state.positionTimer = setInterval(loadPosition, 5000);
+      state.statusTimer = setInterval(refreshStatusBar, 5000);
     }
   }
+
+  // ---- tabs and status bar (plan section 24, stage 1) -----------------------
+  // The tab is kept in the URL hash. Switching tabs only shows or hides panels: polling and the mission go on.
+  function currentTab() {
+    const name = location.hash.replace('#', '');
+    return TABS.includes(name) ? name : 'mission';
+  }
+
+  function showTab() {
+    const name = currentTab();
+    TABS.forEach((tab) => {
+      $('tab-' + tab).hidden = tab !== name;
+      const link = $('tab-link-' + tab);
+      link.setAttribute('aria-selected', String(tab === name));
+      link.className = tab === name ? 'current' : '';
+    });
+    document.dispatchEvent(new CustomEvent('tabchange', { detail: name }));
+  }
+
+  function barPill(id, text, kind) {
+    const node = $(id);
+    node.textContent = text;
+    node.className = 'pill ' + (kind || '');
+  }
+
+  function lastEventText(entries) {
+    const last = entries[entries.length - 1];
+    if (!last) return 'No event yet.';
+    const what = last.decision === 'rejected' ? 'rejected (' + last.reason + ')' : 'accepted';
+    return 'Last event: ' + (last.source || 'input') + ' ' + what + ', ' + (last.ts || '').replace('T', ' ').slice(0, 19);
+  }
+
+  async function refreshStatusBar() {
+    const status = await api('GET', '/api/status').catch(() => null);
+    if (!status) { barPill('sb-mode', 'gateway not reachable', 'bad'); return; }
+    barPill('sb-mode', 'mode: ' + (status.mode || '?'), status.mode === 'mock' ? 'warn' : 'ok');
+    const robot = status.robot || { ready: true, reason: '' };
+    barPill('sb-robot', robot.ready ? 'robot: ready' : 'robot: not ready', robot.ready ? 'ok' : 'bad');
+    $('sb-robot').title = robot.reason || '';
+    const id = state.mission ? state.mission.id : status.active_mission;
+    if (!id) { $('sb-event').textContent = 'No event yet.'; return; }
+    const journal = await api('GET', '/api/journal/' + encodeURIComponent(id)).catch(() => null);
+    $('sb-event').textContent = journal ? lastEventText(journal.entries || []) : 'No event yet.';
+  }
+
+  window.addEventListener('hashchange', showTab);
 
   // ---- start position -----------------------------------------------------
   function showPosition(report) {
@@ -228,6 +283,7 @@
   function renderState(m) {
     const pill = $('mission-state');
     pill.textContent = m ? m.state : 'no mission';
+    barPill('sb-mission', 'mission: ' + (m ? m.state : 'none'), m && m.state === 'done' ? 'ok' : m && m.state === 'paused' ? 'warn' : '');
     pill.className = 'pill ' + (m && m.state === 'done' ? 'ok' : m && m.state === 'paused' ? 'warn' : '');
     $('run').disabled = !(m && m.state === 'running' && !m.executing);
     $('resume').hidden = !(m && m.state === 'paused');
@@ -240,6 +296,30 @@
       $('recipient').value = $('report-recipient').value;
     }
     $('send').hidden = !(m && m.state === 'done');
+    if (m && m.state === 'done') loadPreview(m.id);
+  }
+
+  // The send button stays off until the preview of this mission's PDF has loaded, so the operator
+  // sees the recipient, the sender and the exact file (with its hash) before anything is mailed.
+  let previewed = null;
+  async function loadPreview(id) {
+    if (previewed === id) return;
+    previewed = id;
+    $('send-button').disabled = true;
+    try {
+      const pv = await api('GET', '/api/missions/' + id + '/report/preview');
+      $('pv-to').textContent = pv.recipient || '(no recipient saved)';
+      if (!$('recipient').value) $('recipient').value = pv.recipient || '';
+      $('pv-from').textContent = pv.sender || '(no sender saved)';
+      $('pv-file').textContent = pv.pdf + ', ' + Math.max(1, Math.round(pv.bytes / 1024)) + ' KB';
+      $('pv-stops').textContent = String(pv.stops);
+      $('pv-hash').textContent = pv.sha256;
+      $('pv-open').href = '/api/missions/' + id + '/report.pdf';
+      $('send-button').disabled = false;
+    } catch (error) {
+      previewed = null;
+      $('pv-to').textContent = 'The preview could not be loaded: ' + (error.message || 'error');
+    }
   }
 
   function describe(event) {
@@ -408,6 +488,7 @@
     }
   }
 
+  let pushToTalk = null;  // { start, stop } once the microphone is available
   (function setupPushToTalk() {
     const mic = $('mic');
     const canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -446,6 +527,7 @@
         recorder.stop();
       }
     };
+    pushToTalk = { start, stop };
     mic.addEventListener('pointerdown', start);
     mic.addEventListener('pointerup', stop);
     mic.addEventListener('pointerleave', stop);
@@ -456,6 +538,26 @@
       if (event.key === ' ' || event.key === 'Enter') stop();
     });
   })();
+
+  // ---- keyboard ------------------------------------------------------------
+  // Space (held) is push to talk on the Mission tab; it is ignored while typing or on a focused control, so it
+  // never types a command by itself and never presses a button. Escape is STOP from anywhere once logged in.
+  const typing = (el) => !!el && (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (currentTab() === 'navigator' && !$('nav-cancel').hidden && !$('nav-cancel').disabled) $('nav-cancel').click();
+      if (!$('stop').disabled) $('stop').click();
+      return;
+    }
+    if (event.code !== 'Space' || event.repeat || !pushToTalk || typing(event.target)) return;
+    if (currentTab() !== 'mission' || $('app').hidden) return;
+    event.preventDefault();
+    pushToTalk.start();
+  });
+  document.addEventListener('keyup', (event) => {
+    if (event.code === 'Space' && pushToTalk && !typing(event.target)) pushToTalk.stop();
+  });
+  window.addEventListener('blur', () => { if (pushToTalk) pushToTalk.stop(); });
 
   $('compose').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -574,6 +676,7 @@
   $('send').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!$('confirm').checked) { toast('Tick the confirmation first.', true); return; }
+    if (!window.confirm('Send ' + $('pv-file').textContent + ' to ' + $('recipient').value + '?')) return;
     await act('Send', () => api('POST', '/api/missions/' + state.mission.id + '/send',
       { recipient: $('recipient').value, confirmed: true }));
   });

@@ -23,7 +23,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 21 | Photo and mission search | an operator, I want to find past sightings with their evidence | **Done** | 18 | 0 | 0 |
 | 22 | Mid-run correction with approval | an operator, I want to correct a running mission safely | **Pending** | 0 | 6 | 1 |
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
-| 24 | Single tabbed operator page | an operator, I want one screen for everything | **Pending** | 0 | 15 | 1 |
+| 24 | Single tabbed operator page | an operator, I want one screen for everything | **In progress** | 13 | 2 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Pending** | 0 | 6 | 0 |
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 1 | 18 | 0 |
@@ -37,7 +37,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **97** | **119** | **37** |
+| | **Total (lowest-level items)** | | | **110** | **106** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -246,28 +246,28 @@ As an operator, I want to see what the robot did and where.
 | 23.2 Position view | 23-P.3 Click a stop or landmark to open its photo and its detections | Later / optional |
 | 23.2 Position view | 23-P.4 Works on a phone width, with no horizontal scroll | Later / optional |
 
-## Epic 24: Single tabbed operator page (Pending)
+## Epic 24: Single tabbed operator page (In progress)
 
 As an operator, I want one screen for everything.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Stage 1: Shell and status bar | 24-S.1 Tab shell with Mission (default), Navigator, Reports, and Photos; tab state kept in the URL hash | Pending |
-| Stage 1: Shell and status bar | 24-S.2 Persistent status bar on every tab: mode (mock or simulation), robot readiness, mission state, from `/api/status` | Pending |
-| Stage 1: Shell and status bar | 24-S.3 "Last event" in the status bar: newest journal event for the open mission, from `/api/journal/<id>` | Pending |
-| Stage 1: Shell and status bar | 24-S.4 Mission tab keeps every current control: new mission, push-to-talk, agent flow, proposed route, Approve, Deny, Run, STOP, Resume, rejected inputs, timeline, Read latest aloud | Pending |
-| Stage 1: Shell and status bar | 24-S.5 Navigator tab keeps the camera, instruction, Cancel, and "What the VLM sees", moved into the shell | Pending |
-| Stage 1: Shell and status bar | 24-S.6 Test: every feature in 24-S.4 and 24-S.5 still works; phone width has no horizontal scroll; switching tabs does not stop a running mission | Pending |
-| Stage 2: Navigator proxy and readiness checklist | 24-N.1 Gateway routes under `/api/navigator/*` for camera stream, status, instruction, and Cancel, behind the PIN session and rate limit | Pending |
-| Stage 2: Navigator proxy and readiness checklist | 24-N.2 Readiness checklist: model, camera, depth, transforms, clock, Nav2, stationary | Pending |
-| Stage 2: Navigator proxy and readiness checklist | 24-N.3 Port 8000 page keeps its current behaviour, on localhost only | Pending |
-| Stage 3: Navigator detail | 24-D.1 Detection history strip: last frames with boxes and verdicts | Pending |
-| Stage 3: Navigator detail | 24-D.2 Depth overlay toggle, with invalid depth marked | Pending |
-| Stage 4: Mission, report, and photo views | 24-M.1 Map with stops and robot pose, from the position view (section 23) | Later / optional |
-| Stage 4: Mission, report, and photo views | 24-M.2 Mid-run correction card with Approve and Deny (section 22) | Pending |
-| Stage 4: Mission, report, and photo views | 24-M.3 Photo search tab, with verdict and evidence per result (section 21) | Pending |
-| Stage 4: Mission, report, and photo views | 24-M.4 Report preview before the send button, showing recipient and PDF contents | Pending |
-| Stage 5: Keyboard | 24-K.1 Space for push-to-talk and Escape for STOP, with the rules of section 5 | Pending |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.1 Tab shell with Mission (default), Navigator, Reports, and Photos; tab state kept in the URL hash | Done |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.2 Persistent status bar on every tab: mode (mock or simulation), robot readiness, mission state, from `/api/status` | Done |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.3 "Last event" in the status bar: newest journal event for the open mission, from `/api/journal/<id>` | Done |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.4 Mission tab keeps every current control: new mission, push-to-talk, agent flow, proposed route, Approve, Deny, Run, STOP, Resume, rejected inputs, timeline, Read latest aloud | Done |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.5 Navigator tab keeps the camera, instruction, Cancel, and "What the VLM sees", moved into the shell | Done |
+| Stage 1: Shell and status bar (done 2026-12-07) | 24-S.6 Test: every feature in 24-S.4 and 24-S.5 still works; phone width has no horizontal scroll; switching tabs does not stop a running mission | Done |
+| Stage 2: Navigator proxy and readiness checklist (done 2026-12-07) | 24-N.1 Gateway routes under `/api/navigator/*` for camera stream, status, instruction, and Cancel, behind the PIN session and rate limit | Done |
+| Stage 2: Navigator proxy and readiness checklist (done 2026-12-07) | 24-N.2 Readiness checklist: model, camera, depth, transforms, clock, Nav2, stationary | Done |
+| Stage 2: Navigator proxy and readiness checklist (done 2026-12-07) | 24-N.3 Port 8000 page keeps its current behaviour, on localhost only | Done |
+| Stage 3: Navigator detail (done 2026-12-07) | 24-D.1 Detection history strip: last frames with boxes and verdicts | Done |
+| Stage 3: Navigator detail (done 2026-12-07) | 24-D.2 Depth overlay toggle, with invalid depth marked | Done |
+| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.1 Map with stops and robot pose, from the position view (section 23) | Later / optional |
+| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.2 Mid-run correction card with Approve and Deny (section 22) | Pending |
+| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.3 Photo search tab, with verdict and evidence per result (section 21) | Pending |
+| Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending) | 24-M.4 Report preview before the send button, showing recipient and PDF contents | Done |
+| Stage 5: Keyboard (done 2026-12-07) | 24-K.1 Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done |
 
 ## Epic 25: Map view in the Mission tab (Pending)
 

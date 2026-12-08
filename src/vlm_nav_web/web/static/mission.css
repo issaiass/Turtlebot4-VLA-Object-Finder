@@ -96,3 +96,58 @@ button.wide { width: 100%; }
 
 .notice { margin: 8px 0; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--bg); border-radius: 8px; }
 .notice ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* Tabs and status bar (plan section 24, stage 1) */
+.tabs { display: flex; gap: 4px; padding: 0 12px; background: var(--card); border-bottom: 1px solid var(--line);
+  overflow-x: auto; }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; color: var(--muted);
+  text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+.tabs a.current { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.statusbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px;
+  background: var(--bg); border-bottom: 1px solid var(--line); font-size: .9rem; }
+.statusbar .event { color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+main > div[role="tabpanel"], #app > div[role="tabpanel"] { display: grid; gap: var(--gap); }
+#app > div[role="tabpanel"][hidden] { display: none; }
+
+/* Navigator tab (plan 24-S.5, 24-N.2) */
+.checklist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.checklist li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; }
+.checklist li.ok b { color: var(--ok); }
+.checklist li.bad b { color: var(--danger); }
+.camerabox { position: relative; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line);
+  aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.camerabox img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.camerabox p { position: absolute; margin: 0; color: #cfd8e3; }
+.camerabox img:not([hidden]) + p { display: none; }
+.progress { margin: 12px 0 0; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--bg);
+  border-radius: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.observations { margin: 0; padding: 10px 12px 10px 30px; max-height: 200px; overflow: auto; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; font-size: .92rem; }
+.response { margin: 12px 0 0; padding: 12px; min-height: 56px; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap;
+  overflow-wrap: anywhere; }
+
+.preview { border: 1px solid var(--line, #ccd); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.preview h3 { margin: 0 0 6px; font-size: 1rem; }
+.preview dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 8px; }
+.preview dt { color: var(--muted, #667); }
+.preview dd { margin: 0; overflow-wrap: anywhere; }
+.preview .mono { font-family: ui-monospace, monospace; font-size: 0.8rem; }
+
+.hist { list-style: none; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; margin: 8px 0 0; }
+.hist button { display: grid; gap: 4px; width: 112px; padding: 4px; background: transparent; text-align: left;
+  border: 2px solid var(--mark, #9aa7b4); border-radius: 8px; }
+.hist button[aria-pressed="true"] { background: rgba(120, 140, 170, 0.18); }
+.hist img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; display: block; }
+.hist span { font-size: 0.75rem; overflow-wrap: anywhere; }
+.histbig { margin: 0; border: 2px solid var(--mark, #9aa7b4); border-radius: 8px; padding: 4px; }
+.histbig img { width: 100%; display: block; border-radius: 4px; }
+.histbig figcaption { font-size: 0.85rem; padding: 6px 4px 2px; overflow-wrap: anywhere; }
+.card, #tab-navigator { min-width: 0; }
+.hist { max-width: 100%; }
+.camerabox img.depthlayer { position: absolute; inset: 0; opacity: .55; pointer-events: none; }
+.camerabox img.depthlayer[hidden] { display: none; }
+.camerabox img.depthlayer:not([hidden]) + p { display: none; }

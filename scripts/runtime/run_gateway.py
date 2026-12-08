@@ -82,6 +82,8 @@ def main(argv=None):
         agent_executor=agent,
         voice_url=os.environ.get("AUDIO_URL") or None,
         robot_photos=os.environ.get("ROBOT_PHOTOS", "/ws/agent_photos"),
+        mode=args.executor,
+        navigator_url=os.environ.get("NAVIGATOR_URL") or None,
     )
     tls = tls_context(args.host, os.environ.get("TLS_CERT", ""), os.environ.get("TLS_KEY", ""))
     app.run(host=args.host, port=args.port, threaded=True, ssl_context=tls)

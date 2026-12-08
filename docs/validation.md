@@ -2126,3 +2126,82 @@ Second scene: `benchmark/scene2/zones.yaml` (loading bay, charging station, aisl
 - Limits: the pass came after a fix made on the first run's failure, so the 18 of 18 is the second attempt, not a clean first
   run. Other postures and other attribute kinds (for example "empty") are not folded into the query; only the four postures are.
   Sightings still need the operator's approval for each trial, as before.
+
+## 2026-12-07 24-S.1 to 24-S.4, 24-S.6: the tabbed operator page (stage 1)
+
+- `/` is now one page with four tabs (Mission, Navigator, Reports, Photos), the tab kept in the URL hash, and a status bar
+  under the tabs on every tab: mode, robot readiness, mission state, and the last journal event. `/api/status` gained `mode`
+  (`mock` or `ros`) and `robot` (`ready`, `reason`, from the start-position check). The old `/photos` address redirects to
+  `/#photos`; the photos code and search routes are unchanged. Reports holds the report and settings cards.
+- 3 new gateway tests (status fields; the four tabs, status bar and every Mission control are in the page with no id used
+  twice; the photos tab does not lock itself before login). The full suite has 932 tests and passes; lint is clean.
+- Browser check (Chromium, mock gateway on a test port, phone width 390 px and desktop 1100 px): each tab shows only its
+  panel; the deep link `/#photos` and the old `/photos` open the photos tab; no horizontal scroll on any tab at 390 px; the status
+  bar is visible on every tab; no script errors; a mission left in "approving" kept its state and timeline through four tab
+  switches, and the bar showed "mission: approving" and the last event after the next poll.
+- Found in that check: the photos script asked `/api/status` when the page loaded, got 401 before login, and left the tab locked
+  after login. The probe is removed and login unlocks the tab.
+- Not done: 24-S.5 (the Navigator tab with the camera, instruction, Cancel and what the model sees) needs the gateway proxy
+  24-N.1; the tab shows a note until then. "Last event" reads the input journal (accepted or rejected inputs), as the plan says,
+  not the robot timeline. The running stack has not been rebuilt: the gateway image still serves the old page. Not checked on a
+  real phone, and not against the live robot.
+
+## 2026-12-07 24-N.1 to 24-N.3, 24-S.5: the navigator through the gateway
+
+- New `vlm_nav/navigator_proxy.py`, registered by the gateway when `NAVIGATOR_URL` is set (compose sets it to the navigator on
+  `127.0.0.1:${WEB_PORT}`; the gateway uses host networking). Routes under `/api/navigator/`, all behind the PIN session:
+  `status`, `telemetry`, `detection/<n>.jpg`, `video_feed` (camera stream), `infer` (the instruction, answers streamed back) and
+  `cancel`. An unreachable navigator answers 502 `NAVIGATOR_UNREACHABLE`.
+- Guards on `infer`, because it moves the robot: refused while a mission is running or paused (409 `MISSION_STATE_INVALID`),
+  refused while the robot's start position is not trusted (409 `POSITION_UNCONFIRMED`), and at most 6 per minute per client
+  (429). Cancel is never refused. Closing the browser stream closes the navigator's stream, which cancels the goal, as on port 8000.
+- Navigator tab (`navigator.js`): readiness checklist (model, camera, depth calibration, transforms, clock, Nav2, odometry, start
+  position, stationary; "depth" is the navigator's calibration check, there is no separate depth check), camera, instruction with
+  Navigate and Cancel, "What the VLM sees". The camera stream and the 3 s status poll run only while the tab is open.
+- 9 new proxy tests against a fake navigator (pass-through, stream, the three guards, cancel not limited, unreachable,
+  401 without a session, absent without a navigator URL). The full suite has 941 tests and passes; lint is clean.
+- Browser check on the mock gateway with a fake navigator (phone width): readiness, camera (320 px wide frame), target, an
+  instruction streamed to "Navigation complete" with the observation and response, cancel, no horizontal scroll; after leaving
+  the tab the camera source is removed and no status poll follows; no script errors.
+- Live check, gateway image rebuilt and only the gateway restarted (robot, simulation and model untouched), PIN login, phone
+  width: status bar "mode: ros | robot: ready"; the Navigator tab showed all nine checks ready and the real camera; the Photos tab
+  works and `/photos` goes to `/#photos`; no script errors. Port 8000 from the LAN address does not answer (24-N.3: the navigator
+  and its own page are unchanged and stay on localhost).
+- Not done: no instruction was sent through the proxy on the live robot (it would move it), so the live `infer` path is covered
+  by the fake-navigator tests only. Rate limits and the mission guard are per gateway process. Telemetry, costmap and map routes
+  of the navigator's own page (Nav2 view) are not in the tab; 24-D.1 and 24-D.2 (detection history, depth overlay) come next.
+
+## 24-M.4 report preview before send (2026-12-07)
+
+- New routes: `GET /api/missions/<id>/report/preview` (recipient, sender, file name, size, SHA-256, stops reported) and `GET /api/missions/<id>/report.pdf`, both behind the session. Before the PDF is built they answer 409 `MISSION_STATE_INVALID`.
+- Reports tab: a "Check before sending" block above the send form; the send button stays disabled until the preview has loaded, and a confirm dialog names file and recipient.
+- Tests: 943 passed, lint clean (2 route tests, 1 page-structure check).
+- Not done: not yet looked at in a browser, and the gateway image is not rebuilt, so the live page does not have it yet.
+
+## 24-K.1 keyboard (2026-12-07)
+
+- Space held on the Mission tab is push to talk; release sends. Ignored while typing, on a focused control, on other tabs, and for key repeat. Window blur stops the recording.
+- Escape is STOP from any tab once logged in (also Cancel on the Navigator tab).
+- Browser check on the mock gateway with a fake microphone: Space down shows "Listening", up returns to idle; Space in the text box types a space and does not record; Escape on a running mission paused it. No script errors. 19 gateway tests pass, lint clean.
+- Not done: no real microphone, not tried on a phone, Escape not tried on the live robot.
+
+## 24-D.1 detection history strip (2026-12-07)
+
+- Navigator tab: a "Recent detections" card with the last 8 marked frames, newest first. Each thumbnail is the analysed frame with its box and carries the verdict (label, status, score, similarity) in text; the border colour follows the band from detection_marks.py. Tapping one shows it large with the model reason; tapping again returns to the newest.
+- Data: the existing `/api/navigator/telemetry` and `/api/navigator/detection/<id>.jpg` through the gateway; polled every 3 s only while the tab is open.
+- Browser check at phone width against a fake navigator (3 marks: confirmed, unusable, rejected): all thumbnails loaded, selection works, no script errors. It exposed a 12 px sideways overflow caused by the strip; fixed with min-width 0 on cards, now 0 px.
+- Not done: not seen with real detections from the live robot (none were marked while the page was checked).
+
+## 24-D.2 depth overlay (2026-12-07)
+
+- Navigator tab: a "Show depth over the camera" box. When ticked (and the tab open) a colour picture of the latest depth frame is laid over the camera at 55 % and refreshed once a second. Blue is near, red is far (0.15 to 8 m, the limits the navigator uses). Magenta marks depth that is not usable: no reading, or outside those limits. A key line explains the colours. Unticking or leaving the tab stops the requests.
+- Code: `nav_view.depth_view` (pure numpy, 2 tests); the web bridge keeps the latest depth message and draws it only when `/depth.jpg` is asked for; the gateway passes it on as `/api/navigator/depth.jpg` behind the session (1 test).
+- Browser check at phone width against a fake navigator: no requests while off, 3 in 2.5 s while on, none after leaving the tab or unticking, no script errors.
+- Not done: the bridge side runs inside the application container, which I have not rebuilt or restarted (that restarts the robot stack), so the real depth route is untested on the robot. The gateway image carries the page and the proxy only.
+
+### 24-D.2 live check (2026-12-07)
+
+- Rebuilt the application image and recreated only the application container; simulation, model and gateway kept running. The navigator was ready again in under a minute, start position still trusted.
+- `/api/navigator/depth.jpg` through the gateway answered 200 with a real depth picture (floor blue, a person and shelves, magenta where depth is not usable).
+- Found on the live page: the layer was blank at each refresh because the image `src` was replaced every second. Fixed by loading each frame off screen and swapping it in when ready; gateway rebuilt. Live page then showed the overlay on the camera (320 px wide both layers), no script errors, no failed requests, no sideways overflow.
+- Still not seen live: the detection history strip with real detections (none were marked), and a phone.

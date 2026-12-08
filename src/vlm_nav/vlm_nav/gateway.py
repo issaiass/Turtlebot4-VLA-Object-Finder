@@ -13,6 +13,8 @@ Routes (all JSON; errors carry a reason code):
   POST /api/missions/<id>/actions/<request_id>   {decision: approve | approve_all | deny}
   POST /api/missions/<id>/resume      {confirmed: true}
   POST /api/missions/<id>/report
+  GET  /api/missions/<id>/report/preview   who gets it, from whom, file name, size, SHA-256
+  GET  /api/missions/<id>/report.pdf       the built PDF, to read before it is sent
   POST /api/missions/<id>/send        {recipient, confirmed: true}
   GET  /api/missions/<id>/events?since=N   NDJSON, one event per line
   GET  /api/journal/<id>
@@ -33,10 +35,11 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_file, send_from_directory
 
-from vlm_nav import photo_pages
+from vlm_nav import navigator_proxy, photo_pages
 from vlm_nav.debug_bundle import build_bundle
+from vlm_nav.report import sha256_file
 from vlm_nav.auth import Login, RateLimiter, Sessions, lan_only, session_cookie
 from vlm_nav.reasons import (
     RejectedInput, PIN_INVALID, PIN_RATE_LIMITED, MISSION_STATE_INVALID, SEND_NOT_CONFIRMED, POSITION_UNCONFIRMED,
@@ -69,6 +72,8 @@ def create_app(
     agent_executor=None,
     voice_url=None,
     robot_photos=None,
+    mode="mock",
+    navigator_url=None,
 ):
     app = Flask(__name__, static_folder=None)
     web_root = Path(web_root)
@@ -128,6 +133,9 @@ def create_app(
         photo_pages.register(app, require_session=require_session, store=service.store, robot_photos=robot_photos,
                              web_root=web_root)
 
+    if navigator_url:  # the navigator through the PIN session (plan 24-N.1); port 8000 stays on localhost
+        navigator_proxy.register(app, require_session=require_session, service=service, url=navigator_url)
+
     @app.get("/static/<path:name>")
     def static_files(name):
         return send_from_directory(web_root / "static", name)
@@ -152,12 +160,16 @@ def create_app(
     @app.get("/api/status")
     @require_session
     def api_status():
+        report = service.start_position()
+        trusted = report is None or bool(report.get("trusted"))
         return jsonify(
             {
                 "ok": True,
                 "active_mission": service.active,
                 "missions": [m.id for m in service.missions.values()][-20:],
                 "agent": agent_executor is not None,
+                "mode": mode,
+                "robot": {"ready": trusted, "reason": "" if trusted else str(report.get("reason", ""))},
             }
         )
 
@@ -288,6 +300,34 @@ def create_app(
     def api_report(mission_id):
         out = service.report(mission_id, report_dir)
         return jsonify({"ok": True, "pdf": out.name, "mission": _summary(service.get(mission_id))})
+
+    def _built_report(mission_id):
+        mission = service.get(mission_id)
+        if not mission.report_path or not Path(mission.report_path).is_file():
+            raise RejectedInput(MISSION_STATE_INVALID, "Build the report before previewing it.")
+        return mission, Path(mission.report_path)
+
+    @app.get("/api/missions/<mission_id>/report/preview")
+    @require_session
+    def api_report_preview(mission_id):
+        """What a send would do: the recipient, the sender, and the exact file with its hash."""
+        mission, path = _built_report(mission_id)
+        current = settings.load()
+        return jsonify({
+            "recipient": current["report_recipient"],
+            "sender": sender or current["sender_address"],
+            "pdf": path.name,
+            "bytes": path.stat().st_size,
+            "sha256": sha256_file(path),
+            "stops": len([s for s in mission.stops if s.findings is not None]),
+            "mission_text": mission.text,
+        })
+
+    @app.get("/api/missions/<mission_id>/report.pdf")
+    @require_session
+    def api_report_pdf(mission_id):
+        _, path = _built_report(mission_id)
+        return send_file(path, mimetype="application/pdf", download_name=path.name)
 
     @app.post("/api/missions/<mission_id>/send")
     @require_session

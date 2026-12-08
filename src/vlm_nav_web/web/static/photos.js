@@ -9,7 +9,7 @@
     Object.entries(params || {}).forEach(([key, value]) => { if (value) query.set(key, value); });
     const response = await fetch(path + (query.toString() ? '?' + query : ''), { credentials: 'same-origin' });
     if (response.status === 401 || response.status === 403) {
-      $('locked').hidden = false; $('app').hidden = true;
+      $('photo-locked').hidden = false; $('photo-app').hidden = true;
       throw new Error('log in first');
     }
     const data = await response.json().catch(() => ({}));
@@ -139,5 +139,4 @@
 
   $('photo-form').addEventListener('submit', searchPhotos);
   $('mission-form').addEventListener('submit', listMissions);
-  get('/api/status').catch(() => {});
 })();

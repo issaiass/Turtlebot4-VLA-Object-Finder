@@ -69,6 +69,45 @@ Inference binds to loopback (`127.0.0.1:8081`); the web UI defaults to loopback.
 Ports are configurable. Model weights live in the shared Docker volume
 `vlm-workshop-ollama`, which every workshop project mounts as an external volume.
 
+## Operator page and gateway (2026-12-07)
+
+The operator uses one page on the mission gateway (`https://<LAN_HOST>:8443`, PIN login, session cookie). It has four
+tabs; the tab is kept in the URL hash and a status bar under the tabs shows the mode (`mock` or `ros`), robot readiness,
+mission state, and the last journal event (`/api/status`, `/api/journal/<id>`).
+
+| Tab | What it holds | Data from |
+|---|---|---|
+| Mission | Goal, approval, run, STOP, timeline, objects | `/api/missions/...`, `/api/agent/...` |
+| Navigator | Readiness checklist, live camera, instruction and Cancel, what the model sees, recent detections, depth overlay | `/api/navigator/*` (proxy) |
+| Reports | Settings, PDF build, a preview of the report (recipient, sender, file, size, SHA-256, link to the PDF) before **Send** | `/api/missions/<id>/report/preview`, `/report.pdf`, `/send` |
+| Photos | Past missions and photos, read only | `/api/photos/...` |
+
+```mermaid
+flowchart LR
+    P[Phone or PC browser] -->|HTTPS, PIN session| G[gateway :8443]
+    G -->|loopback only| W[web bridge :8000 in application]
+    G --> M[mission service and agent]
+    W --> O[navigator and Nav2]
+```
+
+- **Navigator proxy** (`vlm_nav/navigator_proxy.py`): the gateway passes `status`, `telemetry`, `detection/<n>.jpg`,
+  `depth.jpg`, `video_feed`, `infer` and `cancel` to the web bridge, behind the session. `infer` is refused while a
+  mission is running or paused (`MISSION_STATE_INVALID`), while the start position is untrusted (`POSITION_UNCONFIRMED`),
+  and beyond 6 per minute (`PIN_RATE_LIMITED`). `cancel` is never refused. A navigator that does not answer gives 502
+  `NAVIGATOR_UNREACHABLE`. Port 8000 stays on localhost and is unchanged. The guards live in one gateway process; they are
+  not shared between gateways.
+- **Detection history:** the last 8 frames the model marked, with the box drawn, the verdict (label, status, score,
+  similarity) as text, and a band colour from `detection_marks.py`.
+- **Depth overlay:** `nav_view.depth_view` colours the latest depth frame (blue near, red far, 0.15 to 8 m, the limits
+  `project_box` uses) and marks unusable depth magenta. The web bridge keeps only the latest depth message and draws it
+  when `/depth.jpg` is asked for; the page asks once a second, only while the box is ticked and the tab is open. This
+  route lives in the `application` container, so it needs that image rebuilt.
+- **Keyboard:** Space held on the Mission tab is push to talk (ignored while typing or on a focused control); Escape is
+  STOP from any tab, and also Cancel on the Navigator tab.
+- **Goal parsing and posture:** a posture word in the goal ("sitting", "seated", "standing", "lying") is added to the
+  query the robot sends to the model (`agent_goal.query_text`) and to the landmark name, so the identity rule for a
+  seated person can apply.
+
 ## ROS package responsibilities
 
 - `vlm_nav_msgs` (ament_cmake): VlmNavigate action and a GetReadiness service.

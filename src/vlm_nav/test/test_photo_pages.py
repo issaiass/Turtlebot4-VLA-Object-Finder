@@ -40,7 +40,9 @@ def signed_in(client):
 
 
 def test_the_page_is_served_and_the_data_needs_a_login(client):
-    assert b"Photos and past missions" in client.get("/photos").data
+    moved = client.get("/photos")
+    assert moved.status_code == 302 and moved.headers["Location"].endswith("/#photos")
+    assert b"Past missions" in client.get("/").data
     for path in ("/api/photos/search?q=chair", "/api/photos/missions", "/api/photos/missions/aaa",
                  "/api/photos/file/store/aaa111_stop1.png", "/api/photos/report/ccc333"):
         assert client.get(path).status_code == 401

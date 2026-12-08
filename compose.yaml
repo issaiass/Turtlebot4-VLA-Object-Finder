@@ -134,6 +134,7 @@ services:
       GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
       AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
       AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
+      NAVIGATOR_URL: http://127.0.0.1:${WEB_PORT:-8000}  # the navigator page, reached through the PIN session
       AGENT_TOKEN: ${AGENT_TOKEN:-}
       AGENT_TWO_SIGHTINGS: ${AGENT_TWO_SIGHTINGS:-0}  # 1: two agreeing sightings before storing (experimental, slower)
       TLS_CERT: /run/certs/lan.pem

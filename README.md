@@ -15,8 +15,9 @@ Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
   <img src="docs/media/demo.gif" alt="A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home">
 </p>
 
-**Benchmark in simulation: 18 of 18 trials passed** (2026-12-05, 6 scenarios, 3 trials each, on a local GPU;
-[details and limits](#benchmark-results)).
+**Benchmark in simulation: 18 of 18 trials passed** (2026-12-05, 6 scenarios, 3 trials each, on a local GPU), and
+**18 of 18 again on 2026-12-07 after free-form instructions were added, on the second attempt after one fix**
+([details and limits](#benchmark-results)).
 
 *One recorded run in simulation (2026-12-04), "find the person sitting, the orange cone and the green crate, and come
 home": all three stored within 0.4 m of the truth, finished in 15 minutes, shown about 39 times faster. It is a single
@@ -65,7 +66,7 @@ One model serves every request below. It is called with a separate, narrow quest
 
 | Job | Done by | Notes |
 |---|---|---|
-| Read the instruction into targets and final actions | **VLM** (text) | `agent_goal.py`; the answer is validated, and you approve the goal before it runs |
+| Read the instruction into targets and final actions | **VLM** (text) | `agent_goal.py`; the answer is validated, and you approve the goal before it runs. A posture word ("sitting", "standing") is added to what the robot looks for, as the 2026-12-07 benchmark showed it must be |
 | Choose the next agent action | **VLM** (text) | `agent_actions.py`: only `look`, `search_step`, `goto_zone`, `goto_landmark`, `rotate`, `remember`, `ask_user`, `finish`, `stop`. The prompt includes a hint derived from the mission state, so the choice is strongly guided. |
 | Find the target in a frame (bounding box) | **VLM** (image) | `perception.py` |
 | Describe the cropped box without being told the target | **VLM** (image) | Avoids leading questions |
@@ -115,7 +116,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | **What it does** | You type or speak a task. A simulated TurtleBot 4 searches a Gazebo warehouse, a local vision-language model finds the object, and Nav2 drives the robot to it. |
 | **Runs on** | Docker only. Host needs Linux, Docker Compose v2, and an NVIDIA GPU (or the CPU profile). |
 | **Models** | Qwen3-VL instruct (`qwen3-vl:4b-instruct`) served by Ollama. Local only, no cloud keys. |
-| **Interfaces** | Navigator page on port 8000 (localhost), mission gateway (PIN login) on port 8443 at your LAN address. |
+| **Interfaces** | One operator page on the mission gateway (PIN login, HTTPS, port 8443 at your LAN address) with four tabs: Mission, Navigator, Reports, Photos. The older navigator page on port 8000 stays on localhost. |
 
 ### Status of each part
 
@@ -128,10 +129,12 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Email report (Gmail, port 465) | Test email delivered on 2026-11-26; a mission report was sent once after approval (plan section 17) | [section 7](#7-test-the-mission-assistant) |
 | Agent: find, store, and return in simulation | Agent runs through the gateway; live red-chair run ended 0.3 m from the true position (2026-11-28). Trial set: 4 of 5 within 0.5 m on 2026-11-29. Benchmark on 2026-12-05 (scenarios version 2): 18 of 18 trials passed (see [Benchmark results](#benchmark-results)). | [docs/plan.md](docs/plan.md) section 17, [docs/validation.md](docs/validation.md) |
 | Voice input and spoken replies | Whisper model downloaded and the audio service is healthy. Spanish and English end-to-end tests and latency are not yet recorded. | [docs/plan.md](docs/plan.md) section 11 (phase 3) |
-| Agent memory (landmarks, photos, notes) | Decided; not built | [docs/spikes.md](docs/spikes.md) |
-| Run index (SQLite: missions, stops, photos, detections, landmarks) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20 |
-| Index rebuild command (regenerates the index from the mission files; never changes a file) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
-| `/photos` page (search past photos, behind the PIN, read-only) | Decided 2026-12-01; not started | [docs/plan.md](docs/plan.md) section 21, phase D |
+| Agent memory (landmarks, photos, notes) | Landmarks (exact pose, photo and SHA-256, used by `remember` and `goto_landmark` and in the report) and photo memory (CLIP vectors in a local Qdrant, the `search` service) are built and in use. Operator notes through Mem0 are only a configuration check; nothing runs them, because no embedding model is approved. | [docs/spikes.md](docs/spikes.md), `src/vlm_nav/vlm_nav/memory.py` |
+| Run index (SQLite: missions, stops, photos, detections, landmarks) | Built; recording since 2026-12-05 (see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20 |
+| Index rebuild command (regenerates the index from the mission files; never changes a file) | Built (`rebuild`, see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
+| Photo and mission search (command line, and the **Photos** tab behind the PIN, read-only) | Built; search quality measured on 18 queries over 233 simulator photos | [docs/plan.md](docs/plan.md) section 21, [docs/validation.md](docs/validation.md) |
+| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. Photo search tab and the correction card are not built. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
+| Free-form instructions and any object ("find the person sitting", "the box next to the shelf") | Built; 18 of 18 on the benchmark on 2026-12-07, second attempt after a posture fix | [docs/plan.md](docs/plan.md) section 36, [docs/validation.md](docs/validation.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
 
@@ -166,6 +169,16 @@ Limits of this run:
 - Stop, the 3-minute search limit, an operating envelope refusal, and a login older than 30 minutes were not
   exercised. With no failed trial, the failure categories were not used.
 - This run stored a single sighting within 4 m, the default.
+
+### Run of 2026-12-07 (free-form instructions)
+
+After free-form goals were added (epic 36), the same 18 trials ran again through the gateway. **The first attempt failed
+on the seated-person scenario** (two trials stored "nothing"): the model read "find the person sitting" as the label
+"person" plus the word "sitting", and the robot's detection ignored the word, so it stored the standing person. The fix
+adds a posture word (sitting, seated, standing, lying) to the query and to the landmark name. After it, **all 18 trials
+passed on a second full run** (position errors 0.20 to 0.43 m; times from 31 s to 709 s). The 18 of 18 is therefore the
+second attempt, not a clean first run. Other kinds of attribute are not folded into the query. Details and the table are
+in [docs/validation.md](docs/validation.md).
 
 ### Earlier results
 
@@ -317,7 +330,7 @@ they do not prove the object is the right one.
 | The image contents and build | `docker/ros.Dockerfile`, `docker/entrypoint.sh` |
 | How the robot decides and moves | `src/vlm_nav/vlm_nav/navigator.py`, `search.py` |
 | How the model is asked and its answer read | `src/vlm_nav/vlm_nav/perception.py` |
-| The web page and its routes | `src/vlm_nav_web/vlm_nav_web/web_bridge.py`, `web/` |
+| The web page and its routes | `src/vlm_nav_web/vlm_nav_web/web_bridge.py` (port 8000), `src/vlm_nav/vlm_nav/gateway.py`, `navigator_proxy.py` and `src/vlm_nav_web/web/` (operator page, port 8443) |
 | Navigation and search settings | `src/vlm_nav_bringup/config/warehouse.yaml`, `nav2.yaml` |
 | The world, robot, and sensor bridge | `src/vlm_nav_sim/` |
 | Tests | `src/vlm_nav/test/` |
@@ -724,9 +737,9 @@ $S cp my_photo.png search:/tmp/ && $S exec search python -m vlm_nav.photosearch 
 Each result shows its verdict (`CONFIRMED`, `unverified` or `REJECTED`), when and where it was taken, the mission and
 its report, and the photo's SHA-256. A photo that no mission record mentions is `unverified`. `text` matches words in
 the stored label and identity answer, and says when the matches are only partial. Image search has no similarity
-cut-off: it always returns the nearest photos, even when none is a good match. There is no web page for it yet.
+cut-off: it always returns the nearest photos, even when none is a good match. The Photos tab searches by label, verdict and date; it does not run image similarity.
 
-Past missions and photos are also on the gateway page `/photos` (link "Photos" in the header): read only, same PIN login. Image similarity stays in the `search` container.
+Past missions and photos are also in the **Photos** tab of the gateway page (the old `/photos` address redirects to `/#photos`): read only, same PIN login. Image similarity stays in the `search` container.
 
 Past missions are searched in the same container:
 
@@ -873,7 +886,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (837 at the last run, 2026-12-05, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (944 at the last run, 2026-12-07, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -971,12 +984,32 @@ against the mock warehouse, two missions ran this way on the simulated robot on 
 ([docs/validation.md](docs/validation.md)): nothing moved while an action or a drive inside a look waited, Deny and
 STOP held, and **Approve all remaining** finished them.
 
+### 5b. The tabs of the operator page
+
+The page has four tabs; the tab stays in the address (`#mission`, `#navigator`, `#reports`, `#photos`), and a status bar
+under the tabs shows the mode, whether the robot is ready, the mission state and the last event.
+
+- **Navigator.** A readiness list (model, camera, depth calibration, transforms, clock, Nav2, odometry, start position,
+  stationary), the live camera, an instruction box with **Navigate** and **Cancel**, what the model sees, **Recent
+  detections** (the last 8 marked frames with their verdicts; tap one to enlarge it), and **Show depth over the camera**
+  (blue near, red far, magenta where depth is not usable). The instruction is refused while a mission runs or is paused,
+  while the start position is not confirmed, and after 6 per minute. **Cancel** always works. The camera and the status
+  poll run only while this tab is open. Port 8000 is not opened to the network: the gateway passes the requests on.
+- **Reports.** After a mission is done, a **Check before sending** block shows the recipient, the sender, the file and its
+  size, the number of stops and the SHA-256, with a link to read the PDF. **Send by email** stays off until it has loaded,
+  and asks once more with the file and recipient before it sends.
+- **Keys.** Hold **Space** on the Mission tab to talk (it does nothing while you type or when a button has focus).
+  **Escape** is STOP from any tab, and Cancel on the Navigator tab.
+- The depth overlay is served by the `application` container, so after pulling this change rebuild that image too
+  (`docker compose ... build application gateway`, then `up -d application gateway`). Recreating `application` restarts the
+  navigator; wait for `ready` in `/status`.
+
 ### 6. Email (only with your approval)
 
 Sending mail leaves the machine. Test it once, with the recipient you choose, after you have
 checked the PDF in step 5:
 
-1. Enter the recipient and tick the confirmation box.
+1. Check the preview, enter the recipient and tick the confirmation box.
 2. Press **Send by email**. The timeline shows `Report sent.` on success.
 3. Check the send log in the volume (`send.log`). It records the recipient and the outcome, never
    the password.
@@ -1033,6 +1066,7 @@ curl -sk -b $JAR $H/api/status
 | Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
 | Run | `POST /api/missions/<id>/run` | 202; the run continues in the background and builds the PDF at the end (`state: "done"`) |
 | Read | `GET /api/missions/<id>` | current `state`, `stops`, `labels` |
+| Preview the report | `GET /api/missions/<id>/report/preview` and `GET /api/missions/<id>/report.pdf` | recipient, sender, file, size, SHA-256, stops; the PDF itself. 409 `MISSION_STATE_INVALID` before the PDF exists |
 | Events | `GET /api/missions/<id>/events?since=0` | NDJSON, one event per line, with `seq` |
 | Stop | `POST /api/missions/<id>/stop` | `state: "paused"`; motion is cancelled |
 | Resume | `POST /api/missions/<id>/resume` `{"confirmed": true}` | `state: "running"` |
@@ -1058,6 +1092,19 @@ curl -sk -b $JAR "$H/api/missions/$ID/events?since=0"
 | Approve | `POST /api/missions/<id>/approve` | `state: "running"` |
 | Run | `POST /api/missions/<id>/agent/run` | 202; 409 if the goal is not approved yet |
 | Answer an action | `POST /api/missions/<id>/actions/<request_id>` `{"decision": "approve"}` (or `approve_all`, `deny`) | 200; 409 if that action is no longer waiting. `GET /api/missions/<id>` gives `pending_action` with its `id` |
+
+### 3b. Navigator through the gateway
+
+All behind the session. They pass to the web bridge on localhost and change nothing there.
+
+| Request | Expected result |
+|---|---|
+| `GET /api/navigator/status` , `/telemetry` | the navigator's readiness, and telemetry with the recent detections |
+| `GET /api/navigator/detection/<n>.jpg` , `/depth.jpg` | a marked frame; the latest depth frame coloured by distance (404 until one exists) |
+| `GET /api/navigator/video_feed` | the camera as a multipart JPEG stream |
+| `POST /api/navigator/infer` `{"prompt": "..."}` | NDJSON progress. 409 `MISSION_STATE_INVALID` while a mission runs or is paused; 409 `POSITION_UNCONFIRMED`; 429 `PIN_RATE_LIMITED` after 6 a minute. **The robot moves.** |
+| `POST /api/navigator/cancel` | never refused |
+| Any of them without a session, or when the navigator does not answer | 401; 502 `NAVIGATOR_UNREACHABLE` |
 
 ### 4. Settings
 

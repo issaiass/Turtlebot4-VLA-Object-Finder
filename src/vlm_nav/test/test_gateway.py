@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -98,6 +99,28 @@ def test_send_requires_confirmation_and_recipient(client):
     response = client.post(f"/api/missions/{mission_id}/send", json={"recipient": "a@b.co"})
     assert response.status_code == 400
     assert response.get_json()["error"]["code"] == "SEND_NOT_CONFIRMED"
+
+
+def test_report_preview_shows_recipient_file_and_hash(client):
+    login(client)
+    client.put("/api/settings", json={"report_recipient": "client@example.com"})
+    mission_id = client.post("/api/missions", json={"text": "check aisle A and the dock"}).get_json()["id"]
+    early = client.get(f"/api/missions/{mission_id}/report/preview")
+    assert early.status_code == 409 and early.get_json()["error"]["code"] == "MISSION_STATE_INVALID"
+    client.post(f"/api/missions/{mission_id}/plan")
+    client.post(f"/api/missions/{mission_id}/approve")
+    client.post(f"/api/missions/{mission_id}/run")
+    preview = client.get(f"/api/missions/{mission_id}/report/preview").get_json()
+    pdf = client.get(f"/api/missions/{mission_id}/report.pdf")
+    assert preview["recipient"] == "client@example.com" and preview["pdf"] == f"{mission_id}.pdf"
+    assert pdf.mimetype == "application/pdf" and pdf.data.startswith(b"%PDF")
+    assert preview["bytes"] == len(pdf.data)
+    assert preview["sha256"] == hashlib.sha256(pdf.data).hexdigest()
+
+
+def test_report_preview_needs_a_session(client):
+    assert client.get("/api/missions/x/report/preview").status_code == 401
+    assert client.get("/api/missions/x/report.pdf").status_code == 401
 
 
 def test_settings_round_trip_and_reject_bad_address(client):
@@ -272,3 +295,52 @@ def test_speak_route_returns_wav_and_refuses_bad_input(tmp_path):
         assert client.post("/api/voice/speak", json={"text": "hi", "language": "fr"}).status_code == 400
     finally:
         server.shutdown()
+
+
+def test_status_tells_the_mode_and_whether_the_robot_is_ready(client):
+    login(client)
+    status = client.get("/api/status").get_json()
+    assert status["mode"] == "mock"
+    assert status["robot"] == {"ready": True, "reason": ""}
+
+
+def test_the_page_has_four_tabs_a_status_bar_and_every_mission_control(client):
+    """24-S.1, 24-S.2, 24-S.4: the shell and the controls that must stay on the Mission tab."""
+    import re
+
+    page = client.get("/").get_data(as_text=True)
+    ids = re.findall(r'id="([A-Za-z0-9_-]+)"', page)
+    assert len(ids) == len(set(ids)), "an id is used twice"
+    for tab in ("mission", "navigator", "reports", "photos"):
+        assert f'href="#{tab}"' in page and f'id="tab-{tab}"' in page
+    for bar in ("statusbar", "sb-mode", "sb-robot", "sb-mission", "sb-event"):
+        assert f'id="{bar}"' in page
+    mission_tab = page[page.index('id="tab-mission"'):page.index('id="tab-navigator"')]
+    for control in ("text", "compose", "mic", "flow", "route-card", "approve", "deny", "run", "stop", "resume",
+                    "action-approve", "action-deny", "rejections", "timeline", "speak"):
+        assert f'id="{control}"' in mission_tab, control
+    assert 'id="report-card"' in page and 'id="settings"' in page
+    navigator_tab = page[page.index('id="tab-navigator"'):page.index('id="tab-reports"')]
+    for part in ("nav-checks", "nav-camera", "nav-prompt", "nav-send", "nav-cancel", "nav-observations",
+                 "nav-response", "nav-history", "nav-history-big", "nav-history-text"):
+        assert f'id="{part}"' in navigator_tab, part
+    assert 'src="/static/navigator.js"' in page
+    reports_tab = page[page.index('id="tab-reports"'):page.index('id="tab-photos"')]
+    for part in ("preview", "pv-to", "pv-from", "pv-file", "pv-hash", "pv-open", "send-button"):
+        assert f'id="{part}"' in reports_tab, part
+    assert "/report/preview" in client.get("/static/mission.js").get_data(as_text=True)
+    script = client.get("/static/mission.js").get_data(as_text=True)
+    assert "hashchange" in script and "/api/journal/" in script
+
+
+def test_keyboard_shortcuts_are_wired(client):
+    script = client.get("/static/mission.js").get_data(as_text=True)
+    assert "event.key === 'Escape'" in script and "event.code !== 'Space'" in script
+    assert "event.repeat" in script and "typing(event.target)" in script
+
+
+def test_the_photos_tab_does_not_lock_itself_before_login(client):
+    """A request made when the page loads (before the PIN) answers 401; it must not leave the tab locked."""
+    script = client.get("/static/photos.js").get_data(as_text=True)
+    assert "get('/api/status')" not in script
+    assert "photo-locked" in client.get("/static/mission.js").get_data(as_text=True)

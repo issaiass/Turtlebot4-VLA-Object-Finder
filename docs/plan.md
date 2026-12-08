@@ -728,46 +728,46 @@ the default tab.
 - The navigator is reached through the gateway with the PIN session and rate limit. Port 8000 stays on localhost, unchanged.
 - Stage order: 1 first, then 2 to 5. Items 24-M.2 and 24-M.3 also wait for sections 22 and 21.
 
-### Stage 1: Shell and status bar (decided, not started)
+### Stage 1: Shell and status bar (done 2026-12-07)
 
 | Task | Work | Status |
 |---|---|---|
-| 24-S.1 | Tab shell with Mission (default), Navigator, Reports, and Photos; tab state kept in the URL hash | Pending |
-| 24-S.2 | Persistent status bar on every tab: mode (mock or simulation), robot readiness, mission state, from `/api/status` | Pending |
-| 24-S.3 | "Last event" in the status bar: newest journal event for the open mission, from `/api/journal/<id>` | Pending |
-| 24-S.4 | Mission tab keeps every current control: new mission, push-to-talk, agent flow, proposed route, Approve, Deny, Run, STOP, Resume, rejected inputs, timeline, Read latest aloud | Pending |
-| 24-S.5 | Navigator tab keeps the camera, instruction, Cancel, and "What the VLM sees", moved into the shell | Pending |
-| 24-S.6 | Test: every feature in 24-S.4 and 24-S.5 still works; phone width has no horizontal scroll; switching tabs does not stop a running mission | Pending |
+| 24-S.1 | Tab shell with Mission (default), Navigator, Reports, and Photos; tab state kept in the URL hash | Done 2026-12-07 |
+| 24-S.2 | Persistent status bar on every tab: mode (mock or simulation), robot readiness, mission state, from `/api/status` | Done 2026-12-07 |
+| 24-S.3 | "Last event" in the status bar: newest journal event for the open mission, from `/api/journal/<id>` | Done 2026-12-07 |
+| 24-S.4 | Mission tab keeps every current control: new mission, push-to-talk, agent flow, proposed route, Approve, Deny, Run, STOP, Resume, rejected inputs, timeline, Read latest aloud | Done 2026-12-07 |
+| 24-S.5 | Navigator tab keeps the camera, instruction, Cancel, and "What the VLM sees", moved into the shell | Done 2026-12-07 |
+| 24-S.6 | Test: every feature in 24-S.4 and 24-S.5 still works; phone width has no horizontal scroll; switching tabs does not stop a running mission | Done 2026-12-07 |
 
-### Stage 2: Navigator proxy and readiness checklist
-
-| Task | Work | Status |
-|---|---|---|
-| 24-N.1 | Gateway routes under `/api/navigator/*` for camera stream, status, instruction, and Cancel, behind the PIN session and rate limit | Pending |
-| 24-N.2 | Readiness checklist: model, camera, depth, transforms, clock, Nav2, stationary | Pending |
-| 24-N.3 | Port 8000 page keeps its current behaviour, on localhost only | Pending |
-
-### Stage 3: Navigator detail
+### Stage 2: Navigator proxy and readiness checklist (done 2026-12-07)
 
 | Task | Work | Status |
 |---|---|---|
-| 24-D.1 | Detection history strip: last frames with boxes and verdicts | Pending |
-| 24-D.2 | Depth overlay toggle, with invalid depth marked | Pending |
+| 24-N.1 | Gateway routes under `/api/navigator/*` for camera stream, status, instruction, and Cancel, behind the PIN session and rate limit | Done 2026-12-07 |
+| 24-N.2 | Readiness checklist: model, camera, depth, transforms, clock, Nav2, stationary | Done 2026-12-07 |
+| 24-N.3 | Port 8000 page keeps its current behaviour, on localhost only | Done 2026-12-07 |
 
-### Stage 4: Mission, report, and photo views
+### Stage 3: Navigator detail (done 2026-12-07)
+
+| Task | Work | Status |
+|---|---|---|
+| 24-D.1 | Detection history strip: last frames with boxes and verdicts | Done 2026-12-07 (fake navigator in a browser; not on the live robot) |
+| 24-D.2 | Depth overlay toggle, with invalid depth marked | Done 2026-12-07 (also checked on the live robot) |
+
+### Stage 4: Mission, report, and photo views (24-M.4 done 2026-12-07; 24-M.1 optional; 24-M.2 and 24-M.3 pending)
 
 | Task | Work | Status |
 |---|---|---|
 | 24-M.1 | Map with stops and robot pose, from the position view (section 23) | Optional, pending |
 | 24-M.2 | Mid-run correction card with Approve and Deny (section 22) | Pending, after section 22 |
 | 24-M.3 | Photo search tab, with verdict and evidence per result (section 21) | Pending, after section 21 |
-| 24-M.4 | Report preview before the send button, showing recipient and PDF contents | Pending |
+| 24-M.4 | Report preview before the send button, showing recipient and PDF contents | Done 2026-12-07 (code and tests; not yet seen in a browser) |
 
-### Stage 5: Keyboard
+### Stage 5: Keyboard (done 2026-12-07)
 
 | Task | Work | Status |
 |---|---|---|
-| 24-K.1 | Space for push-to-talk and Escape for STOP, with the rules of section 5 | Pending |
+| 24-K.1 | Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done 2026-12-07 (mock gateway in a browser; not on a phone) |
 
 ### Done when
 Stage 1 is done when every feature of the two current pages works on the single tabbed page at

@@ -11,6 +11,9 @@ import numpy as np
 SCAN_POINTS = 360
 MERGE_RADIUS_M = 0.5  # marks of one label this close are drawn as one object
 PARTICLES = 200
+DEPTH_NEAR_M = 0.15  # the same limits as the navigator uses for a usable depth (perception.project_box)
+DEPTH_FAR_M = 8.0
+INVALID_BGR = (255, 0, 255)  # magenta: no usable depth at this pixel
 LETHAL = 100
 INSCRIBED = 99
 
@@ -150,3 +153,20 @@ class Costmap:
         self.grid[y:y + height, x:x + width] = np.array(data, dtype=np.int16).reshape(height, width)
         self.version += 1
         return True
+
+
+def depth_view(depth_m):
+    """BGR picture of a depth image in metres: blue near to red far, magenta where the depth is not usable.
+
+    Not usable means no reading (NaN, infinite, zero or negative) or outside DEPTH_NEAR_M..DEPTH_FAR_M, the same
+    limits the navigator applies before it trusts a depth. Returns (picture, share of usable pixels).
+    """
+    depth = np.asarray(depth_m, dtype=np.float32)
+    valid = np.isfinite(depth) & (depth > DEPTH_NEAR_M) & (depth < DEPTH_FAR_M)
+    t = np.where(valid, (np.where(valid, depth, DEPTH_NEAR_M) - DEPTH_NEAR_M) / (DEPTH_FAR_M - DEPTH_NEAR_M), 0.0)
+    picture = np.zeros(depth.shape + (3,), dtype=np.uint8)
+    picture[..., 0] = np.clip(255 * (1.0 - t), 0, 255)  # blue falls with distance
+    picture[..., 2] = np.clip(255 * t, 0, 255)  # red rises with distance
+    picture[..., 1] = np.clip(255 * (1.0 - np.abs(2.0 * t - 1.0)) * 0.6, 0, 255)
+    picture[~valid] = INVALID_BGR
+    return picture, float(valid.mean()) if depth.size else 0.0

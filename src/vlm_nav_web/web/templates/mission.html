@@ -6,16 +6,29 @@
   <meta name="color-scheme" content="light dark">
   <title>Mission assistant</title>
   <link rel="stylesheet" href="/static/mission.css">
+  <link rel="stylesheet" href="/static/photos.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="dot" aria-hidden="true"></span> Mission assistant</div>
     <div class="right">
       <span id="pill" class="pill" role="status" aria-live="polite">offline</span>
-      <a class="linkbutton" href="/photos">Photos</a>
       <button id="logout" class="ghost" hidden>Log out</button>
     </div>
   </header>
+
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Pages" hidden>
+    <a role="tab" id="tab-link-mission" href="#mission" aria-controls="tab-mission">Mission</a>
+    <a role="tab" id="tab-link-navigator" href="#navigator" aria-controls="tab-navigator">Navigator</a>
+    <a role="tab" id="tab-link-reports" href="#reports" aria-controls="tab-reports">Reports</a>
+    <a role="tab" id="tab-link-photos" href="#photos" aria-controls="tab-photos">Photos</a>
+  </nav>
+  <div id="statusbar" class="statusbar" role="status" aria-live="polite" hidden>
+    <span id="sb-mode" class="pill">mode: ?</span>
+    <span id="sb-robot" class="pill">robot: ?</span>
+    <span id="sb-mission" class="pill">mission: none</span>
+    <span id="sb-event" class="event">No event yet.</span>
+  </div>
 
   <main>
     <section id="login" class="card login" aria-labelledby="login-title">
@@ -30,6 +43,7 @@
     </section>
 
     <div id="app" hidden>
+      <div id="tab-mission" role="tabpanel" aria-labelledby="tab-link-mission">
       <section id="position-card" class="card waiting" hidden aria-labelledby="position-title">
         <h2 id="position-title">Check where the robot is</h2>
         <p id="position-text" role="status" aria-live="assertive"></p>
@@ -124,7 +138,59 @@
         </div>
         <audio id="speech-audio" hidden></audio>
       </section>
+      </div>
+      <div id="tab-navigator" role="tabpanel" aria-labelledby="tab-link-navigator" hidden>
+      <section class="card" aria-labelledby="nav-ready-title">
+        <h2 id="nav-ready-title">Readiness</h2>
+        <p id="nav-ready-text" class="hint" role="status" aria-live="polite">Checking…</p>
+        <ul id="nav-checks" class="checklist" aria-label="Readiness checks"></ul>
+      </section>
 
+      <section class="card" aria-labelledby="nav-camera-title">
+        <h2 id="nav-camera-title">Robot camera</h2>
+        <div class="camerabox">
+          <img id="nav-camera" alt="Live camera from the robot" hidden>
+          <img id="nav-depth" class="depthlayer" alt="Depth: blue near, red far, magenta not usable" hidden>
+          <p id="nav-camera-off" class="hint">The camera shows while this tab is open.</p>
+        </div>
+        <label class="check"><input id="nav-depth-toggle" type="checkbox"> Show depth over the camera</label>
+        <p id="nav-depth-key" class="hint" hidden>Blue is near, red is far (0.15 to 8 m). Magenta means no usable depth.</p>
+        <p id="nav-target" class="hint"></p>
+      </section>
+
+      <section class="card" aria-labelledby="nav-history-title">
+        <h2 id="nav-history-title">Recent detections</h2>
+        <p id="nav-history-empty" class="hint">No candidate has been marked yet.</p>
+        <figure id="nav-history-big" class="histbig" hidden>
+          <img id="nav-history-image" alt="The analysed frame with the marked box">
+          <figcaption id="nav-history-text"></figcaption>
+        </figure>
+        <ul id="nav-history" class="hist" aria-label="Last detections, newest first"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="nav-command-title">
+        <h2 id="nav-command-title">Instruction</h2>
+        <form id="nav-form">
+          <label for="nav-prompt">Object to find, or home</label>
+          <textarea id="nav-prompt" maxlength="512" rows="3" required placeholder="Go to the standing person"></textarea>
+          <div class="row">
+            <button type="submit" id="nav-send" class="primary">Navigate</button>
+            <button type="button" id="nav-cancel" class="danger">Cancel</button>
+          </div>
+        </form>
+        <p id="nav-progress" class="progress" role="status" aria-live="polite">Waiting for an instruction.</p>
+        <p class="hint">Refused while a mission runs, or while the start position is not confirmed.</p>
+      </section>
+
+      <section class="card" aria-labelledby="nav-sees-title">
+        <h2 id="nav-sees-title">What the VLM sees</h2>
+        <ol id="nav-observations" class="observations" aria-live="polite">
+          <li>Send an instruction to inspect the first camera frame.</li>
+        </ol>
+        <pre id="nav-response" class="response" aria-label="Target detection and navigation result"></pre>
+      </section>
+      </div>
+      <div id="tab-reports" role="tabpanel" aria-labelledby="tab-link-reports" hidden>
       <section id="settings-card" class="card" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
         <p class="hint">Who receives reports, and the sender address. No password is stored here.</p>
@@ -146,16 +212,80 @@
           <button id="report" class="primary">Build PDF</button>
         </div>
         <form id="send" hidden>
+          <div id="preview" class="preview" aria-live="polite">
+            <h3>Check before sending</h3>
+            <dl>
+              <dt>To</dt><dd id="pv-to"></dd>
+              <dt>From</dt><dd id="pv-from"></dd>
+              <dt>File</dt><dd id="pv-file"></dd>
+              <dt>Stops reported</dt><dd id="pv-stops"></dd>
+              <dt>SHA-256</dt><dd id="pv-hash" class="mono"></dd>
+            </dl>
+            <a id="pv-open" href="#" target="_blank" rel="noopener">Open the PDF to read it</a>
+          </div>
           <label for="recipient">Send to</label>
           <input id="recipient" type="email" autocomplete="email" required>
           <label class="check"><input id="confirm" type="checkbox" required> I confirm this recipient and the attached report.</label>
-          <button type="submit" class="primary wide">Send by email</button>
+          <button id="send-button" type="submit" class="primary wide" disabled>Send by email</button>
         </form>
       </section>
+      </div>
+      <div id="tab-photos" role="tabpanel" aria-labelledby="tab-link-photos" hidden>
+        <section id="photo-locked" class="card" hidden>
+          <h2>Log in first</h2>
+          <p class="muted">Photos need the PIN login.</p>
+        </section>
+        <div id="photo-app">
+      <section class="card" aria-labelledby="photo-title">
+        <h2 id="photo-title">Find photos</h2>
+        <form id="photo-form">
+          <label for="photo-q">Words from a label or caption</label>
+          <input id="photo-q" type="search" maxlength="200" placeholder="e.g. blue barrel" autocomplete="off">
+          <label for="photo-label">Or one exact label</label>
+          <input id="photo-label" type="text" maxlength="200" placeholder="e.g. red chair" autocomplete="off">
+          <div class="row"><button type="submit" class="primary">Search photos</button></div>
+        </form>
+        <p id="photo-note" class="hint" role="status" aria-live="polite"></p>
+        <ul id="photo-results" class="cards"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="mission-title">
+        <h2 id="mission-title">Past missions</h2>
+        <form id="mission-form">
+          <label for="m-text">Words in the mission text or id</label>
+          <input id="m-text" type="search" maxlength="200" autocomplete="off">
+          <div class="row">
+            <div><label for="m-since">From day</label><input id="m-since" type="date"></div>
+            <div><label for="m-until">To day</label><input id="m-until" type="date"></div>
+          </div>
+          <div class="row">
+            <div><label for="m-label">Label</label><input id="m-label" type="text" maxlength="200"></div>
+            <div><label for="m-verdict">Verdict</label>
+              <select id="m-verdict">
+                <option value="">any</option>
+                <option value="confirmed">confirmed</option>
+                <option value="unverified">unverified</option>
+                <option value="rejected">rejected</option>
+              </select></div>
+          </div>
+          <div class="row"><button type="submit" class="primary">Show missions</button></div>
+        </form>
+        <p id="mission-note" class="hint" role="status" aria-live="polite"></p>
+        <ul id="mission-results" class="cards"></ul>
+      </section>
+
+      <section id="detail" class="card" hidden aria-labelledby="detail-title">
+        <h2 id="detail-title">Mission</h2>
+        <div id="detail-body"></div>
+      </section>
+        </div>
+      </div>
     </div>
   </main>
 
   <div id="toasts" class="toasts" role="alert" aria-live="assertive"></div>
   <script src="/static/mission.js" defer></script>
+  <script src="/static/photos.js" defer></script>
+  <script src="/static/navigator.js" defer></script>
 </body>
 </html>

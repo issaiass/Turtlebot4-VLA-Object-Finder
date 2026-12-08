@@ -102,3 +102,21 @@ def test_a_new_mission_drops_the_old_marks_and_keeps_numbering():
     assert detections.add(text='{"clear": true}', now=1.0) is None
     assert detections.listing(now=1.0) == [] and detections.images == {}
     assert detections.add(text=_mark(), now=2.0) == 2
+
+
+def test_depth_view_marks_unusable_depth_magenta_and_colours_the_rest_by_distance():
+    import numpy as np
+
+    depth = np.array([[0.0, float("nan"), 0.1, 9.0], [0.5, 2.0, 4.0, 7.5]], dtype=np.float32)
+    picture, share = nav_view.depth_view(depth)
+    assert picture.shape == (2, 4, 3)
+    assert all(tuple(picture[0, column]) == nav_view.INVALID_BGR for column in range(4))
+    assert share == pytest.approx(0.5)
+    near, far = picture[1, 0], picture[1, 3]
+    assert near[0] > near[2] and far[2] > far[0]  # blue when near, red when far
+
+
+def test_depth_view_of_an_empty_image_has_no_usable_share():
+    import numpy as np
+
+    assert nav_view.depth_view(np.zeros((0, 0), dtype=np.float32))[1] == 0.0

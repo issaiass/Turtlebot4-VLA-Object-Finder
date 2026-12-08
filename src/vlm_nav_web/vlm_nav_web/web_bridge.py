@@ -56,6 +56,7 @@ class WebBridge(Node):
         super().__init__('vlm_web', parameter_overrides=[Parameter('use_sim_time', Parameter.Type.BOOL, False)])
         for key, value in {'bind': '127.0.0.1', 'port': 8000,
                            'color_topic': '/camera/color/image_raw',
+                           'depth_topic': '/camera/aligned_depth/image_raw',
                            'request_timeout': 300.0}.items():
             self.declare_parameter(key, value)
         self.cb = ReentrantCallbackGroup()
@@ -73,6 +74,9 @@ class WebBridge(Node):
         self.readiness = self.create_client(GetReadiness, '/vlm_nav/readiness', callback_group=self.cb)
         self.create_subscription(Image, self.get_parameter('color_topic').value,
                                  self.on_image, qos_profile_sensor_data)
+        self.depth_msg = None  # the latest depth image is only drawn when the page asks for it
+        self.create_subscription(Image, self.get_parameter('depth_topic').value,
+                                 self.on_depth, qos_profile_sensor_data)
         self.create_subscription(PoseStamped, '/vlm_nav/target_pose', self.on_target, 1)
         # Telemetry for the dashboard: map, pose, speed, plan, battery.
         self.telemetry_lock = threading.Lock()
@@ -233,6 +237,21 @@ class WebBridge(Node):
         self.target = {'frame': msg.header.frame_id, 'x': msg.pose.position.x,
                        'y': msg.pose.position.y}
 
+    def on_depth(self, msg):
+        self.depth_msg = msg
+
+    def depth_jpeg(self):
+        """JPEG of the latest depth image coloured by distance, with unusable depth marked; None without one."""
+        msg = self.depth_msg
+        if msg is None or msg.encoding not in ('32FC1', '16UC1'):
+            return None
+        array = self.bridge.imgmsg_to_cv2(msg, 'passthrough').astype(np.float32)
+        if msg.encoding == '16UC1':
+            array /= 1000.0
+        picture, _ = nav_view.depth_view(array)
+        ok, jpeg = cv2.imencode('.jpg', picture, [cv2.IMWRITE_JPEG_QUALITY, 70])
+        return jpeg.tobytes() if ok else None
+
     def on_image(self, msg):
         try:
             image = self.bridge.imgmsg_to_cv2(msg, 'bgr8')
@@ -365,6 +384,13 @@ def create_app(node):
         if image is None:
             return jsonify(error='That frame is no longer kept.'), 404
         return Response(image, mimetype='image/jpeg')
+
+    @app.get('/depth.jpg')
+    def depth_image():
+        jpeg = node.depth_jpeg()
+        if jpeg is None:
+            return jsonify(error='No depth image yet.'), 404
+        return Response(jpeg, mimetype='image/jpeg', headers={'Cache-Control': 'no-store'})
 
     @app.get('/costmap/<name>.png')
     def costmap_png(name):

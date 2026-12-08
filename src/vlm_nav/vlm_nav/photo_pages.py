@@ -9,7 +9,7 @@ import datetime
 import re
 from pathlib import Path
 
-from flask import abort, jsonify, request, send_file, send_from_directory
+from flask import abort, jsonify, redirect, request, send_file
 
 from vlm_nav import missionsearch, photosearch
 
@@ -61,7 +61,8 @@ def register(app, require_session, store, robot_photos, web_root):
 
     @app.get("/photos")
     def photos_page():
-        return send_from_directory(web_root / "templates", "photos.html")
+        """The photos page is a tab of the operator page (plan section 24); the old address goes there."""
+        return redirect("/#photos")
 
     @app.get("/api/photos/search")
     @require_session
