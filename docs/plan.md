@@ -805,7 +805,7 @@ stays a developer tool in the GUI container. Foxglove is an optional later task.
 | 25-V.3 | Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Done 2026-12-08 (new Map card and `mapview.js`: map, costmap, path, trail, robot, stops, landmarks; zoom buttons, wheel and drag) |
 | 25-V.4 | Layer toggles: path, stops, landmarks, costmap | Done 2026-12-08 (Path, Stops, Landmarks, Costmap) |
 | 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Done 2026-12-08 (390 px wide, 0 px sideways scroll, mock and live; not tried on a real phone) |
-| 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Pending (tests check the routes, the card, that the path is drawn only while a goal is active, and that the script only reads; a robot moving during a mission was not watched) |
+| 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Done 2026-12-08 (watched live on the simulator: the robot marker and trail moved while a mission drove 3.4 m, the pose line followed, no path was drawn for a look's drive, and after the mission it said no active goal and 1 landmark, which matches the record; phone not tried) |
 | 25-V.7 | Foxglove bridge for reviewers: moved to section 26 | Moved |
 
 ### Dependencies
@@ -876,8 +876,8 @@ safety certification is claimed. Fleet management (item 1) and digital twin repl
 
 | Task | Work | Status |
 |---|---|---|
-| 27-S.1 | Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Pending |
-| 27-S.2 | State clearly: not certified, simulation only | Pending |
+| 27-S.1 | Document how STOP, approval, and pause relate to ISO 3691-4 and ISO 10218, and where the project does not meet them | Done 2026-12-08 ([safety.md](safety.md); written from the code, standards not checked against their texts, no expert review) |
+| 27-S.2 | State clearly: not certified, simulation only | Done 2026-12-08 (the first section of [safety.md](safety.md); the README says it too) |
 | 27-S.3 | Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Done (2026-12-04): [safety_monitor.md](safety_monitor.md) |
 
 ### 27.4 Signed updates
@@ -1114,8 +1114,8 @@ Design, built and tested in simulation 2026-12-05: [watchdog_design.md](watchdog
 
 | Task | Work | Status |
 |---|---|---|
-| 32-I.1 | Short identification run in simulation to measure speed and acceleration limits | Pending |
-| 32-I.2 | Use the measured limits as the values in the operating envelope (section 28, task 28-G.3) | Pending |
+| 32-I.1 | Short identification run in simulation to measure speed and acceleration limits | Done 2026-12-08 ([identification.md](identification.md): no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.38 m/s^2 and 0.58 rad/s^2 in the positive direction only; one run each) |
+| 32-I.2 | Use the measured limits as the values in the operating envelope (section 28, task 28-G.3) | Done 2026-12-08 (envelope `acceleration` section, refused if raised, checked against Nav2 at start; Nav2 smoother acceleration lowered to 0.4 and 0.6; speed ceilings unchanged because the base has none) |
 | 32-I.3 | Repeat on hardware when task 10.5 or section 19 hardware work exists | Later, after hardware |
 
 ### 32.3 Deadman switch for manual drive (item 6)
@@ -1293,6 +1293,8 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
   missions, not agent missions; connecting it to the agent is open.
 - 2026-12-04: mission page connected to the agent. Checked with a mock robot in a headless browser; not yet run
   from the page in the simulator.
+- 2026-12-08: the reviewer role was tested live (reviewer PIN set in `.env`): reads 200, every changing route 403, audit lines written, page controls hidden.
+- 2026-12-08: the mission page ran two agent missions in the simulator (red chair, orange cone), both to done with a report; the map was watched during the second (25-V.6).
 - 2026-12-04: CI runs two mock-world missions through the gateway, bridge, and agent loop (task 11.5).
 - 2026-12-04: depth layer step 1: `vlm_nav_costmap` core and gtests, with a CI job. Benchmark postponed.
 - 2026-12-04: depth layer steps 2 and 3: plugin in both costmaps, `DEPTH_LAYER` switch, application memory 1 GiB.

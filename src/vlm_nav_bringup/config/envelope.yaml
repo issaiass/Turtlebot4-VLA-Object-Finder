@@ -14,6 +14,9 @@ speed:  # checked against nav2.yaml at start: the agent does not run if Nav2 is 
   max_linear_mps: 0.25
   max_angular_rps: 1.0
   back_out_mps: 0.05
+acceleration:  # the base's measured limits (docs/identification.md); Nav2's smoother must not ask for more
+  max_linear_mps2: 0.4
+  max_angular_rps2: 0.6
 actions:
   - look
   - search_step

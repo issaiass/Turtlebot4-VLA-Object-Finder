@@ -11,6 +11,9 @@ simulated TurtleBot 4 looks through its camera, a vision-language model
 (Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
 Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
 
+> **Simulation only, not certified.** Nothing here has run on a physical robot, and no part of it is a safety-rated
+> function or conforms to any safety standard. Do not use it to protect people. See [docs/safety.md](docs/safety.md).
+
 <p align="center">
   <img src="docs/media/demo.gif" alt="A recorded mission in simulation: the Nav2 map and the robot camera while the agent finds a seated person, an orange cone and a green crate, then drives home">
 </p>
@@ -140,6 +143,8 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Privacy of camera data | Built: faces are blurred in photos on the Photos page and in new reports (the operator can fetch an original; a reviewer cannot); `RETENTION_DAYS` (default 30) deletes old photos, reports, journals and records. Frontal-face detector only; recall on real faces not measured; 9 percent of simulator photos get a needless blur. | [docs/privacy.md](docs/privacy.md) |
 | Tracing | Built: a span for each agent step, model answer, tool action and changing gateway request, written to `traces/<mission>.jsonl` and readable at `GET /api/missions/<id>/trace`; no prompt text or secret in spans. Tested on the mock world; no real mission traced yet; no OpenTelemetry exporter. | [docs/tracing_design.md](docs/tracing_design.md) |
 | Update, rollback and config-change log | Built: `scripts/runtime/update_images.sh` keeps the images before a build and rolls back (tried on the gateway); `config.jsonl` records every setting and `.env` change with old and new value, secrets only as `[secret]`. Image signing not done. | [docs/update_path.md](docs/update_path.md) |
+| Safety statement | Written: simulation only, not certified; how Stop, pause, approval, manual drive and the watchdogs compare with ISO 3691-4 and ISO 10218 concepts, and every gap. Not reviewed by a safety engineer. | [docs/safety.md](docs/safety.md) |
+| Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
 
@@ -891,7 +896,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1070 (1 skipped) at the last full run, 2026-12-08, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1073 (1 skipped) at the last full run, 2026-12-08, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

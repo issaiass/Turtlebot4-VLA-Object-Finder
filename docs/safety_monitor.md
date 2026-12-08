@@ -2,7 +2,9 @@
 
 What stands between the vision-language model and the robot's motion (plan task 28-G.4, written 2026-12-04 from the
 code). It describes a **simulation project**. It is not a certified safety function, nothing here meets or claims
-ISO 3691-4 or ISO 10218, and none of it has run on a physical robot.
+ISO 3691-4 or ISO 10218, and none of it has run on a physical robot. The statement and the comparison with those
+standards are in [safety.md](safety.md). Added later: the manual takeover ([manual_drive_design.md](manual_drive_design.md)) publishes
+velocity directly like the back-out, so it also bypasses the Nav2 collision monitor; it has its own caps, a lidar block and a deadman.
 
 ## What the model can do
 

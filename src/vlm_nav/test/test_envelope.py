@@ -168,3 +168,21 @@ def test_the_bridge_does_not_start_without_a_valid_envelope(tmp_path, monkeypatc
             "--envelope", str(tmp_path / name)]
     assert bridge_main(argv) == 2
     assert "AGENT REFUSES TO RUN" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "section", [("max_linear_mps2", 0.3), ("max_angular_rps2", 0.5)], ids=["linear", "angular"]
+)
+def test_nav2_accelerating_more_than_the_envelope_allows_is_refused(section):
+    key, value = section
+    with pytest.raises(EnvelopeError, match="above the envelope limit"):
+        parse(changed("acceleration", **{key: value})).check_nav2(NAV2)
+
+
+def test_the_shipped_acceleration_matches_the_measured_base_and_cannot_be_raised():
+    envelope = parse(SHIPPED)
+    assert (envelope.max_linear_mps2, envelope.max_angular_rps2) == (0.4, 0.6)
+    for key, value in (("max_linear_mps2", 0.5), ("max_angular_rps2", 0.7)):
+        with pytest.raises(EnvelopeError):
+            parse(changed("acceleration", **{key: value}))
+    assert parse(envelope.to_dict()) == envelope

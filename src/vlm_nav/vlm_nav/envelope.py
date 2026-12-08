@@ -19,11 +19,16 @@ CEILINGS = {"max_steps": 40, "max_seconds": 2400, "search_seconds": 180, "repeat
 MAX_LINEAR_MPS = 0.31  # the TurtleBot 4's top speed in safe mode
 MAX_ANGULAR_RPS = 1.9
 MAX_BACK_OUT_MPS = 0.1
+# The simulated base's own acceleration limits, measured on 2026-12-08 (docs/identification.md, task 32-I): 0.38 m/s^2
+# and 0.58 rad/s^2, against the 0.4 and 0.6 set in the robot model. Nav2 may not ask the base for more than it gives.
+MAX_LINEAR_ACCEL = 0.4
+MAX_ANGULAR_ACCEL = 0.6
 KEYS = {
     "version": None,
     "zones": None,
     "area": ("x_min", "x_max", "y_min", "y_max"),
     "speed": ("max_linear_mps", "max_angular_rps", "back_out_mps"),
+    "acceleration": ("max_linear_mps2", "max_angular_rps2"),
     "actions": None,
     "limits": tuple(CEILINGS),
 }
@@ -43,6 +48,8 @@ class Envelope:
     max_linear_mps: float
     max_angular_rps: float
     back_out_mps: float
+    max_linear_mps2: float
+    max_angular_rps2: float
     actions: tuple
     max_steps: int
     max_seconds: float
@@ -56,7 +63,7 @@ class Envelope:
     def to_dict(self):
         """The same shape as the file, so that parse() reads it back."""
         data = {"version": VERSION, "zones": list(self.zones), "actions": list(self.actions)}
-        for section in ("area", "speed", "limits"):
+        for section in ("area", "speed", "acceleration", "limits"):
             data[section] = {key: getattr(self, key) for key in KEYS[section]}
         return data
 
@@ -95,6 +102,17 @@ class Envelope:
             for name, value in speeds.items():
                 if abs(value) > limit:
                     raise EnvelopeError(f"Nav2 {name} is {value} {unit}, above the envelope limit {limit} {unit}")
+        # The base limits how fast its speed can rise in the positive direction, which is also how fast a negative
+        # speed can fall. The smoother's acceleration, and its deceleration of turns (which run both ways), must fit.
+        accel_x, _ay, accel_turn = read(*smoother, "max_accel")
+        _dx, _dy, decel_turn = read(*smoother, "max_decel")
+        for name, value, limit, unit in (
+            ("velocity_smoother max_accel (linear)", accel_x, self.max_linear_mps2, "m/s^2"),
+            ("velocity_smoother max_accel (angular)", accel_turn, self.max_angular_rps2, "rad/s^2"),
+            ("velocity_smoother max_decel (angular)", decel_turn, self.max_angular_rps2, "rad/s^2"),
+        ):
+            if abs(value) > limit:
+                raise EnvelopeError(f"Nav2 {name} is {value} {unit}, above the envelope limit {limit} {unit}")
 
 
 def _number(value, name, low, high, whole=False):
@@ -143,6 +161,10 @@ def parse(data):
         key: _number(data["speed"][key], key, low=0.01, high=high)
         for key, high in zip(KEYS["speed"], (MAX_LINEAR_MPS, MAX_ANGULAR_RPS, MAX_BACK_OUT_MPS))
     }
+    accel = {
+        key: _number(data["acceleration"][key], key, low=0.01, high=high)
+        for key, high in zip(KEYS["acceleration"], (MAX_LINEAR_ACCEL, MAX_ANGULAR_ACCEL))
+    }
     limits = {
         "max_steps": _number(data["limits"]["max_steps"], "max_steps", low=1, high=CEILINGS["max_steps"], whole=True),
         "repeat_limit": _number(
@@ -154,7 +176,7 @@ def parse(data):
     }
     for key in ("max_seconds", "search_seconds"):
         limits[key] = _number(data["limits"][key], key, low=1, high=CEILINGS[key])
-    return Envelope(zones=_names(data["zones"], "zones"), actions=actions, **area, **speed, **limits)
+    return Envelope(zones=_names(data["zones"], "zones"), actions=actions, **area, **speed, **accel, **limits)
 
 
 def load(path):

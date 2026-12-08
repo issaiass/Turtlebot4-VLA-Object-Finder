@@ -25,6 +25,7 @@ drive goals must lie in, speed limits, allowed actions, and the step, time, sear
 - The file can tighten the approved limits below but not raise them. Unknown keys are refused.
 - While running, the agent loop refuses an action outside the list, and the robot refuses a drive goal outside the
   area. Speeds are checked at start only: a Nav2 parameter changed on a running system is not detected.
+- It also holds the base's acceleration limits (0.4 m/s^2 and 0.6 rad/s^2, measured: [identification.md](identification.md)); the agent does not run if the Nav2 velocity smoother asks for more.
 - Fixed-route missions do not use the agent and are not covered by this file.
 - All checks and their gaps: [safety_monitor.md](safety_monitor.md).
 

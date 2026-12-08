@@ -13,6 +13,9 @@ speed:
   max_linear_mps: 0.25
   max_angular_rps: 1.0
   back_out_mps: 0.05
+acceleration:
+  max_linear_mps2: 0.4
+  max_angular_rps2: 0.6
 actions:
 - look
 - search_step

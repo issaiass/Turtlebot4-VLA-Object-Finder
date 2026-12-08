@@ -32,6 +32,10 @@ What a recreate costs, by service:
 
 Do not update while a mission runs.
 
+**Update the gateway and the application together when the envelope or another message between them changes.** On 2026-12-08 a new `acceleration` section in
+`envelope.yaml` was served by the new application to the old gateway, which refused the unknown key ("The agent cannot give its operating envelope") until the gateway
+was recreated from the same image. The page showed no mission and a notice about the sentence, not the cause; the gateway log or the 503 body had it.
+
 ## Undo
 
 `scripts/runtime/update_images.sh rollback <stamp> <service>...` puts the snapshot back as `:local` and recreates the named services

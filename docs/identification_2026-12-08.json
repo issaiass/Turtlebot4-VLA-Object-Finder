@@ -1,0 +1,260 @@
+{
+ "date": "2026-12-08",
+ "script": "scripts/dev/identify_base.py",
+ "linear": [
+  {
+   "command": 0.1,
+   "steady": 0.1,
+   "reach90_s": 0.255,
+   "accel": 0.353,
+   "stop_s": 0.102,
+   "decel": 0.882,
+   "travel": 0.2765,
+   "push_sim_s": 2.86,
+   "direction": "forward"
+  },
+  {
+   "command": -0.1,
+   "steady": 0.1,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 0.306,
+   "decel": 0.294,
+   "travel": 0.2962,
+   "push_sim_s": 2.81,
+   "direction": "reverse"
+  },
+  {
+   "command": 0.2,
+   "steady": 0.2,
+   "reach90_s": 0.459,
+   "accel": 0.392,
+   "stop_s": 0.102,
+   "decel": 1.765,
+   "travel": 0.5239,
+   "push_sim_s": 2.81,
+   "direction": "forward"
+  },
+  {
+   "command": -0.2,
+   "steady": 0.2,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 0.561,
+   "decel": 0.321,
+   "travel": 0.6515,
+   "push_sim_s": 2.96,
+   "direction": "reverse"
+  },
+  {
+   "command": 0.25,
+   "steady": 0.25,
+   "reach90_s": 0.561,
+   "accel": 0.401,
+   "stop_s": 0.051,
+   "decel": null,
+   "travel": 0.6745,
+   "push_sim_s": 2.96,
+   "direction": "forward"
+  },
+  {
+   "command": -0.25,
+   "steady": 0.25,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 0.714,
+   "decel": 0.315,
+   "travel": 0.8075,
+   "push_sim_s": 2.86,
+   "direction": "reverse"
+  },
+  {
+   "command": 0.3,
+   "steady": 0.3,
+   "reach90_s": 0.714,
+   "accel": 0.378,
+   "stop_s": 0.102,
+   "decel": 2.647,
+   "travel": 0.7609,
+   "push_sim_s": 2.86,
+   "direction": "forward"
+  },
+  {
+   "command": -0.3,
+   "steady": 0.3,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 0.816,
+   "decel": 0.331,
+   "travel": 0.9841,
+   "push_sim_s": 2.86,
+   "direction": "reverse"
+  },
+  {
+   "command": 0.4,
+   "steady": 0.4,
+   "reach90_s": 0.867,
+   "accel": 0.415,
+   "stop_s": 0.102,
+   "decel": 3.529,
+   "travel": 0.9418,
+   "push_sim_s": 2.75,
+   "direction": "forward"
+  },
+  {
+   "command": -0.4,
+   "steady": 0.4,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 1.071,
+   "decel": 0.336,
+   "travel": 1.3826,
+   "push_sim_s": 2.91,
+   "direction": "reverse"
+  },
+  {
+   "command": 0.5,
+   "steady": 0.5,
+   "reach90_s": 1.173,
+   "accel": 0.384,
+   "stop_s": 0.102,
+   "decel": 4.412,
+   "travel": 1.1762,
+   "push_sim_s": 2.91,
+   "direction": "forward"
+  },
+  {
+   "command": -0.5,
+   "steady": 0.5,
+   "reach90_s": 0.0,
+   "accel": null,
+   "stop_s": 1.275,
+   "decel": 0.353,
+   "travel": 1.8163,
+   "push_sim_s": 2.96,
+   "direction": "reverse"
+  }
+ ],
+ "angular": [
+  {
+   "command": 0.3,
+   "steady": 0.3,
+   "reach90_s": 0.51,
+   "accel": 0.529,
+   "stop_s": 0.102,
+   "decel": 2.647,
+   "travel": 0.5014,
+   "push_sim_s": 1.89,
+   "direction": "left"
+  },
+  {
+   "command": -0.3,
+   "steady": 0.3,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 0.561,
+   "decel": 0.481,
+   "travel": 0.6722,
+   "push_sim_s": 1.94,
+   "direction": "right"
+  },
+  {
+   "command": 0.6,
+   "steady": 0.6,
+   "reach90_s": 0.918,
+   "accel": 0.588,
+   "stop_s": 0.102,
+   "decel": 5.294,
+   "travel": 0.8943,
+   "push_sim_s": 1.94,
+   "direction": "left"
+  },
+  {
+   "command": -0.6,
+   "steady": 0.6,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 1.071,
+   "decel": 0.504,
+   "travel": 1.4619,
+   "push_sim_s": 1.89,
+   "direction": "right"
+  },
+  {
+   "command": 1.0,
+   "steady": 0.8736,
+   "reach90_s": 1.377,
+   "accel": 0.571,
+   "stop_s": 0.102,
+   "decel": 7.708,
+   "travel": 1.1062,
+   "push_sim_s": 1.89,
+   "direction": "left"
+  },
+  {
+   "command": -1.0,
+   "steady": 1.0,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": 1.734,
+   "decel": 0.519,
+   "travel": 2.8268,
+   "push_sim_s": 1.94,
+   "direction": "right"
+  },
+  {
+   "command": 1.5,
+   "steady": 0.8928,
+   "reach90_s": 1.377,
+   "accel": 0.584,
+   "stop_s": 0.102,
+   "decel": 7.878,
+   "travel": 1.1285,
+   "push_sim_s": 1.89,
+   "direction": "left"
+  },
+  {
+   "command": -1.5,
+   "steady": 1.5,
+   "reach90_s": 0.0,
+   "accel": null,
+   "stop_s": null,
+   "decel": null,
+   "travel": 1.5411,
+   "push_sim_s": 1.84,
+   "direction": "right"
+  },
+  {
+   "command": 2.0,
+   "steady": 0.8928,
+   "reach90_s": 1.377,
+   "accel": 0.584,
+   "stop_s": 0.102,
+   "decel": 7.878,
+   "travel": 1.118,
+   "push_sim_s": 1.89,
+   "direction": "left"
+  },
+  {
+   "command": -2.0,
+   "steady": 2.0,
+   "reach90_s": 0.051,
+   "accel": null,
+   "stop_s": null,
+   "decel": null,
+   "travel": 0.7892,
+   "push_sim_s": 1.94,
+   "direction": "right"
+  }
+ ],
+ "skipped_or_aborted": {
+  "linear": [
+   {
+    "step": "forward 0.8",
+    "free_m": 2.71,
+    "needed_m": 3.4
+   }
+  ],
+  "aborted": "abort: 0.36 m toward 3.1 rad (limit 0.45)"
+ }
+}

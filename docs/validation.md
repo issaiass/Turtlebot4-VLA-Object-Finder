@@ -2332,3 +2332,42 @@ Design: `docs/tracing_design.md`. `test_tracing.py` (9 tests): a span is one JSO
 ## Simulation healthcheck applied (2026-12-08)
 
 The simulation container was recreated, which restarts the simulated world, and the application was recreated after it. All six containers now show `healthy` in `docker compose ps` (the simulation check is `ros2 topic echo --once /clock` every 30 s). After the reset the robot reported ready, moved 0.0 m from its start pose, and the position was confirmed on the page before the traced mission.
+
+## 27-S: safety documentation (2026-12-08)
+
+`docs/safety.md` states that the project is simulation only and not certified, lists what the stop, pause, approval, manual drive, mode, speed, obstacle, loss-of-command, position, access, risk, hardware and verification functions are, what a conforming system would be expected to have, and the gap for each. The measured numbers in it come from the earlier validation entries (stop 0.43 to 0.54 s, watchdogs, manual drive deadman about 1 s). It was written from the code, not reviewed by a safety engineer, and the standards' texts were not consulted; it says so.
+
+## Mission run from the page, and the map watched during it (2026-12-08, simulator)
+
+Both runs were started from the Mission tab in a browser (390 px wide) through the real gateway, application and simulation; the position had been confirmed on the page; the operator approved the goal on the page.
+
+| Run | Instruction | Result |
+|---|---|---|
+| 1 | "find the red chair" | State went running to done in 28 s. The look found the chair in view at (-1.0, 4.4); `remember` stored it; the goal was met; a report was written (SHA-256 2e064771e5c1...). The robot only turned (pose -1.70, 2.94 to -1.60, 2.96): the chair was already in view |
+| 2 | "find the orange cone" | Done in 71 s. The look moved closer to confirm the cone (in view at (2.9, -0.8)), `remember` stored it, the goal was met, and a report was written (SHA-256 253a9ef8e867...). The robot drove from (-1.6, 3.0) to (1.7, 0.4), about 3.4 m |
+
+**Epic R item (mission page connected to the agent, simulator run from the page confirmed and recorded): done.** Created, approved, ran, found, stored and reported from the page, twice, with no script errors in the page.
+
+**25-V.6 (map watched during a moving mission): done.** In run 2 the page sampled the telemetry and the map canvas every 5 s. The pose moved from (-1.6, 2.9) to (1.8, 0.5) and back to (1.7, 0.4); the canvas image changed at every sample while the robot moved. Screenshots at the start, mid-drive and end show the robot arrow at three places along its trail, and the line under the map followed (`Robot at 0.0, 1.7`). The planned path was **not** drawn during the drive, and the line said "no active goal", because the drive inside a look is not a navigator goal (the path is drawn only for one); this is the intended rule from the 25-V checks, not a fault. After the mission the map said "1 landmark(s)", which matches the mission record. The map fits the whole warehouse (a 20 m scale bar), so a 3 m drive moves the arrow a few pixels; zoom shows it larger.
+
+**Not done:** the map was not watched with a goal active (a fixed-route mission or the navigator page would draw a path); not tried on a real phone; the trace of run 2 was not read (tracing was already checked on a real mission).
+
+## 32-I: identification of the simulated base (2026-12-08)
+
+Full write-up: `docs/identification.md`, data: `docs/identification_2026-12-08.json`. Summary: no speed cap up to 0.5 m/s and 2.0 rad/s; positive-direction acceleration limit 0.35 to 0.42 m/s^2 and 0.53 to 0.59 rad/s^2 (the model sets 0.4 and 0.6); negative-direction acceleration and braking from forward or left motion are not limited (0.5 m/s to rest in 0.1 s); braking from reverse or right motion follows the same 0.4 and 0.6 limit. One run per step, simulation only.
+
+**32-I.2:** the envelope gained an `acceleration` section (0.4 m/s^2, 0.6 rad/s^2), the loader refuses higher values, and the start check compares them with the Nav2 smoother (new tests in `test_envelope.py`: Nav2 above the limit is refused for linear and angular, the shipped values match and cannot be raised, round trip). The smoother was lowered from 0.5 and 1.0 to 0.4 and 0.6 (angular decel -0.6). After recreating the simulation, application and gateway, a mission from the page ran to done (9 m of driving) with the new limits. Found on the way: updating the application without the gateway made the gateway refuse the new envelope (now in `update_path.md`).
+
+## Reviewer role tested live (2026-12-08)
+
+`REVIEWER_PIN_HASH` was set in `.env` (the `$` signs doubled, as for `PIN_HASH`) and the gateway recreated; the live gateway then had the reviewer PIN loaded. Tested against the running gateway with a separate session for each PIN:
+
+- A wrong PIN gave 401; the reviewer PIN gave 200 and `role: reviewer` in `/api/status`; the operator PIN still gave `role: operator`.
+- **Reads, all 200 for the reviewer:** status, a mission, its audit and trace, settings, config changes, position, manual state, navigator telemetry, photo missions and photo search.
+- **Changes, all 403 `ROLE_FORBIDDEN` for the reviewer:** create a mission, stop, approve, cancel, confirm position, manual takeover start, manual drive heartbeat, create an agent mission, navigator cancel, and `PUT /api/settings`. None reached its handler (a mission created by the operator stayed as it was).
+- **Audit:** the operator's audit view of that mission listed the reviewer's refused stop, approve and cancel with status 403 and reason `ROLE_FORBIDDEN`.
+- **Photos:** a reviewer asking for `?faces=show` got the same bytes as the default request (76441 bytes for the same photo), so the original is not served to a reviewer. In this photo no face was detected, so the two were the same size for an operator too; the unblurred case for the operator was tested only with a mocked detector.
+- **Page:** the role pill and status bar said `role: reviewer`; the *Drive by hand* card, the approve and end buttons, the correction card and the position card were hidden; no script error. Stop and Run were visible but disabled, **with no mission open**, so this does not show whether a reviewer can press them during a mission (the server refuses them either way).
+- **Config log:** the operator's `GET /api/config/changes` now shows `env REVIEWER_PIN_HASH none -> [secret]`: the `.env` change was logged at the gateway start without the value (27-U.3 seen live).
+
+Left over: the pending mission made for the test is still in the gateway's memory (cancel answered 409 for a pending mission with no plan); it disappears at the next gateway restart.
