@@ -1,0 +1,47 @@
+{
+ "zone": "central crossing",
+ "route_base_m": 4.61,
+ "corridor_clear_m": 2.0,
+ "corridor_length_m": 2.0,
+ "boxes": [
+  {
+   "name": "rp_wall_0",
+   "point_world": [
+    -0.036,
+    2.013
+   ],
+   "yaw": 0.759,
+   "size": [
+    2.0,
+    0.2,
+    1.0
+   ]
+  },
+  {
+   "name": "rp_wall_1",
+   "point_world": [
+    1.478,
+    0.417
+   ],
+   "yaw": 0.759,
+   "size": [
+    2.0,
+    0.2,
+    1.0
+   ]
+  },
+  {
+   "name": "rp_barrier",
+   "point_world": [
+    0.721,
+    1.215
+   ],
+   "yaw": 2.33,
+   "size": [
+    2.0,
+    0.2,
+    1.0
+   ]
+  }
+ ]
+}

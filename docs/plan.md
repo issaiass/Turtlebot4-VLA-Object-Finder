@@ -1071,8 +1071,8 @@ Items 3, 4, 6, and 7 are later options.
 
 | Task | Work | Status |
 |---|---|---|
-| 31-RP.1 | Simulated blocked corridor on the planned path | Pending |
-| 31-RP.2 | Test: the robot replans around the block, or stops and asks the operator if no route exists | Pending |
+| 31-RP.1 | Simulated blocked corridor on the planned path | Done 2026-12-10 ([blocked_corridor.md](blocked_corridor.md): 2 m corridor with a barrier; the planner detours 0.51 m, 1.25 m from the barrier; robot not moved) |
+| 31-RP.2 | Test: the robot replans around the block, or stops and asks the operator if no route exists | Done 2026-12-10 ([blocked_corridor_rp2_2026-12-10.md](blocked_corridor_rp2_2026-12-10.md)): the robot replanned round a 3-box corridor while moving and reached the dock (AMCL 0.21 m); the stop check and the pause on an unreachable stop are in place |
 
 ### 31.4 Coverage planning for inventory (item 3, later option)
 

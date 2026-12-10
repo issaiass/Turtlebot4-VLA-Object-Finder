@@ -2415,3 +2415,19 @@ The route proposal carries `route` (`route_order.route_summary`): the order that
 Live: the image was rebuilt, snapshotted first (`prev-20261210-045659`), re-signed, and the application and gateway recreated (position confirmed). A route mission through the API with the two zones gave `route` in the proposal (2 stops, 4.12 m, no shorter order), and was cancelled without approval; the robot did not move.
 
 **Found, not fixed:** the page's *Create* sends an agent goal while the agent is on, and the route card only shows for route missions. So a person using the page does not see this card; it is reached through the route API. Also the browser test could not drive the page's Create button (the form did not submit from the browser test). Decide whether the page should offer the route flow, or the card should also show for agent goals.
+
+## 31-RP.1 simulated blocked corridor (2026-12-10)
+
+`scripts/dev/blocked_corridor.sh place` builds a 2 m wide corridor (two side walls 2 m long) with a barrier across its middle on the route from the robot to the central crossing, in the simulator. The planner then routes around it: 5.12 m against 4.61 m without it, closest approach 1.25 m from the barrier centre. `docs/blocked_corridor.md` has the method and limits; `docs/blocked_corridor_2026-12-10_result.json` the result. The robot did not move; the boxes were removed afterwards and the world checked (none left).
+
+Found on the way: (1) the map and the simulator frames differ in rotation and shift, so a corridor given in map coordinates landed 1.5 to 3 m from the route (fixed: transform from the robot's pose in both frames); (2) `docker compose exec` inside a `while read` loop reads the rest of the input, so only the first box was created (fixed with `< /dev/null`); (3) `/amcl_pose` is transient-local and needs a matching subscription. 31-RP.2 (the robot replans or stops and asks, with the robot moving) is not done.
+
+## 31-RP.2 replanning with the robot moving (2026-12-10)
+
+Corridor placed, mission `9960e9f20f2b` planned, approved and run through the API. The robot drove around the outside of the corridor (sampled positions at least about 1.7 m from the barrier). **Not passed:** the mission marked the stop done, but AMCL and the map transform put the robot 1.1 m short of the central crossing; the photo was taken there. The application log shows follow-path aborts and a spin failure before "Goal succeeded". Recorded as a defect; the stop accounting needs a position check before this test can pass. The boxes were removed and the world checked (none left). Method and numbers: `docs/blocked_corridor.md`.
+
+## 31-RP.2 replanning around a blocked corridor (2026-12-10): passed
+
+Mission `289de71c6847` ("go to the home dock"): the corridor sat 0.8 m ahead of the robot on the 3.03 m route (3 boxes, 2.0 m wide, barrier across). The route with the corridor was 5.42 m. The robot went round the east end of the barrier, reached the dock (AMCL 0.21 m from the stop, inside the 0.5 m check), and the stop was marked done. The boxes were removed (0 left).
+
+Before this run, two defects were fixed: AMCL used the frame `base_footprint`, which does not exist in this robot's TF tree, so `/amcl_pose` stalled (now `base_link`); and an unreachable stop carried on silently (now pauses for the operator, with tests). Unit tests: 1116 passed, 1 skipped for the full suite. The pause was not run live. Details: `docs/blocked_corridor_rp2_2026-12-10.md`, `docs/blocked_corridor_rp2_2026-12-10_result.json`.

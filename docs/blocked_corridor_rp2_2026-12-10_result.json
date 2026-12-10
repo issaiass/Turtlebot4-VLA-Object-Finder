@@ -1,0 +1,36 @@
+{
+ "mission": "289de71c6847",
+ "text": "go to the home dock",
+ "stop": {
+  "id": 1,
+  "x": -3.0,
+  "y": -1.0,
+  "outcome": "done"
+ },
+ "corridor": {
+  "zone": "home dock",
+  "at_m": 0.8,
+  "length_m": 1.2,
+  "clear_m": 2.0,
+  "boxes": 3,
+  "centre_world": [
+   4.54,
+   1.18
+  ]
+ },
+ "route_m": {
+  "without_corridor": 3.03,
+  "with_corridor": 5.42
+ },
+ "samples": 25,
+ "amcl_within_0_5m_of_stop_samples": 4,
+ "amcl_at_stop_min_distance_m": 0.21,
+ "boxes_left_after_remove": 0,
+ "route_result": "goes around",
+ "ended_at": {
+  "amcl_m": [
+   0.0,
+   0.25
+  ]
+ }
+}

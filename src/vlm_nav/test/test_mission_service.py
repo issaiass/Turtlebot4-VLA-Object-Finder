@@ -112,6 +112,29 @@ def test_unreachable_stop_is_recorded_with_reason(service, tmp_path):
     service.approve(mission.id)
     service.run(mission.id)
     assert mission.stops[1].status == "unreachable"
+    assert mission.state is State.PAUSED  # 31-RP.2: the operator decides, the route does not go on silently
+
+
+def test_an_unreachable_stop_waits_for_the_operator_and_resume_skips_finished_stops(service, tmp_path):
+    class Recording(MockExecutor):
+        visited = []
+
+        def navigate(self, stop):
+            Recording.visited.append(stop.id)
+            return stop.id != 2
+
+    service.executor = Recording(list(ZONES), scene={"aisle A": ["red chair"]}, photo_dir=tmp_path / "photos")
+    mission = service.create("check aisle A and the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    assert mission.state is State.PAUSED
+    assert [stop.status for stop in mission.stops[:2]] == ["done", "unreachable"]
+    assert all(stop.status == "pending" for stop in mission.stops[2:])
+    service.resume(mission.id, confirmed=True)
+    service.run(mission.id)
+    assert Recording.visited == [1, 2] + [stop.id for stop in mission.stops[2:]]  # nothing done is visited again
+    assert mission.stops[1].status == "unreachable"  # not retried
     assert mission.state is State.REPORTING
 
 
@@ -174,3 +197,24 @@ def test_the_route_approval_carries_the_order_length_and_a_suggestion(service):
     assert route["planned"] == [s.id for s in mission.stops]  # the order that runs is the order shown
     assert route["suggested_length_m"] <= route["length_m"] + 1e-6
     assert route["exact"] is True
+
+
+def test_a_stop_the_robot_is_not_at_is_not_done(tmp_path):
+    """31-RP.2: when the robot is not at the stop, the stop is unreachable: not done, and no photo is taken."""
+
+    class NotArrived(MockExecutor):
+        last_navigate_note = "Nav2 reported the goal reached, but the robot is 1.10 m from the stop"
+
+        def navigate(self, stop):
+            return False
+
+    executor = NotArrived(list(ZONES), scene={"aisle A": ["red chair"]}, photo_dir=tmp_path / "photos")
+    service = MissionService(tmp_path, executor)
+    mission = service.create("check aisle A")
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    assert mission.stops[0].status == "unreachable"
+    assert mission.state is State.PAUSED  # waits for the operator; the stops after it stay pending
+    results = [e for e in mission.log.since() if e.type == "tool.result" and e.payload.get("tool") == "navigate_to"]
+    assert results and "1.10 m" in results[0].payload["note"]

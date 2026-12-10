@@ -19,13 +19,14 @@ import rclpy
 from cv_bridge import CvBridge
 from nav2_msgs.action import ComputePathToPose, NavigateToPose
 from nav_msgs.msg import OccupancyGrid
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import Image
 
+from vlm_nav.arrival import arrived, distance
 from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
 from vlm_nav.photos import unused_path
@@ -36,6 +37,7 @@ from vlm_nav.start_position_client import StartPositionClient
 FRESH_SECONDS = 2.0
 ACTION_TIMEOUT = 120.0
 GOAL_SUCCEEDED = 4  # action_msgs/GoalStatus
+POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal result
 GOAL_CANCELED = 5
 
 
@@ -61,6 +63,8 @@ class RosExecutor:
         self._frame_time = 0.0
         self._map = None
         self._goal = None
+        self._pose = None  # (x, y, time) of the last AMCL pose
+        self.last_navigate_note = ""
         self._lock = threading.Lock()
         rclpy.init()
         self.node = Node("mission_executor")
@@ -70,6 +74,13 @@ class RosExecutor:
             OccupancyGrid,
             "/map",
             self._on_map,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        # AMCL publishes its pose latched (transient local), like /map.
+        self.node.create_subscription(
+            PoseWithCovarianceStamped,
+            "/amcl_pose",
+            self._on_pose,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
@@ -84,6 +95,11 @@ class RosExecutor:
         frame = self._bridge.imgmsg_to_cv2(msg, "bgr8")
         with self._lock:
             self._frame, self._frame_time = frame, self.clock()
+
+    def _on_pose(self, msg):
+        position = msg.pose.pose.position
+        with self._lock:
+            self._pose = (position.x, position.y, self.clock())
 
     def _on_map(self, msg):
         with self._lock:
@@ -152,7 +168,26 @@ class RosExecutor:
         outcome = self._wait(handle.get_result_async())
         with self._lock:
             self._goal = None
-        return outcome.status == GOAL_SUCCEEDED
+        if outcome.status != GOAL_SUCCEEDED:
+            return False
+        # Nav2 says the goal is reached; the robot's own pose must agree (a stop is done only when the robot is there).
+        finished = self.clock()
+        deadline = finished + POSE_WAIT_SECONDS
+        pose = None
+        while self.clock() < deadline:
+            with self._lock:
+                pose = self._pose
+            if pose is not None and pose[2] >= finished:
+                break
+            time.sleep(0.05)
+        if pose is None or pose[2] < finished:
+            self.last_navigate_note = "no robot pose after the goal"
+            return False
+        gap = distance((stop.x, stop.y), (pose[0], pose[1]))
+        if not arrived((stop.x, stop.y), (pose[0], pose[1])):
+            self.last_navigate_note = f"Nav2 reported the goal reached, but the robot is {gap:.2f} m from the stop"
+            return False
+        return True
 
     def photo(self, stop):
         with self._lock:

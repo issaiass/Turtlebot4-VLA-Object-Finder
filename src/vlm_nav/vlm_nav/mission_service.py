@@ -519,7 +519,7 @@ class MissionService:
         mission = self.get(mission_id)
         if mission.state is not State.RUNNING:
             raise RejectedInput(MISSION_STATE_INVALID, "Mission is not running.")
-        queue = [stop for stop in mission.stops if stop.status != "skipped"]
+        queue = [stop for stop in mission.stops if stop.status == "pending"]  # a resumed run skips finished stops
         home = False
         while queue and not home:
             if mission.state is not State.RUNNING:
@@ -527,8 +527,17 @@ class MissionService:
             queue, home = self._apply_correction(mission, queue)
             if not queue or home:
                 continue
-            self._check_stop(mission, queue.pop(0))
+            stop = queue.pop(0)
+            self._check_stop(mission, stop)
             self.recorder.save(mission)
+            if stop.status == "unreachable":
+                # 31-RP.2: no route reaches this stop, so the operator decides. Resume goes on with the stops left;
+                # Cancel ends the mission.
+                mission.log.append("agent.decision", {
+                    "text": f"Stop {stop.id} is unreachable; the mission waits for the operator.",
+                    "reason": "WAYPOINT_UNREACHABLE",
+                })
+                mission.move(State.PAUSED)
         if mission.state is State.RUNNING:
             self.executor.go_home()
             mission.move(State.REPORTING)
@@ -565,7 +574,9 @@ class MissionService:
         mission.log.append("tool.call", {"tool": "navigate_to", "args": {"stop_id": stop.id}})
         if not self.executor.navigate(stop):
             stop.status = "unreachable"
-            mission.log.append("tool.result", {"tool": "navigate_to", "ok": False, "stop_id": stop.id})
+            note = getattr(self.executor, "last_navigate_note", "") or ""
+            mission.log.append("tool.result", {"tool": "navigate_to", "ok": False, "stop_id": stop.id,
+                                               "note": note})
             self.journal.record(
                 mission.id, "robot", "rejected", reason="WAYPOINT_UNREACHABLE", detail={"stop_id": stop.id}
             )

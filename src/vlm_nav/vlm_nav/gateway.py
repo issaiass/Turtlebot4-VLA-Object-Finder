@@ -436,7 +436,10 @@ def create_app(
     @require_session
     def api_resume(mission_id):
         body = request.get_json(silent=True) or {}
-        return jsonify(_summary(service.resume(mission_id, body.get("confirmed")), service))
+        mission = service.resume(mission_id, body.get("confirmed"))
+        if mission.goal is None:  # a route: its stop loop ended at the pause, so resuming starts it again
+            start_run(_run_safely, service, mission_id, report_dir)
+        return jsonify(_summary(mission, service))
 
     corrections_limit = navigator_proxy.InstructionLimit()
 
