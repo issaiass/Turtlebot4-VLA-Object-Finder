@@ -220,6 +220,7 @@
       return li;
     }));
     if (!m) return;
+    renderRoute(m);
     if (agent) {
       m.targets.forEach((name) => {
         const li = document.createElement('li');
@@ -242,6 +243,26 @@
       li.append(title, meta);
       list.appendChild(li);
     });
+  }
+
+  // 31-R.2: the order that will run and its straight-line length, and a shorter order if there is one. Nothing is
+  // reordered by this; the operator approves the order shown.
+  function renderRoute(m) {
+    const route = m.route;
+    const length = $('route-length');
+    const alt = $('route-alt');
+    length.hidden = !route || m.kind === 'agent';
+    alt.hidden = true;
+    if (length.hidden) return;
+    const order = route.planned.join(' → ');
+    length.textContent = 'Order that will run: ' + order + '. Straight-line length ' + route.length_m.toFixed(1) + ' m'
+      + (route.exact ? '' : ' (order estimated for more than 8 stops).');
+    if (route.saving_m > 0.05) {
+      alt.hidden = false;
+      alt.textContent = 'A shorter order exists: ' + route.suggested.join(' → ') + ', '
+        + route.suggested_length_m.toFixed(1) + ' m (saves ' + route.saving_m.toFixed(1)
+        + ' m). It is not used: the stops run in the order shown.';
+    }
   }
 
   function renderFound(m) {

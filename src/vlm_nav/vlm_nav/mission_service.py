@@ -25,6 +25,7 @@ from vlm_nav.observability import Journal
 from vlm_nav.tracing import Tracer
 from vlm_nav.photos import unused_path
 from vlm_nav.plan import labels_prompt, parse_labels, planning_prompt, parse_plan
+from vlm_nav.route_order import route_summary
 from vlm_nav.reasons import (
     ALL_CODES,
     RejectedInput,
@@ -227,10 +228,12 @@ class MissionService:
             mission.log.append("agent.decision", {"text": error.message, "reason": error.code})
             raise
         mission.stops = [Stop(i + 1, p.x, p.y, p.yaw, p.reason) for i, p in enumerate(proposed)]
+        mission.route_summary = route_summary(proposed)  # 31-R.2: the order shown, its length, a shorter order if any
         mission.move(State.APPROVING)
         mission.log.append(
             "handoff.request",
-            {"kind": "approve_route", "stops": [s.__dict__ | {"checks": list(s.checks)} for s in mission.stops]},
+            {"kind": "approve_route", "stops": [s.__dict__ | {"checks": list(s.checks)} for s in mission.stops],
+             "route": mission.route_summary},
         )
         return mission
 

@@ -832,12 +832,12 @@ Mission motion still goes through the approval rule (section 5) and section 22.
 
 | Task | Work | Status |
 |---|---|---|
-| 26-F.1 | Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Pending |
-| 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending |
-| 26-F.3 | Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Pending |
-| 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending |
+| 26-F.1 | Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Done 2026-12-08 (in the image, port 8765 on 127.0.0.1, off by default; [foxglove.md](foxglove.md)) |
+| 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending (file written 2026-12-08: `foxglove/reviewer_layout.json`; not yet opened in Foxglove Studio) |
+| 26-F.3 | Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done 2026-12-08 (panel present; the bridge accepts no publishing unless `FOXGLOVE_TELEOP=true`, and then only `/cmd_vel_teleop`, which drives nothing) |
+| 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending (partly done 2026-12-08: LAN address refused, topics advertised and read-only capabilities seen live; layout load and live data in Studio not seen) |
 | 26-F.5 | Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
-| 26-F.6 | README: link the layout file and explain how to open it | Pending |
+| 26-F.6 | README: link the layout file and explain how to open it | Done 2026-12-08 (README and foxglove.md) |
 
 ### Done when
 The bridge is off by default and reachable only on localhost, the layout file loads in Foxglove and shows
@@ -885,7 +885,7 @@ safety certification is claimed. Fleet management (item 1) and digital twin repl
 | Task | Work | Status |
 |---|---|---|
 | 27-U.1 | Document the update path: build, sign the image, deploy, roll back | Done 2026-12-08 for build, deploy and roll back ([update_path.md](update_path.md), `scripts/runtime/update_images.sh`, rollback tried on the gateway); the sign step waits for 27-U.2 |
-| 27-U.2 | Sign the container image; check the signature before start | Pending |
+| 27-U.2 | Sign the container image; check the signature before start | Done 2026-12-08 ([update_path.md](update_path.md): SSH-signed manifest of image IDs, `start_verified.sh` refuses a changed image; the check runs only through the wrapper) |
 | 27-U.3 | Log every config change with its old and new value (not secrets) | Done 2026-12-08 (`config.jsonl`: operator settings and watched `.env` values at each gateway start; secrets only as `[secret]`; `GET /api/config/changes`) |
 
 ### 27.5 Privacy for camera data
@@ -1056,16 +1056,16 @@ Items 3, 4, 6, and 7 are later options.
 
 | Task | Work | Status |
 |---|---|---|
-| 31-G.1 | Compare the Nav2 global planners (NavFn, Smac, Theta*) on path length, planning time, and failure rate on the warehouse map | Pending |
-| 31-G.2 | Record the comparison in the benchmark (epic 11) and state which planner the project uses and why | Pending |
+| 31-G.1 | Compare the Nav2 global planners (NavFn, Smac, Theta*) on path length, planning time, and failure rate on the warehouse map | Done 2026-12-08 ([planner_comparison.md](planner_comparison.md): 30 pairs, 3 planners, planning only) |
+| 31-G.2 | Record the comparison in the benchmark (epic 11) and state which planner the project uses and why | Done 2026-12-08 (NavFn kept; reasons in [planner_comparison.md](planner_comparison.md)) |
 
 ### 31.2 Multi-stop route optimization (item 2)
 
 | Task | Work | Status |
 |---|---|---|
-| 31-R.1 | Order stops to minimize travel, with optional time windows, instead of distance alone | Pending |
-| 31-R.2 | Show the chosen order and the total length in the route approval step (section 4) | Pending |
-| 31-R.3 | Test: the optimized order is never longer than the distance order on the same stops | Pending |
+| 31-R.1 | Order stops to minimize travel, with optional time windows, instead of distance alone | Done 2026-12-08 (`route_order.py`: exact search up to 8 stops, 2-opt above that, optional latest-arrival times; not yet used by missions) |
+| 31-R.2 | Show the chosen order and the total length in the route approval step (section 4) | Done 2026-12-10 (route card shows the order that runs, its straight-line length, and a shorter order if one exists; nothing is reordered; checked live through the API, see validation.md) |
+| 31-R.3 | Test: the optimized order is never longer than the distance order on the same stops | Done 2026-12-08 (`test_route_order.py`: never longer than the given order or nearest neighbour, 200 and 100 random cases) |
 
 ### 31.3 Replanning when a corridor is blocked (item 5)
 

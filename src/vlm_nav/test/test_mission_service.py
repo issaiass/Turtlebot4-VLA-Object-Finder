@@ -162,3 +162,15 @@ def test_zone_names_are_never_treated_as_objects(tmp_path):
     mission = service.create("find the red chair and check the dock")
     service.plan(mission.id, list(ZONES), ZONES)
     assert mission.labels == ["red chair"]
+
+
+def test_the_route_approval_carries_the_order_length_and_a_suggestion(service):
+    """31-R.2: the approval step shows the order that runs, its length, and any shorter order (nothing is reordered)."""
+    mission = service.create("check aisle A and the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    handoff = [e for e in mission.log.since() if e.type == "handoff.request"][-1]
+    route = handoff.payload["route"]
+    assert route == mission.route_summary
+    assert route["planned"] == [s.id for s in mission.stops]  # the order that runs is the order shown
+    assert route["suggested_length_m"] <= route["length_m"] + 1e-6
+    assert route["exact"] is True

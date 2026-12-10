@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-cv-bridge ros-jazzy-message-filters ros-jazzy-tf2-geometry-msgs \
     ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-ros-gz \
     ros-jazzy-robot-state-publisher python3-reportlab python3-pypdf python3-yaml \
-    ros-jazzy-turtlebot4-simulator ros-jazzy-irobot-create-nodes && \
+    ros-jazzy-turtlebot4-simulator ros-jazzy-irobot-create-nodes ros-jazzy-foxglove-bridge && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /ws
 COPY scripts/runtime/prepare_tb4_assets.py scripts/runtime/warehouse_assets.lock.json /ws/scripts/

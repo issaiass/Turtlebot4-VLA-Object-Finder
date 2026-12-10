@@ -503,3 +503,15 @@ def test_the_page_keeps_its_keyboard_and_contrast_fixes(client):
     for key in ("ArrowLeft", "ArrowDown", "event.key === '+'"):
         assert key in script
     assert "$('pin').focus()" in client.get("/static/mission.js").get_data(as_text=True)
+
+
+def test_the_route_card_states_the_order_that_runs_and_the_saving_without_reordering():
+    """31-R.2 on the page: the route card shows the planned order, its length, and a shorter order if one exists."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3] / "src/vlm_nav_web/web/static/mission.js"
+    text = root.read_text(encoding="utf-8")
+    assert "function renderRoute(m)" in text
+    assert "Order that will run: " in text and "A shorter order exists: " in text
+    assert "It is not used: the stops run in the order shown." in text
+    html = (Path(root).parents[1] / "templates/mission.html").read_text(encoding="utf-8")
+    assert 'id="route-length"' in html and 'id="route-alt"' in html

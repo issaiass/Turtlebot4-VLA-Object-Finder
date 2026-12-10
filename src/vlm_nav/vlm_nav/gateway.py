@@ -659,6 +659,7 @@ def _summary(mission, service=None):
         "state": mission.state.value,
         "text": mission.text,
         "kind": "route" if goal is None else "agent",
+        "route": mission.route_summary,
         "stops": [
             {
                 "id": s.id,

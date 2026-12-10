@@ -73,6 +73,8 @@ def launch_navigation(context):
                  arguments=['--zones', str(share/'config/zones.yaml'),
                             '--envelope', str(share/'config/envelope.yaml'), '--nav2', params])
     nodes.append(agent)
+    if LaunchConfiguration('foxglove').perform(context) == 'true':
+        nodes.append(foxglove_node(LaunchConfiguration('foxglove_teleop').perform(context) == 'true'))
     # A bridge that dies cannot cancel the drive it started: the application is shut down (its container restarts)
     # and the base watchdog stops the robot. A bridge that never started, for example on a bad envelope, does not.
     nodes.append(RegisterEventHandler(OnProcessExit(
@@ -87,9 +89,26 @@ def launch_navigation(context):
                           'check_start_position': 'true'}.items())]
 
 
+# Topics a reviewer may see in Foxglove. Nothing else is offered, and the bridge may not publish, call services or set
+# parameters unless foxglove_teleop is true (then only /cmd_vel_teleop, which no base driver listens to: see docs/foxglove.md).
+FOXGLOVE_TOPICS = ['^/camera/color/image_raw$', '^/scan$', '^/tf$', '^/tf_static$', '^/map$', '^/amcl_pose$', '^/plan$',
+                   '^/odom$', '^/global_costmap/costmap$', '^/local_costmap/costmap$', '^/battery_state$',
+                   '^/collision_monitor_state$', '^/global_costmap/published_footprint$']
+
+
+def foxglove_node(teleop):
+    parameters = {'address': '127.0.0.1', 'port': 8765, 'use_sim_time': True, 'topic_whitelist': FOXGLOVE_TOPICS,
+                  'capabilities': ['clientPublish'] if teleop else ['connectionGraph'],
+                  'client_topic_whitelist': ['^/cmd_vel_teleop$'] if teleop else ['^$']}  # '^$' matches no topic: launch cannot pass an empty list
+    return Node(package='foxglove_bridge', executable='foxglove_bridge', name='foxglove_bridge', output='screen',
+                parameters=[parameters])
+
+
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('foxglove_teleop', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=launch_navigation),
     ])

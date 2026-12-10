@@ -49,8 +49,23 @@ images in the stamp, so services you did not name keep running the image they ha
 
 ## What is not covered
 
-- Signing and verifying images (27-U.2): needs a signing tool and a place for the key, see the plan.
 - Data format changes: no migration exists. A new version that changes the mission files would need its own note.
 - The image build is not reproducible bit for bit (apt and pip fetch at build time); a snapshot is the way back, not a rebuild.
 - Nothing here updates the host (Docker, the NVIDIA driver) or the `.env` file. `.env` changes are logged at the next gateway start
   (`config.jsonl`, `GET /api/config/changes`).
+
+## Signed images (task 27-U.2, 2026-12-08)
+
+**Decision and why.** The images are built and kept only in the local Docker store; nothing is pushed to a registry, so registry signing tools (cosign
+with a registry, Docker Content Trust) have nothing to sign into. What is signed is a manifest of the image IDs, with the OpenSSH `ssh-keygen -Y sign`
+(ed25519): nothing to install, one small public file to check against, and the same tool already on the machine. This protects against an image replaced or rebuilt
+by anything other than a build you then sign.
+
+- Key: `~/.config/vlm-release/id_ed25519` (private, outside the repository, mode 600; **set a passphrase**: `ssh-keygen -p -f`, see the README section "Image signing key"). The public
+  half is `release/allowed_signers`, which is kept in the repository together with `release/images.manifest` and `.sig`.
+- After a build you trust: `PYTHONPATH=src/vlm_nav python3 -m vlm_nav.image_signing sign --key ~/.config/vlm-release/id_ed25519`.
+- Start with a check: `scripts/runtime/start_verified.sh` (exit 3 when an image was rebuilt after signing, 2 for a bad or missing signature, 4 for a missing image).
+- Tested: valid, rebuilt image, missing image, edited manifest (matching IDs do not help), another key, no signature, wrong namespace (13 tests), and live on the three images.
+
+**Not covered.** Plain `docker compose up` does not run the check; only the wrapper does. A person with the private key can sign anything. The manifest does not prove
+the source code is safe, only that these image IDs are the ones you signed. The key is not backed up and a lost passphrase cannot be recovered: losing it means signing again with a new key and replacing `allowed_signers`.

@@ -1,4 +1,4 @@
-# Backlog by status (snapshot 2026-12-08)
+# Backlog by status (snapshot 2026-12-10)
 
 Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
 the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
@@ -25,19 +25,19 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Done** | 15 | 0 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Done** | 6 | 0 | 0 |
-| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Pending** | 0 | 6 | 0 |
-| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **In progress** | 18 | 1 | 0 |
+| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 3 | 3 | 0 |
+| 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Pending** | 0 | 12 | 3 |
-| 31 | Path planning practices | an operator, I want good routes and replanning | **Pending** | 0 | 7 | 4 |
+| 31 | Path planning practices | an operator, I want good routes and replanning | **In progress** | 5 | 2 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **146** | **70** | **37** |
+| | **Total (lowest-level items)** | | | **155** | **61** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -282,20 +282,20 @@ As an operator, I want to watch the robot on the map.
 | Tasks | 25-V.5 Phone width: the view fits the screen, no horizontal scroll | Done |
 | Tasks | 25-V.6 Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Done |
 
-## Epic 26: Foxglove reviewer layout (Pending)
+## Epic 26: Foxglove reviewer layout (In progress)
 
 As a reviewer, I want to inspect the robot in a standard tool.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 26-F.1 Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Pending |
+| Tasks | 26-F.1 Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Done |
 | Tasks | 26-F.2 Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending |
-| Tasks | 26-F.3 Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Pending |
+| Tasks | 26-F.3 Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done |
 | Tasks | 26-F.4 Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending |
 | Tasks | 26-F.5 Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
-| Tasks | 26-F.6 README: link the layout file and explain how to open it | Pending |
+| Tasks | 26-F.6 README: link the layout file and explain how to open it | Done |
 
-## Epic 27: Web-for-robotics practices (In progress)
+## Epic 27: Web-for-robotics practices (Done)
 
 As an owner, I want roles, audit, privacy and accessibility.
 
@@ -313,7 +313,7 @@ As an owner, I want roles, audit, privacy and accessibility.
 | 27.3 Safety documentation | 27-S.2 State clearly: not certified, simulation only | Done |
 | 27.3 Safety documentation | 27-S.3 Include the agent's safety monitor description from task 28-G.4 (stop path, zone check, lidar back-out limit) | Done |
 | 27.4 Signed updates | 27-U.1 Document the update path: build, sign the image, deploy, roll back | Done |
-| 27.4 Signed updates | 27-U.2 Sign the container image; check the signature before start | Pending |
+| 27.4 Signed updates | 27-U.2 Sign the container image; check the signature before start | Done |
 | 27.4 Signed updates | 27-U.3 Log every config change with its old and new value (not secrets) | Done |
 | 27.5 Privacy for camera data | 27-P.1 Apply `RETENTION_DAYS` to photos and reports, with a delete job | Done |
 | 27.5 Privacy for camera data | 27-P.2 Blur faces in reports and on the photo page by default | Done |
@@ -374,17 +374,17 @@ As an operator, I want safe navigation in a busy warehouse.
 | 30.7 Navigation parameter benchmark | 30-P.1 Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Pending |
 | 30.6 Multi-floor and elevators | - | Later / optional |
 
-## Epic 31: Path planning practices (Pending)
+## Epic 31: Path planning practices (In progress)
 
 As an operator, I want good routes and replanning.
 
 | Task | Subtask | Status |
 |---|---|---|
-| 31.1 Comparing global planners | 31-G.1 Compare the Nav2 global planners (NavFn, Smac, Theta*) on path length, planning time, and failure rate on the warehouse map | Pending |
-| 31.1 Comparing global planners | 31-G.2 Record the comparison in the benchmark (epic 11) and state which planner the project uses and why | Pending |
-| 31.2 Multi-stop route optimization | 31-R.1 Order stops to minimize travel, with optional time windows, instead of distance alone | Pending |
-| 31.2 Multi-stop route optimization | 31-R.2 Show the chosen order and the total length in the route approval step (section 4) | Pending |
-| 31.2 Multi-stop route optimization | 31-R.3 Test: the optimized order is never longer than the distance order on the same stops | Pending |
+| 31.1 Comparing global planners | 31-G.1 Compare the Nav2 global planners (NavFn, Smac, Theta*) on path length, planning time, and failure rate on the warehouse map | Done |
+| 31.1 Comparing global planners | 31-G.2 Record the comparison in the benchmark (epic 11) and state which planner the project uses and why | Done |
+| 31.2 Multi-stop route optimization | 31-R.1 Order stops to minimize travel, with optional time windows, instead of distance alone | Done |
+| 31.2 Multi-stop route optimization | 31-R.2 Show the chosen order and the total length in the route approval step (section 4) | Done |
+| 31.2 Multi-stop route optimization | 31-R.3 Test: the optimized order is never longer than the distance order on the same stops | Done |
 | 31.3 Replanning when a corridor is blocked | 31-RP.1 Simulated blocked corridor on the planned path | Pending |
 | 31.3 Replanning when a corridor is blocked | 31-RP.2 Test: the robot replans around the block, or stops and asks the operator if no route exists | Pending |
 | 31.4 Coverage planning for inventory | - | Later / optional |

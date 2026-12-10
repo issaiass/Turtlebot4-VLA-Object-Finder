@@ -1,0 +1,183 @@
+{
+ "configById": {
+  "Image!cam": {
+   "cameraTopic": "/camera/color/image_raw",
+   "enabledMarkerTopics": [],
+   "synchronize": false,
+   "mode": "fit",
+   "rotation": 0,
+   "flipHorizontal": false,
+   "flipVertical": false,
+   "smooth": false
+  },
+  "3D!map": {
+   "cameraState": {
+    "perspective": false,
+    "distance": 22,
+    "phi": 0,
+    "thetaOffset": 0,
+    "targetOffset": [
+     0,
+     0,
+     0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "followTf": "base_link",
+   "scene": {
+    "enableStats": false,
+    "backgroundColor": "#10151c",
+    "labelScaleFactor": 1
+   },
+   "transforms": {
+    "frame:map": {
+     "visible": true
+    },
+    "frame:base_link": {
+     "visible": true
+    }
+   },
+   "topics": {
+    "/map": {
+     "visible": true,
+     "colorMode": "map"
+    },
+    "/global_costmap/costmap": {
+     "visible": true,
+     "colorMode": "costmap",
+     "minColor": "#00000000",
+     "maxColor": "#ff2d2d99"
+    },
+    "/local_costmap/costmap": {
+     "visible": true,
+     "colorMode": "costmap"
+    },
+    "/plan": {
+     "visible": true,
+     "lineWidth": 0.06,
+     "gradient": [
+      "#2ee6a6",
+      "#2ee6a6"
+     ]
+    },
+    "/scan": {
+     "visible": true,
+     "pointSize": 3,
+     "colorMode": "flat",
+     "flatColor": "#ffd24a"
+    },
+    "/global_costmap/published_footprint": {
+     "visible": true
+    },
+    "/amcl_pose": {
+     "visible": true,
+     "type": "arrow"
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "layerId": "foxglove.Grid",
+     "frameId": "map",
+     "size": 40,
+     "divisions": 40,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYawDeviation": 0.5236,
+    "poseEstimateThreshold": 0
+   }
+  },
+  "RawMessages!pose": {
+   "topicPath": "/amcl_pose",
+   "diffMethod": "custom",
+   "diffTopicPath": "",
+   "diffEnabled": false,
+   "showFullMessageForDiff": false,
+   "expansion": "auto"
+  },
+  "RawMessages!safety": {
+   "topicPath": "/collision_monitor_state",
+   "diffMethod": "custom",
+   "diffTopicPath": "",
+   "diffEnabled": false,
+   "showFullMessageForDiff": false
+  },
+  "Teleop!off": {
+   "topic": "/cmd_vel_teleop",
+   "publishRate": 10,
+   "upButton": {
+    "field": "linear-x",
+    "value": 0.2
+   },
+   "downButton": {
+    "field": "linear-x",
+    "value": -0.2
+   },
+   "leftButton": {
+    "field": "angular-z",
+    "value": 0.4
+   },
+   "rightButton": {
+    "field": "angular-z",
+    "value": -0.4
+   }
+  }
+ },
+ "globalVariables": {},
+ "userNodes": {},
+ "playbackConfig": {
+  "speed": 1
+ },
+ "layout": {
+  "direction": "row",
+  "first": {
+   "direction": "column",
+   "first": "Image!cam",
+   "second": {
+    "direction": "row",
+    "first": "RawMessages!pose",
+    "second": "RawMessages!safety"
+   },
+   "splitPercentage": 62
+  },
+  "second": {
+   "direction": "column",
+   "first": "3D!map",
+   "second": "Teleop!off",
+   "splitPercentage": 82
+  },
+  "splitPercentage": 38
+ }
+}

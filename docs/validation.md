@@ -2371,3 +2371,47 @@ Full write-up: `docs/identification.md`, data: `docs/identification_2026-12-08.j
 - **Config log:** the operator's `GET /api/config/changes` now shows `env REVIEWER_PIN_HASH none -> [secret]`: the `.env` change was logged at the gateway start without the value (27-U.3 seen live).
 
 Left over: the pending mission made for the test is still in the gateway's memory (cancel answered 409 for a pending mission with no plan); it disappears at the next gateway restart.
+
+## 27-U.2 signed images (2026-12-08)
+
+`image_signing.py` signs a manifest of the three image IDs with an ed25519 key through `ssh-keygen -Y`; `scripts/runtime/start_verified.sh` refuses to start when the signature or an image ID does not match. 13 new tests (valid, rebuilt image, missing image, edited manifest, other key, no signature, wrong namespace, bad manifest formats). Live: signed the three current images and verified OK (exit 0); a pretended rebuilt image gave exit 3; a manifest with an edited date gave exit 2. The plain `docker compose up` is not guarded. Key kept outside the repository without a passphrase.
+
+## LAN tests prepared (2026-12-08)
+
+`scripts/dev/lan_check.py` and `docs/lan_tests.md` prepared. Run from the robot PC against the gateway it gave the expected answers; the second PC (192.168.1.200 answers ping at 2 ms, but has no SSH) and the phone were **not** tested, because they need a person at the device.
+
+## Second PC on the LAN (2026-12-08, run by the owner)
+
+`scripts/dev/lan_check.py` run on the second PC (192.168.1.200) against `https://192.168.1.185:8443`, with the operator PIN:
+
+| Check | Result |
+|---|---|
+| Page | 200 in 0.04 s |
+| Status without login | 401 (expected) |
+| Wrong PIN | 401 (expected) |
+| Login | 200, `role=operator`, robot ready |
+| 10 status calls | mean 0.061 s, max 0.077 s (0.033 s on the robot PC itself) |
+| Plain http port | does not answer (expected) |
+| Certificate | **not trusted by that PC**: a browser there will warn until the local CA is installed |
+
+So the gateway works from a second machine on the LAN, is reachable only over HTTPS, and refuses unauthenticated requests. **Not tested:** the page in a browser on that PC (camera, map, chat), the CA install, and the phone. Those steps remain in `docs/lan_tests.md`.
+
+## 26-F Foxglove bridge (2026-12-08)
+
+`foxglove_bridge` 3.6.3 added to the application image; launch flags `foxglove` and `foxglove_teleop` (default false); `foxglove/reviewer_layout.json`; `docs/foxglove.md`. Live: with `FOXGLOVE=true` the bridge listened on `127.0.0.1:8765` only (`192.168.1.185:8765` refused), advertised the 13 whitelisted topics, and offered capabilities `connectionGraph, time`; with `FOXGLOVE_TELEOP=true` `clientPublish, time`; default off closes the port. 3 new tests. Found on the way: an empty list for `client_topic_whitelist` made the launch fail and the application restart in a loop (fixed with a pattern that matches nothing), and an old scratch web server of mine held port 8765 so the bridge could not start (stopped). **Not done:** layout opened in Foxglove Studio, data read through the bridge, the demo video.
+
+## 31-G planner comparison (2026-12-08)
+
+`scripts/dev/planner_compare.py` on the warehouse map, 30 random free pairs (seed 31, at least 4 m apart), planning only. NavFn 29/30 (0.07 s mean), Smac 2D 28/30 (0.17 s), Theta* 28/30 (0.13 s); mean path lengths within 1 percent. Decision: keep NavFn. Full write-up and data: `docs/planner_comparison.md` and `docs/planner_comparison_2026-12-08.jsonl`. Found while testing: a test node that uses Nav2's action name takes its requests (fixed with remapping), and `ros2 run` leaves the planner node running (fixed by starting the binary directly).
+
+## 31-R route ordering (2026-12-08)
+
+`src/vlm_nav/vlm_nav/route_order.py` (pure logic): the stop order that gives the shortest straight-line route from the start, by trying every order up to 8 stops and by a nearest-neighbour start with 2-opt above that. Optional latest-arrival times at 0.25 m/s are respected. 10 tests in `test_route_order.py`, including 300 random cases where the chosen order is never longer than the given order or the nearest-neighbour order. **Not done:** 31-R.2 (show the order and length on the approval step) and the wiring into mission planning. The order must not override a sequence the operator asked for (words such as "first", "then"), so that wiring needs a rule first.
+
+## 31-R.2 approval step (2026-12-10)
+
+The route proposal carries `route` (`route_order.route_summary`): the order that will run (stop numbers as given), its straight-line length, a suggested shorter order and the saving. The route card on the page shows these; the approved route still runs in the order shown. Tests: 5 new in `test_route_order.py` (summary never longer than the planned order over 100 random cases; exact zigzag example 24 m planned, 9 m suggested), 1 in `test_mission_service.py` (the approval event carries the summary), 1 in `test_gateway.py` (the page code and markup have the lines). Suite: 1107 passed, 1 skipped before the last test addition; the related files pass after it (60 passed).
+
+Live: the image was rebuilt, snapshotted first (`prev-20261210-045659`), re-signed, and the application and gateway recreated (position confirmed). A route mission through the API with the two zones gave `route` in the proposal (2 stops, 4.12 m, no shorter order), and was cancelled without approval; the robot did not move.
+
+**Found, not fixed:** the page's *Create* sends an agent goal while the agent is on, and the route card only shows for route missions. So a person using the page does not see this card; it is reached through the route API. Also the browser test could not drive the page's Create button (the form did not submit from the browser test). Decide whether the page should offer the route flow, or the card should also show for agent goals.

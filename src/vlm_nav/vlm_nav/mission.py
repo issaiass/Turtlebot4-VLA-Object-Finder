@@ -195,6 +195,7 @@ class Mission:
     language: str = "en"
     state: State = State.PENDING
     stops: list = field(default_factory=list)
+    route_summary: dict = None  # the order that runs, its length, and a shorter suggested order (route_order.py)
     labels: list = field(default_factory=list)
     log: EventLog = None
     report_path: str = None
