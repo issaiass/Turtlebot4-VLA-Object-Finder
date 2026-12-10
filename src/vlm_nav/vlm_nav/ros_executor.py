@@ -9,6 +9,7 @@ Runs inside the application container, next to the navigator. It uses:
 Unverified until the image is built and the simulation runs (see docs/validation.md).
 """
 
+import json
 import math
 import threading
 import time
@@ -20,18 +21,21 @@ from cv_bridge import CvBridge
 from nav2_msgs.action import ComputePathToPose, NavigateToPose
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
+from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import Image
+from std_msgs.msg import String
 
 from vlm_nav.arrival import arrived, distance
+from vlm_nav.localization import LocalizationHealth
 from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
 from vlm_nav.photos import unused_path
 from vlm_nav.plan import OccupancyView, validate_route
-from vlm_nav.reasons import RejectedInput, WAYPOINT_UNREACHABLE
+from vlm_nav.reasons import LOCALIZATION_LOST, RejectedInput, WAYPOINT_UNREACHABLE
 from vlm_nav.start_position_client import StartPositionClient
 
 FRESH_SECONDS = 2.0
@@ -39,6 +43,12 @@ ACTION_TIMEOUT = 120.0
 GOAL_SUCCEEDED = 4  # action_msgs/GoalStatus
 POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal result
 GOAL_CANCELED = 5
+HEALTH_TOPIC = "/vlm_nav/localization_health"
+HEALTH_PERIOD_S = 1.0
+
+
+def _yaw(orientation):
+    return 2.0 * math.atan2(orientation.z, orientation.w)
 
 
 def _pose(x, y, yaw, frame="map"):
@@ -64,7 +74,9 @@ class RosExecutor:
         self._map = None
         self._goal = None
         self._pose = None  # (x, y, time) of the last AMCL pose
+        self.health = LocalizationHealth()  # 30-L: AMCL against the odometry; refuses motion while it is faulty
         self.last_navigate_note = ""
+        self.last_navigate_fault = ""  # LOCALIZATION_LOST when the last navigate stopped for it
         self._lock = threading.Lock()
         rclpy.init()
         self.node = Node("mission_executor")
@@ -83,6 +95,9 @@ class RosExecutor:
             self._on_pose,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
+        self.node.create_subscription(Odometry, "/odom", self._on_odom, qos_profile_sensor_data)
+        self._health_pub = self.node.create_publisher(String, HEALTH_TOPIC, qos_profile=10)
+        self.node.create_timer(HEALTH_PERIOD_S, self._publish_health)
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
         self._start_position = StartPositionClient(self.node)
@@ -100,6 +115,18 @@ class RosExecutor:
         position = msg.pose.pose.position
         with self._lock:
             self._pose = (position.x, position.y, self.clock())
+        cov = msg.pose.covariance  # row-major 6x6: x, y and yaw variances on the diagonal
+        self.health.observe_amcl(self.clock(), position.x, position.y, _yaw(msg.pose.pose.orientation),
+                                 cov[0], cov[7], cov[35])
+
+    def _on_odom(self, msg):
+        position = msg.pose.pose.position
+        self.health.observe_odom(position.x, position.y, _yaw(msg.pose.pose.orientation))
+
+    def _publish_health(self):
+        now = self.clock()
+        self.health.check(now)  # the rules run on their own too: a stall is seen while the robot is idle
+        self._health_pub.publish(String(data=json.dumps(self.health.report(now))))
 
     def _on_map(self, msg):
         with self._lock:
@@ -126,6 +153,7 @@ class RosExecutor:
 
     def confirm_start_position(self):
         self._start_position.confirm()
+        self.health.acknowledge(self.clock())  # the operator has checked where the robot is
 
     # --- planning checks ------------------------------------------------------
     def check_route(self, proposed):
@@ -155,9 +183,32 @@ class RosExecutor:
     def plan(self, prompt):
         return self.backend.complete(None, prompt, 256)
 
+    def _fault(self, reason):
+        """A navigate refused or stopped for a localization fault: the stop is retried, not failed."""
+        self.last_navigate_fault = LOCALIZATION_LOST
+        self.last_navigate_note = reason
+        return False
+
+    def _wait_goal(self, handle):
+        """The goal's result, or None when a localization fault appears first; the goal is then cancelled."""
+        future = handle.get_result_async()
+        deadline = self.clock() + ACTION_TIMEOUT
+        while not future.done():
+            if self.clock() > deadline:
+                raise RejectedInput(WAYPOINT_UNREACHABLE, "Nav2 did not answer in time.")
+            if self.health.check(self.clock()):
+                self._wait(handle.cancel_goal_async())
+                return None
+            time.sleep(0.05)
+        return future.result()
+
     def navigate(self, stop):
+        self.last_navigate_fault = ""
         if not self._nav.server_is_ready():
             return False
+        fault = self.health.check(self.clock())
+        if fault:  # 30-L.2: the robot does not move on a position it cannot trust
+            return self._fault(fault)
         goal = NavigateToPose.Goal()
         goal.pose = _pose(stop.x, stop.y, stop.yaw)
         handle = self._wait(self._nav.send_goal_async(goal))
@@ -165,11 +216,14 @@ class RosExecutor:
             return False
         with self._lock:
             self._goal = handle
-        outcome = self._wait(handle.get_result_async())
+        outcome = self._wait_goal(handle)
         with self._lock:
             self._goal = None
+        if outcome is None:  # cancelled by the fault
+            return self._fault(self.health.check(self.clock()))
         if outcome.status != GOAL_SUCCEEDED:
-            return False
+            fault = self.health.verdict(self.clock, time.sleep)  # a failed goal can be the localization's doing
+            return self._fault(fault) if fault else False
         # Nav2 says the goal is reached; the robot's own pose must agree (a stop is done only when the robot is there).
         finished = self.clock()
         deadline = finished + POSE_WAIT_SECONDS

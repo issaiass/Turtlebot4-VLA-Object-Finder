@@ -352,6 +352,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 8 Containers and docs | Done: clean-checkout test passed and lint tools added (2026-11-29) | Log 2026-11-29 |
 | 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Open: second-PC and phone tests on the LAN | Log 2026-11-28 |
 | SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Fixed 2026-12-06: `scan_queue_size: 20` in `slam.yaml`. With the default queue (1) the map had 0 known cells after a 1.7 m move; with 20 it had 9176 | Log 2026-11-29 and 2026-12-06 |
+| AMCL stall with `base_footprint` (2026-12-10) | Fixed 2026-12-10: AMCL's base frame was `base_footprint`, which this robot's TF tree does not have, so AMCL stopped publishing while the robot moved. Now `base_link`. A stall now shows as a localization fault ([localization_health.md](localization_health.md)) | Log 2026-12-10 |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
 | Decoy (yellow box) | Checked 2026-12-06: 6 of 6 live-path trials (3 yellow box, 3 red chair, second layout) within 0.5 m, no identity error. The original geometry (chair about 11 m away) was not reproduced | Log 2026-11-29 |
 
@@ -1006,10 +1007,10 @@ Items 5 and 6 are later options because they depend on simulator or hardware fea
 
 | Task | Work | Status |
 |---|---|---|
-| 30-L.1 | Monitor localization quality (AMCL particle spread and pose jumps) and publish a health flag | Pending |
-| 30-L.2 | On a bad flag, stop and run a recovery (spin, re-localize, or stop and ask the operator) | Pending |
-| 30-L.3 | Link the open SLAM issue (section 17) to this monitor; record the cause if the monitor shows it | Pending |
-| 30-L.4 | Test: a forced localization fault stops the robot and records the reason | Pending |
+| 30-L.1 | Monitor localization quality (AMCL particle spread and pose jumps) and publish a health flag | Done 2026-12-10: stale, jump and spread rules on AMCL against the odometry; flag on `/vlm_nav/localization_health` ([localization_health.md](localization_health.md)) |
+| 30-L.2 | On a bad flag, stop and run a recovery (spin, re-localize, or stop and ask the operator) | Done 2026-12-10: a fault refuses motion and cancels a running goal; the mission pauses and the stop is retried on Resume; the operator confirms the position (stop and ask, no automatic spin) |
+| 30-L.3 | Link the open SLAM issue (section 17) to this monitor; record the cause if the monitor shows it | Done 2026-12-10: no SLAM issue is open (closed 2026-12-06); the AMCL stall of 2026-12-10 is recorded in section 17 and the monitor would show it |
+| 30-L.4 | Test: a forced localization fault stops the robot and records the reason | Done 2026-12-10: forced fault in simulation stopped the robot in about 2 s and recorded `LOCALIZATION_LOST`; recovery finished the mission |
 
 ### 30.3 Dynamic and people-aware navigation (item 3)
 

@@ -218,3 +218,35 @@ def test_a_stop_the_robot_is_not_at_is_not_done(tmp_path):
     assert mission.state is State.PAUSED  # waits for the operator; the stops after it stay pending
     results = [e for e in mission.log.since() if e.type == "tool.result" and e.payload.get("tool") == "navigate_to"]
     assert results and "1.10 m" in results[0].payload["note"]
+
+
+def test_a_localization_fault_pauses_the_mission_and_resume_visits_the_stop_again(service, tmp_path):
+    """30-L.4: a forced localization fault stops the mission before the stop, records the reason, and keeps the stop
+    pending; Resume visits it again."""
+    class Lost(MockExecutor):
+        visits = []
+        fault_once = True
+
+        def navigate(self, stop):
+            Lost.visits.append(stop.id)
+            if stop.id == 2 and Lost.fault_once:
+                Lost.fault_once = False
+                self.last_navigate_fault = "LOCALIZATION_LOST"
+                self.last_navigate_note = "AMCL has not updated for 3.0 s while the robot moved 0.30 m"
+                return False
+            return True
+
+    service.executor = Lost(list(ZONES), scene={}, photo_dir=tmp_path / "photos")
+    mission = service.create("check aisle A and the dock")
+    service.plan(mission.id, list(ZONES), ZONES)
+    service.approve(mission.id)
+    service.run(mission.id)
+    assert mission.state is State.PAUSED
+    assert [stop.status for stop in mission.stops[:2]] == ["done", "pending"]  # the stop is not failed
+    results = [e for e in mission.log.since() if e.type == "tool.result" and e.payload.get("tool") == "navigate_to"]
+    assert results[-1].payload["fault"] == "LOCALIZATION_LOST" and "3.0 s" in results[-1].payload["note"]
+    service.resume(mission.id, confirmed=True)
+    service.run(mission.id)
+    assert Lost.visits == [1, 2, 2] + [stop.id for stop in mission.stops[2:]]
+    assert mission.stops[1].status == "done"
+    assert mission.state is State.REPORTING

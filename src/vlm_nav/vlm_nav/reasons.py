@@ -34,6 +34,7 @@ TASK_UNSUPPORTED = "TASK_UNSUPPORTED"
 SETTING_INVALID = "SETTING_INVALID"
 MODEL_NOT_ON_GPU = "MODEL_NOT_ON_GPU"
 POSITION_UNCONFIRMED = "POSITION_UNCONFIRMED"
+LOCALIZATION_LOST = "LOCALIZATION_LOST"  # AMCL and the odometry disagree: the robot does not know where it is
 
 ALL_CODES = frozenset(value for name, value in dict(globals()).items() if name.isupper() and isinstance(value, str))
 

@@ -2431,3 +2431,11 @@ Corridor placed, mission `9960e9f20f2b` planned, approved and run through the AP
 Mission `289de71c6847` ("go to the home dock"): the corridor sat 0.8 m ahead of the robot on the 3.03 m route (3 boxes, 2.0 m wide, barrier across). The route with the corridor was 5.42 m. The robot went round the east end of the barrier, reached the dock (AMCL 0.21 m from the stop, inside the 0.5 m check), and the stop was marked done. The boxes were removed (0 left).
 
 Before this run, two defects were fixed: AMCL used the frame `base_footprint`, which does not exist in this robot's TF tree, so `/amcl_pose` stalled (now `base_link`); and an unreachable stop carried on silently (now pauses for the operator, with tests). Unit tests: 1116 passed, 1 skipped for the full suite. The pause was not run live. Details: `docs/blocked_corridor_rp2_2026-12-10.md`, `docs/blocked_corridor_rp2_2026-12-10_result.json`.
+
+## 30-L localization health (2026-12-10): passed
+
+Rules and limits: `docs/localization_health.md`. Unit tests: `test_localization.py` (15) and the mission test for a localization fault. Full suite: 1132 passed, 1 skipped.
+
+- Normal drive home to dock: 53 reports, no fault; largest spread while moving 0.317 m and 0.179 rad.
+- Forced fault (AMCL deactivated during a drive): the flag went unhealthy about 2 s later, the robot stopped, the mission paused with `LOCALIZATION_LOST`, and the stop stayed pending.
+- Recovery: AMCL reactivated, position seeded and confirmed, flag healthy, Resume finished the stop and the mission.

@@ -527,16 +527,11 @@ class MissionService:
             queue, home = self._apply_correction(mission, queue)
             if not queue or home:
                 continue
-            stop = queue.pop(0)
-            self._check_stop(mission, stop)
+            pause = self._check_stop(mission, queue.pop(0))
             self.recorder.save(mission)
-            if stop.status == "unreachable":
-                # 31-RP.2: no route reaches this stop, so the operator decides. Resume goes on with the stops left;
-                # Cancel ends the mission.
-                mission.log.append("agent.decision", {
-                    "text": f"Stop {stop.id} is unreachable; the mission waits for the operator.",
-                    "reason": "WAYPOINT_UNREACHABLE",
-                })
+            if pause is not None:  # the operator decides: Resume goes on, Cancel ends the mission
+                text, reason = pause
+                mission.log.append("agent.decision", {"text": text, "reason": reason})
                 mission.move(State.PAUSED)
         if mission.state is State.RUNNING:
             self.executor.go_home()
@@ -571,16 +566,24 @@ class MissionService:
         return [stop] + queue, False
 
     def _check_stop(self, mission, stop):
+        """Visit one stop. Returns None, or (text, reason) when the mission must wait for the operator."""
         mission.log.append("tool.call", {"tool": "navigate_to", "args": {"stop_id": stop.id}})
         if not self.executor.navigate(stop):
-            stop.status = "unreachable"
             note = getattr(self.executor, "last_navigate_note", "") or ""
+            fault = getattr(self.executor, "last_navigate_fault", "") or ""
             mission.log.append("tool.result", {"tool": "navigate_to", "ok": False, "stop_id": stop.id,
-                                               "note": note})
+                                               "note": note, "fault": fault})
+            if fault:
+                # 30-L.2: the robot does not know where it is. The stop is not failed: it stays pending, and Resume
+                # visits it again once the position is confirmed.
+                self.journal.record(mission.id, "robot", "rejected", reason=fault, detail={"stop_id": stop.id})
+                return (f"Localization lost before stop {stop.id}: {note}. The mission waits for the operator; "
+                        "Resume visits this stop again.", fault)
+            stop.status = "unreachable"  # 31-RP.2: no route reaches this stop
             self.journal.record(
                 mission.id, "robot", "rejected", reason="WAYPOINT_UNREACHABLE", detail={"stop_id": stop.id}
             )
-            return
+            return (f"Stop {stop.id} is unreachable; the mission waits for the operator.", "WAYPOINT_UNREACHABLE")
         mission.log.append("tool.result", {"tool": "navigate_to", "ok": True, "stop_id": stop.id})
         photo = self.executor.photo(stop)
         if not mission.labels:
