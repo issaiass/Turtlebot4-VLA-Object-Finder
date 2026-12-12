@@ -19,7 +19,7 @@ digraph tb4 {
   }
   subgraph cluster_inf {
     label="inference container"; fontname="Helvetica-Bold"; fontsize=11; color="#8a4fa5"; style="rounded"; labelloc="b";
-    ollama [label="Ollama :8081\nqwen3-vl:latest (GPU or CPU)", fillcolor="#f4ecf8", color="#8a4fa5"];
+    ollama [label="Ollama :8081\nqwen3-vl:4b-instruct (GPU or CPU)", fillcolor="#f4ecf8", color="#8a4fa5"];
   }
 
   browser -> web [label="HTTP + MJPEG", dir=both];

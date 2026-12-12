@@ -21,7 +21,7 @@ from vlm_nav.observability import SECRET_KEYS
 SECRET = "[secret]"
 # Environment values worth logging when they change. Values of names that look secret are recorded as `[secret]`.
 WATCHED_ENV = (
-    "RETENTION_DAYS", "BLUR_FACES", "WAYPOINT_CLEARANCE_M", "SESSION_TTL_MIN", "RATE_LIMIT_PER_MIN", "VISION_MODEL",
+    "RETENTION_DAYS", "BLUR_FACES", "WAYPOINT_CLEARANCE_M", "SESSION_TTL_MIN", "RATE_LIMIT_PER_MIN", "VLM_MODEL",
     "REASONING_MODEL", "STT_MODEL", "MODEL_REQUIRES_GPU", "AGENT_TWO_SIGHTINGS", "MISSION_EXECUTOR", "LAN_HOST",
     "PIN_HASH", "REVIEWER_PIN_HASH", "AGENT_TOKEN", "GMAIL_APP_PASSWORD",
 )

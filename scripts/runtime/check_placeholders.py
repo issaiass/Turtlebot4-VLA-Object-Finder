@@ -17,7 +17,7 @@ REQUIRED = (
     "PIN_HASH",
     "SESSION_TTL_MIN",
     "RATE_LIMIT_PER_MIN",
-    "VISION_MODEL",
+    "VLM_MODEL",
     "REASONING_MODEL",
     "STT_MODEL",
     "STT_LANGUAGES",
@@ -47,8 +47,12 @@ def missing(env, names):
     return [name for name in names if not env.get(name)]
 
 
+# The script lives in scripts/runtime/, so the repository root is two levels up.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
 def main(argv=None, root=None):
-    root = Path(root or Path(__file__).resolve().parents[1])
+    root = Path(root or REPO_ROOT)
     env = {**load_env(root / ".env"), **os.environ}
     absent = missing(env, REQUIRED)
     if absent:

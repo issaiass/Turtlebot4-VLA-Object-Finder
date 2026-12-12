@@ -19,12 +19,14 @@ artifacts/benchmark/*
 !artifacts/benchmark/full-v2-2-reruns-counted/
 !artifacts/benchmark/depth-layer-final/
 !artifacts/benchmark/safety-final/
+!artifacts/benchmark/nav-sweep-2026-12-12/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
 artifacts/benchmark/full-v2-2-reruns-counted/*
 artifacts/benchmark/depth-layer-final/*
 artifacts/benchmark/safety-final/*
+artifacts/benchmark/nav-sweep-2026-12-12/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -37,8 +39,23 @@ artifacts/benchmark/safety-final/*
 !artifacts/benchmark/depth-layer-final/*.md
 !artifacts/benchmark/safety-final/*.json
 !artifacts/benchmark/safety-final/*.md
+# Navigation parameter sweep (plan 30-P.1): the report only; raw.json repeats the numbers of nav_sweep.json
+!artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.json
+!artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/
 *.pem
 *.key
+# Local tool caches and editor files
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+.DS_Store
+*.swp
+*~
+# Claude Code: personal settings stay local
+.claude/settings.local.json

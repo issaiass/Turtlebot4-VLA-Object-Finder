@@ -1,7 +1,11 @@
-# Backlog by status (snapshot 2026-12-04)
+# Backlog by status
 
-Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
-the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
+Made by `scripts/dev/make_backlog.py`; [plan.md](plan.md) stays the source of truth.
+Epics 20 to 36 are read from the task tables of the plan, so their status follows it.
+Epics 1 to 12, R and 19, and every user story, are written in the script, because the plan does
+not hold them as tables: edit them there. A test (`test_backlog.py`) fails when this file differs
+from what the script makes from the plan, so run `python3 scripts/dev/make_backlog.py` after a
+plan change. Epics "R" and "12" group items the plan does not number as epics.
 
 ## Epics
 
@@ -29,7 +33,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
-| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **In progress** | 11 | 1 | 3 |
+| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
@@ -37,7 +41,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **171** | **45** | **37** |
+| | **Total (lowest-level items)** | | | **172** | **44** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -352,7 +356,7 @@ As a developer, I want runs recorded and moved objects remembered.
 | 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Pending |
 | 29.4 Edge inference | 29-E.2 Decide later whether an on-robot computer is worth testing | Later / optional |
 
-## Epic 30: Navigation practices (In progress)
+## Epic 30: Navigation practices (Done)
 
 As an operator, I want safe navigation in a busy warehouse.
 
@@ -371,7 +375,7 @@ As an operator, I want safe navigation in a busy warehouse.
 | 30.4 Custom behaviour tree | 30-B.2 Test: the tree runs the recovery branch when a path is blocked | Done |
 | 30.5 Docking and battery | 30-X.1 Check whether the simulator models the battery; if not, add a simple battery model | Later / optional |
 | 30.5 Docking and battery | 30-X.2 Return home to charge below a set level | Later / optional |
-| 30.7 Navigation parameter benchmark | 30-P.1 Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Pending |
+| 30.7 Navigation parameter benchmark | 30-P.1 Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Done |
 | 30.6 Multi-floor and elevators | - | Later / optional |
 
 ## Epic 31: Path planning practices (Done)

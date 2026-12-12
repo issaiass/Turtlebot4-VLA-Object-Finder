@@ -1,7 +1,7 @@
 # Runtime validation
 
 > **Inference backend changed.** This document describes the llama.cpp server with
-> Qwen2-VL-2B. The project now runs `qwen3-vl:latest` in the official Ollama
+> Qwen2-VL-2B. The project now runs `qwen3-vl:4b-instruct` (alias `vlm`) in the official Ollama
 > container (see `compose.yaml` and the README); interfaces, search, and
 > navigation are unchanged, but model, latency, and memory figures here are for
 > the earlier backend.
@@ -299,8 +299,8 @@ Findings:
   model tag.
 
 Open: the convention of `qwen3-vl:latest`, which returns no content. Recheck it once its
-reasoning can be disabled or its token budget is large enough. Until then the default tag in
-`compose.yaml` must not be used for detection.
+reasoning can be disabled or its token budget is large enough. The application does not use this
+tag: `compose.yaml` and `.env.example` default to `qwen3-vl:4b-instruct`, and detection stays on that tag.
 
 ## Mission assistant in the container (2026-11-26)
 
@@ -2462,3 +2462,7 @@ Design, results and limits in `docs/moving_obstacle.md`. A 0.5 m box walks acros
 ## 30-B project behaviour tree (2026-12-11): passed
 
 Design, results and limits in `docs/behavior_tree.md`. A goal inside a closed ring of boxes: goal check passed, the look-around turn ran 12.2 s, the robot stopped 2.1 m from the goal when the ring entered the costmap, then six recovery rounds (clear, back out 0.21 to 0.39 m, wait, turn) and the goal failed (status 6) at 145.7 s. Before the fix the back-out did not move: `velocity_smoother` `min_velocity` x was 0.0, so Nav2's BackUp (also in Nav2's default tree) ran its 10 s without moving. A first test with a wall across the floor never reached the recovery branch (the planner routed around the unseen ends) and was replaced.
+
+## 30-P navigation parameter sweep (2026-12-12): passed
+
+Design, results and limits in `docs/navigation_sweep.md`. 8 configurations (speed 0.10 to 0.25 m/s, inflation 0.3 to 0.7 m, goal tolerance 0.10 to 0.40 m, one at a time) x 2 routes x out and back x 2 repeats; 63 drives attempted, 1 skipped (start not reachable after failures). The baseline (0.20 m/s, 0.5 m, 0.25 m) succeeded 8 of 8, median 41.4 s. Inflation 0.3 m failed all 4 open-floor drives (63 recoveries) and passed the 3 aisle drives; every other configuration had at most one failed drive. With 4 drives per route a single failure is not attributed to a parameter. Parameters were set live and the baseline was restored and read back afterwards. Edge cases of the spec, the numbers and the measuring loop are in `docs/navigation_sweep.md` (30 tests, fake robot).

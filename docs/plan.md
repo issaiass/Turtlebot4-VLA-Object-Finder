@@ -116,7 +116,7 @@ uses `FACTOR = 32`; the test expects 28.
 
 **Measured (Phase 1, 2026-11-26, recorded in `docs/validation.md`).**
 
-- The `qwen3-vl:latest` tag, which is the compose default, is a thinking model. It returns no
+- The `qwen3-vl:latest` tag, which was the compose default when this was measured, is a thinking model. It returns no
   `content` at 128 or 1024 tokens, so the navigator gets no box from it.
 - The `qwen3-vl:4b-instruct` tag returns boxes in **0-1000 normalized coordinates**, not in pixels
   of the resized frame. Mean error 3.7 px against the true positions. The pixel interpretations
@@ -174,7 +174,7 @@ The real value comes from `.env` or the settings page. Nothing secret is written
 | `${PIN_HASH}` | Hash of the operator PIN | `.env` or secret | not stored in plain text |
 | `${SESSION_TTL_MIN}` | Login session length | `.env` | `30` |
 | `${RATE_LIMIT_PER_MIN}` | Failed PIN attempts allowed per minute | `.env` | `5` |
-| `${VISION_MODEL}` | Vision model tag | `.env` | `qwen3-vl:latest` |
+| `${VLM_MODEL}` | Vision model tag (the code asks Ollama for the alias `vlm`) | `.env` | `qwen3-vl:4b-instruct` |
 | `${REASONING_MODEL}` | Planning LLM tag | `.env` | chosen in Phase 2 |
 | `${STT_MODEL}` | Whisper size | `.env` | `small` (CPU), `medium` (GPU) |
 | `${STT_LANGUAGES}` | Languages accepted | `.env` | `en,es` |
@@ -1041,7 +1041,7 @@ Not planned. Needs a multi-floor map and an elevator interface.
 
 | Task | Work | Status |
 |---|---|---|
-| 30-P.1 | Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Pending |
+| 30-P.1 | Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Done 2026-12-12: 8 configurations, 63 drives (`scripts/runtime/nav_sweep.py`, `benchmark/navigation_sweep.yaml`); the baseline held, inflation 0.3 m failed on open floor (0 of 4); `docs/navigation_sweep.md` |
 
 ### Done when
 Keep-out and speed zones are enforced; a localization fault stops the robot and records a reason; a

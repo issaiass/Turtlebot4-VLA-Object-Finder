@@ -128,7 +128,7 @@ flowchart TD
     end
     subgraph AI[Container: inference]
         L[Ollama server]
-        M[qwen3-vl:latest, alias vlm]
+        M[qwen3-vl:4b-instruct, alias vlm]
         L --- M
     end
     subgraph SIM[Container: simulation]
@@ -193,7 +193,7 @@ No physical robot path is documented or tested in this repository **[open]**.
 | Navigator (task layer) | `vlm_nav/navigator.py` | application container | rclpy, `vlm_nav` search and perception modules | `/vlm_navigate` goal; RGB-D; `/map`; VLM HTTP → `/navigate_to_pose` goal, `/vlm_nav/target_pose` | readiness service reports all components ready |
 | VLM adapter | `vlm_nav/perception.py` | application container | Ollama HTTP API (`/v1/chat/completions`) | image + instruction → box or not-found; `model_size()` maps back to camera pixels | `/v1/models` responds |
 | Web bridge | `vlm_nav_web/web_bridge.py` | application container, port 8000 | Flask, `vlm_nav_msgs` | HTTP → action goal; camera → MJPEG; action feedback → NDJSON | HTTP `/status` responds |
-| Inference server | `ollama/ollama:0.40.18` (compose service `inference`) | inference container, 127.0.0.1:8081 | model `qwen3-vl:latest` in volume `vlm-workshop-ollama` | HTTP | `ollama ps` shows the `vlm` alias (healthcheck) |
+| Inference server | `ollama/ollama:0.40.18` (compose service `inference`) | inference container, 127.0.0.1:8081 | model `qwen3-vl:4b-instruct` (alias `vlm`) in volume `vlm-workshop-ollama` | HTTP | `ollama ps` shows the `vlm` alias (healthcheck) |
 | Mock backend | `vlm_nav_demo` `mock_inference`, `fixture` | mock container | none | synthetic images, deterministic detections, mock Nav2 action | mock launch |
 
 ### ROS graph contracts
@@ -267,7 +267,7 @@ Mock mode and external mode run on wall-clock time.
 
 | Interface | Owner and version | Activation | Failure behaviour | Test double |
 | --- | --- | --- | --- | --- |
-| Ollama HTTP API (`/v1/chat/completions`, `/v1/models`) | Ollama 0.40.18, image pinned in `compose.yaml` | `VLM_MODEL` (default `qwen3-vl:latest`), alias `vlm` created at start | timeout (`inference_timeout` 120 s) or malformed JSON ends the request; no goal sent | `vlm_nav_demo` `mock_inference` |
+| Ollama HTTP API (`/v1/chat/completions`, `/v1/models`) | Ollama 0.40.18, image pinned in `compose.yaml` | `VLM_MODEL` (default `qwen3-vl:4b-instruct`), alias `vlm` created at start | timeout (`inference_timeout` 120 s) or malformed JSON ends the request; no goal sent | `vlm_nav_demo` `mock_inference` |
 | Nav2 action `navigate_to_pose` | ROS 2 Jazzy Nav2 (apt `ros-jazzy-navigation2`) | `navigation.launch.py` | goal rejected or aborted → request error | mock Nav2 action in `vlm_nav_demo` (mock mode) |
 | Gazebo ↔ ROS bridge (`ros_gz_bridge`) | Gazebo Harmonic 8.x, `ros_gz` 1.0.x | `sim.launch.py` with `bridge.yaml` | missing topics show as not ready in `/vlm_nav/readiness` | recorded fixture in mock mode |
 | TurtleBot 4 and Create 3 descriptions and simulator | apt `ros-jazzy-turtlebot4-simulator`, `ros-jazzy-irobot-create-nodes`; warehouse assets pinned by checksum | build time | build fails if a pinned checksum changes | none |
@@ -443,7 +443,7 @@ are not found. The Docker entrypoint does this automatically.
 1. Confirm the launch file for the scene: `src/vlm_nav_bringup/launch/navigation.launch.py`
    selects the map and configuration from `scene` (`warehouse` default).
 2. Confirm the VLM model is served: `docker compose --profile simulation exec inference ollama list`.
-   The `vlm` alias must exist and point at `qwen3-vl:latest`.
+   The `vlm` alias must exist and point at `qwen3-vl:4b-instruct`.
 3. Confirm the image-size factor used for box mapping: `FACTOR` in `src/vlm_nav/vlm_nav/perception.py`
    **[open]** (see Section 9).
 
@@ -601,7 +601,7 @@ Known limits:
 | **Detection convention (measured 2026-11-26).** `perception.py` sets `FACTOR = 32`, and its test expects 28. The measurement found that the instruct tag returns 0–1000 normalized coordinates, and the default tag returns no content. The resize factor is therefore not the dominant effect. See `docs/validation.md`. | VLM box mapping (`model_size`, `parse_box`) | Wrong pixel mapping shifts the box and the depth sample, so a goal can be misplaced. | Verify on the container: send frames of several sizes and compare the returned extent with `model_size()`. Fix the comment or constant to match. |
 | `/cmd_vel` chain not verified. | motion command path | unknown command owner at the bridge | runtime check with `ros2 topic info -v /cmd_vel` |
 | `/map` durability and QoS not recorded | search and map use | search can fail silently without a map | runtime check |
-| CPU timings for qwen3-vl (3B) are not measured. | latency, search timeout (900 s) | the timeout may be too short on CPU | first CPU validation run |
+| CPU timings for qwen3-vl:4b-instruct are not measured. | latency, search timeout (900 s) | the timeout may be too short on CPU | first CPU validation run |
 | Memory budget uses design allocations, not measurements on a target PC with the OS and browser present. | memory limits | OOM on an 8 GB target | `measure_resources.py` on the target |
 | Upstream: TurtleBot 4 Jazzy simulator and Nav2 versions are pinned by the base image tag and apt. | all simulation | upgrades can change topics or parameters | ROS distro upgrade, or apt package update |
 | `external` profile has no documented acceptance test. | external integration | unverified | first run against a real stack |
@@ -633,7 +633,7 @@ No physical-robot roadmap is recorded.
 | DDS | Data Distribution Service, the discovery and transport layer under ROS 2 (Fast DDS here). |
 | Nav2 | ROS 2 navigation stack (planner, controller, behaviours, costmaps). |
 | AMCL | Adaptive Monte Carlo Localization, which publishes `map → odom`. |
-| VLM | Vision-language model. Here, Qwen3-VL through Ollama. |
+| VLM | Vision-language model. Here, Qwen3-VL 4B instruct through Ollama. |
 | Ollama | Local model server with an HTTP API. |
 | RGB-D | Colour image plus depth, here registered to the RGB frame. |
 | Underlay / overlay | The installed ROS workspace (`/opt/ros/jazzy`) and the workspace built on top of it (`install/`). |

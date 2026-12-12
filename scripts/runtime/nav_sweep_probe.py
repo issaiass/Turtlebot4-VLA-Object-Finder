@@ -27,7 +27,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from sensor_msgs.msg import LaserScan
 
 sys.path[:0] = ["/tmp"]
-from nav_sweep import configurations, drive_metrics, drives, load_spec  # noqa: E402
+from nav_sweep import load_spec, run_sweep  # noqa: E402
 
 START_RADIUS_M = 0.6
 SETTLE_S = 2.0
@@ -120,6 +120,14 @@ class Sweep(Node):
             self.spin_for(1.0)
         return status, samples, self.state["amcl"]
 
+    def settle(self):
+        self.spin_for(SETTLE_S)
+
+    def drive_measured(self, goal):
+        """One measured drive: (status, samples, end, recoveries)."""
+        status, samples, end = self.drive(goal, self.spec["drive_timeout_s"], record=True)
+        return status, samples, end, self.recoveries
+
     def near(self, point):
         amcl = self.state["amcl"]
         return amcl is not None and math.hypot(amcl[0] - point[0], amcl[1] - point[1]) <= START_RADIUS_M
@@ -149,26 +157,14 @@ def main():
     sweep = Sweep(spec)
     sweep.nav.wait_for_server(15)
     sweep.spin_for(2.0)
-    results, skipped = [], []
-    try:
-        for config, params in configurations(spec):
-            if args.only and config != args.only:
-                continue
-            for route, start, goal in drives(spec):
-                if not sweep.near(start) and not sweep.reposition(start):
-                    skipped.append({"config": config, "route": route, "why": "could not reach the start"})
-                    continue
-                sweep.set_params(params)
-                sweep.spin_for(SETTLE_S)  # the costmaps re-inflate
-                status, samples, end = sweep.drive(goal, spec["drive_timeout_s"], record=True)
-                results.append({"config": config, "params": params, "route": route, "status": status,
-                                "recoveries": sweep.recoveries, "metrics": drive_metrics(samples, goal, status, end)})
-                print(config, route, status, results[-1]["metrics"], flush=True)
-                json.dump({"results": results, "skipped": skipped}, open(args.out, "w"))
-                sweep.spin_for(SETTLE_S)
-    finally:
-        sweep.set_params(spec["baseline"])
-    json.dump({"results": results, "skipped": skipped}, open(args.out, "w"))
+    def save(results, skipped):
+        json.dump({"results": results, "skipped": skipped}, open(args.out, "w"))
+
+    def report(result):
+        print(result["config"], result["route"], result["status"], result["metrics"], flush=True)
+
+    results, skipped = run_sweep(spec, sweep, only=args.only, save=save, report=report)
+    save(results, skipped)
     print("DONE", len(results), "drives,", len(skipped), "skipped", flush=True)
 
 

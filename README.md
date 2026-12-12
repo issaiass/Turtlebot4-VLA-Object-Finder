@@ -1,4 +1,4 @@
-# VLM object finder for TurtleBot 4
+# VLA (VLM + AI Agent) object finder for TurtleBot 4
 
 <p align="center">
   <a href="https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml"><img src="https://github.com/issaiass/Turtlebot4-VLA-Object-Finder/actions/workflows/ci.yml/badge.svg?branch=main" alt="ci"></a>
@@ -8,7 +8,7 @@
 
 Type an instruction such as **"go to the standing person"** in a browser. The
 simulated TurtleBot 4 looks through its camera, a vision-language model
-(Qwen3-VL, served by Ollama) finds the object, and Nav2 drives the robot to it.
+(Qwen3-VL 4B instruct, served by Ollama) finds the object, and Nav2 drives the robot to it.
 Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
 
 > **Simulation only, not certified.** Nothing here has run on a physical robot, and no part of it is a safety-rated
@@ -145,6 +145,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Update, rollback and config-change log | Built: `scripts/runtime/update_images.sh` keeps the images before a build and rolls back (tried on the gateway); `config.jsonl` records every setting and `.env` change with old and new value, secrets only as `[secret]`. Image signing not done. | [docs/update_path.md](docs/update_path.md) |
 | Safety statement | Written: simulation only, not certified; how Stop, pause, approval, manual drive and the watchdogs compare with ISO 3691-4 and ISO 10218 concepts, and every gap. Not reviewed by a safety engineer. | [docs/safety.md](docs/safety.md) |
 | Foxglove reviewer layout | Built, off by default: read-only bridge on 127.0.0.1 and a saved layout. Opened in Foxglove Studio on 2026-12-12 with live camera, map, costmaps and pose: [screenshot](docs/images/foxglove_reviewer_layout.png). The 90-second demo is not recorded yet. | [docs/foxglove.md](docs/foxglove.md) |
+| Navigation practices (keep-out and slow areas, localization health, moving obstacle, project behaviour tree, parameter sweep) | Done in simulation 2026-12-10 to 2026-12-12; the sweep ran 63 live drives and the Nav2 baseline held (inflation 0.3 m failed on open floor) | [docs/navigation_sweep.md](docs/navigation_sweep.md), [docs/keepout_and_slow_areas.md](docs/keepout_and_slow_areas.md), [docs/moving_obstacle.md](docs/moving_obstacle.md), [docs/behavior_tree.md](docs/behavior_tree.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
@@ -195,6 +196,19 @@ adds a posture word (sitting, seated, standing, lying) to the query and to the l
 passed on a second full run** (position errors 0.20 to 0.43 m; times from 31 s to 709 s). The 18 of 18 is therefore the
 second attempt, not a clean first run. Other kinds of attribute are not folded into the query. Details and the table are
 in [docs/validation.md](docs/validation.md).
+
+### Navigation parameter sweep
+
+Speed, costmap inflation and goal tolerance, one at a time around the Nav2 baseline, 63 live drives on two routes
+([report](artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.md), [findings](docs/navigation_sweep.md)). The baseline
+(0.20 m/s, 0.5 m, 0.25 m) succeeded 8 of 8. Inflation 0.3 m failed on open floor (0 of 4); no other setting showed a
+consistent problem, and with 4 drives per route a single failure is not a conclusion.
+
+| Setting | Values tried | Succeeded | Median time (s) |
+|---|---|---|---|
+| Speed (m/s) | 0.10 / 0.15 / **0.20** / 0.25 | 7 of 8 / 8 of 8 / **8 of 8** / 7 of 8 | 65.6 / 53.2 / **41.4** / 37.3 |
+| Inflation (m) | 0.3 / **0.5** / 0.7 | 3 of 7 / **8 of 8** / 7 of 8 | 42.3 / **41.4** / 42.7 |
+| Goal tolerance (m) | 0.10 / **0.25** / 0.40 | 7 of 8 / **8 of 8** / 8 of 8 | 49.1 / **41.4** / 39.5 |
 
 ### Earlier results
 
@@ -302,10 +316,10 @@ warehouse looks through its camera. A local vision-language model finds the obje
 image. The navigator turns that finding into a map position, and Nav2 drives the robot there.
 The browser shows each step as it happens.
 
-> **Current caveat.** The default model tag in `compose.yaml` (`qwen3-vl:latest`) is a thinking
-> model. On 2026-11-26 it returned no answer, so detection does not work with that tag. The
-> instruct tag `qwen3-vl:4b-instruct` returns boxes on a 0–1000 scale. Detection needs that tag
-> and a parser for that scale. See [docs/plan.md](docs/plan.md) section 6 and
+> **Model in use.** The application uses the instruct tag `qwen3-vl:4b-instruct`. It is the default in
+> `compose.yaml` and `.env.example`, set by `VLM_MODEL`, and exposed to the code as the alias `vlm`. Its boxes are on a
+> 0–1000 scale, and the code parses that scale. The tag `qwen3-vl:latest` is a thinking model: on 2026-11-26 it
+> returned no answer, so do not use it for detection. See [docs/plan.md](docs/plan.md) section 6 and
 > [docs/validation.md](docs/validation.md). The steps below describe the intended behaviour.
 
 ### The parts
@@ -316,7 +330,7 @@ The browser shows each step as it happens.
 | Web bridge | `application` | Turns each browser request into one ROS action goal and streams progress back. |
 | Navigator (`vlm_nav`) | `application` | Checks readiness, captures a synchronised colour and depth frame, asks the model, checks the answer, places the goal, searches. |
 | Nav2 | `application` | Plans the route and drives the robot. |
-| Inference (`inference`) | Ollama container | Serves the vision model `qwen3-vl` on localhost port 8081. |
+| Inference (`inference`) | Ollama container | Serves the vision model `qwen3-vl:4b-instruct`, exposed as the alias `vlm`, on localhost port 8081. |
 | Simulation (`simulation`) | Gazebo container | Warehouse, TurtleBot 4 with camera and lidar, clock, odometry. |
 
 ### What happens when you send an instruction
@@ -539,7 +553,7 @@ Use one mode at a time. The modes share localhost ports.
 | Docker | Docker Engine 29.6.2, Docker Compose v5.3.1 |
 | ROS 2 | Jazzy in `ros:jazzy-ros-base`, Fast DDS over UDP, `ROS_DOMAIN_ID` 77 |
 | Simulation | Gazebo Harmonic 8.15.0, ros_gz 1.0.24, TurtleBot 4 Standard 2.1.1, Nav2 1.3.13 |
-| VLM server | Ollama 0.40.18, model `qwen3-vl:latest` (3.2 GB) |
+| VLM server | Ollama 0.40.18, model `qwen3-vl:4b-instruct` (about 3.3 GB), alias `vlm` |
 
 The CPU path uses the same images and settings. Its timings are not measured yet.
 
@@ -566,7 +580,7 @@ What setup does:
 2. Creates `.env` from `.env.example` if `.env` does not exist.
 3. Builds the ROS image `vlm-workshop-ros:local`. The build downloads the
    warehouse assets and compiles the ROS workspace. This takes a while the first time.
-4. Starts the Ollama server and downloads `qwen3-vl:latest` (3.2 GB) into the
+4. Starts the Ollama server and downloads `qwen3-vl:4b-instruct` (about 3.3 GB) into the
    Docker volume `vlm-workshop-ollama`.
 
 **Check:** the command ends with `Setup complete for gpu mode` (or `cpu`). The
@@ -929,7 +943,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1090 (1 skipped) at the last full run, 2026-12-08, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1203 (1 skipped) at the last full run, 2026-12-12, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -1200,7 +1214,7 @@ Do not put the PIN, the cookie file, or the Gmail password in a command you shar
 | Start refused: another mode is running | the message names the mode | `bash scripts/runtime/workshop.sh stop`, then start again. |
 | `Cannot confirm application idle; backend switch aborted` | `curl -fsS http://127.0.0.1:8000/status` | Wait for the current request to finish or cancel it. |
 | `A demo operation is active or the robot is moving` | the browser status | Cancel in the browser, wait for `stationary`, then retry. |
-| Detection never returns a box, or the model answers with empty text | `docker compose --profile simulation exec inference ollama ps`, then `curl -s http://127.0.0.1:8081/v1/models` | The default tag `qwen3-vl:latest` is a thinking model and returns no answer. Use the instruct tag. See the caveat at the top of "How the application works". |
+| Detection never returns a box, or the model answers with empty text | `docker compose --profile simulation exec inference ollama ps`, then `curl -s http://127.0.0.1:8081/v1/models` | The tag `qwen3-vl:latest` is a thinking model and returns no answer. The app uses `VLM_MODEL=qwen3-vl:4b-instruct` (the default). See the note at the top of "How the application works". |
 | Inference is slow or GPU is not used | `docker compose --profile simulation exec inference ollama ps` | Check the PROCESSOR column. Use GPU mode on NVIDIA hardware, or accept CPU timings. |
 | Robot does not move, or sensors look stale | `docker compose --profile simulation logs --tail 100 simulation application` | Check the logs for errors. Then `stop` and `start`. |
 | Out of memory, containers killed | `docker inspect` the container, or `dmesg \| tail` | Close other programs, or raise `SIMULATION_MEMORY` or `INFERENCE_MEMORY` in `.env`. An OOM kill is a failed run. |

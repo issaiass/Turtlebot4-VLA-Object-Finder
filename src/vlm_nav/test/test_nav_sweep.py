@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from vlm_nav.nav_sweep import SweepError, configurations, drive_metrics, drives, load_spec, render, summarize
+from vlm_nav.nav_sweep import (SweepError, configurations, drive_metrics, drives, load_spec, render, run_sweep,
+                              summarize)
 
 SPEC_FILE = Path(__file__).resolve().parents[3] / "benchmark" / "navigation_sweep.yaml"
 ENVELOPE_FILE = Path(__file__).resolve().parents[2] / "vlm_nav_bringup" / "config" / "envelope.yaml"
@@ -103,3 +104,154 @@ def test_the_table_has_one_row_per_configuration():
               "results": [result("baseline", seconds=20.0), result("speed_mps=0.1", seconds=40.0)]}
     table = render(report)
     assert "| baseline |" in table and "| speed_mps=0.1 |" in table and "1 of 1" in table
+
+
+# ---- edge cases of the numbers ----
+
+def test_a_drive_with_no_samples_is_a_failure_with_zeros():
+    metrics = drive_metrics([], goal=(1.0, 0.0), status=4, end=(1.0, 0.0))
+    assert metrics["success"] is False and metrics["seconds"] == 0.0 and metrics["closest_m"] is None
+
+
+def test_a_drive_with_one_sample_does_not_divide_by_zero():
+    sample = straight_drive(speed=0.2, seconds=0.0)
+    metrics = drive_metrics(sample, goal=(0.0, 0.0), status=4, end=(0.0, 0.0))
+    assert metrics["seconds"] == 0.0 and metrics["mean_mps"] == 0.0 and metrics["monitor_s"] == 0.0
+
+
+def test_a_scan_that_saw_nothing_gives_no_closest_distance():
+    samples = straight_drive(speed=0.2, seconds=2.0)
+    for sample in samples:
+        sample["scan_min"] = None
+    assert drive_metrics(samples, goal=(0.4, 0.0), status=4, end=(0.4, 0.0))["closest_m"] is None
+
+
+def test_a_configuration_where_every_drive_failed_has_no_medians_and_shows_dashes():
+    results = [result("baseline", seconds=9.0, success=False), result("baseline", seconds=9.0, success=False)]
+    row = summarize(results)[0]
+    assert row["successes"] == 0 and row["median_seconds"] is None and row["median_end_error_m"] is None
+    report = {"meta": {"spec_file": "f", "spec_version": 1, "spec_sha256": "ab" * 32, "started_utc": "t",
+                       "drives_per_config": 2}, "results": results}
+    assert "| 0 of 2 | - | - | - |" in render(report)
+
+
+def test_skipped_drives_are_listed_under_the_table():
+    report = {"meta": {"spec_file": "f", "spec_version": 1, "spec_sha256": "ab" * 32, "started_utc": "t",
+                       "drives_per_config": 2}, "results": [result("baseline", seconds=9.0)],
+              "skipped": [{"config": "inflation_m=0.3", "route": "aisle-a out", "why": "could not reach the start"}]}
+    assert "Skipped" in render(report) and "inflation_m=0.3, aisle-a out" in render(report)
+    report["skipped"] = []
+    assert "Skipped" not in render(report)
+
+
+@pytest.mark.parametrize("change", [
+    {"sweeps": {"speed_mps": [0.1, 0.1, 0.2], "inflation_m": [0.5], "goal_tolerance_m": [0.25]}},
+    {"sweeps": {"speed_mps": [0.2], "inflation_m": [0.5, -0.1], "goal_tolerance_m": [0.25]}},
+    {"sweeps": {"speed_mps": [0.2], "inflation_m": [0.5], "goal_tolerance_m": []}},
+    {"routes": []},
+    {"repeats": 1.5},
+])
+def test_more_wrong_specs_are_refused(change):
+    data = yaml.safe_load(SPEC_FILE.read_text())
+    data.update(change)
+    with pytest.raises(SweepError):
+        load_spec(data)
+
+
+def test_two_routes_with_the_same_id_are_refused():
+    data = yaml.safe_load(SPEC_FILE.read_text())
+    data["routes"] = [data["routes"][0], dict(data["routes"][0])]
+    with pytest.raises(SweepError):
+        load_spec(data)
+
+
+# ---- the measuring loop, with a fake robot ----
+
+class FakeRobot:
+    """Stands in for the probe's Sweep node. `lost` is a set of start points it cannot be brought to."""
+
+    def __init__(self, *, at_start=True, reposition_works=True, fail_on_drive=None):
+        self.at_start, self.reposition_works, self.fail_on_drive = at_start, reposition_works, fail_on_drive
+        self.calls, self.drives_made = [], 0
+
+    def near(self, point):
+        return self.at_start
+
+    def reposition(self, point):
+        self.calls.append(("reposition", point))
+        return self.reposition_works
+
+    def set_params(self, params):
+        self.calls.append(("params", dict(params)))
+
+    def settle(self):
+        self.calls.append(("settle",))
+
+    def drive_measured(self, goal):
+        self.drives_made += 1
+        if self.fail_on_drive == self.drives_made:
+            raise RuntimeError("the node died")
+        return 4, straight_drive(speed=0.2, seconds=5.0), (goal[0], goal[1]), 1
+
+
+def one_config_spec(**change):
+    data = yaml.safe_load(SPEC_FILE.read_text())
+    data["sweeps"] = {"speed_mps": [0.2], "inflation_m": [0.5], "goal_tolerance_m": [0.25]}
+    data["repeats"] = 1
+    data.update(change)
+    return load_spec(data)
+
+
+def test_every_drive_is_measured_with_its_configurations_parameters_and_the_baseline_comes_back():
+    spec = load_spec(yaml.safe_load(SPEC_FILE.read_text()))
+    robot = FakeRobot()
+    results, skipped = run_sweep(spec, robot)
+    assert len(results) == 8 * 8 and skipped == []
+    assert robot.calls[-1] == ("params", spec["baseline"])
+    assert results[0]["recoveries"] == 1 and results[0]["metrics"]["success"] is True
+    slow = [r for r in results if r["config"] == "speed_mps=0.1"]
+    assert len(slow) == 8 and all(r["params"]["speed_mps"] == 0.1 for r in slow)
+
+
+def test_only_runs_one_configuration():
+    spec = load_spec(yaml.safe_load(SPEC_FILE.read_text()))
+    results, _ = run_sweep(spec, FakeRobot(), only="inflation_m=0.7")
+    assert {r["config"] for r in results} == {"inflation_m=0.7"} and len(results) == 8
+
+
+def test_a_robot_that_is_not_at_the_start_is_repositioned_with_the_baseline_before_the_drive():
+    spec = one_config_spec()
+    robot = FakeRobot(at_start=False)
+    results, _ = run_sweep(spec, robot)
+    kinds = [c[0] for c in robot.calls]
+    assert kinds[0] == "reposition" and len(results) == 4  # 2 routes, out and back
+
+
+def test_a_start_that_cannot_be_reached_is_skipped_not_measured_and_the_sweep_goes_on():
+    spec = one_config_spec()
+    robot = FakeRobot(at_start=False, reposition_works=False)
+    results, skipped = run_sweep(spec, robot)
+    assert results == [] and len(skipped) == 4 and robot.drives_made == 0
+    assert skipped[0]["why"] == "could not reach the start" and skipped[0]["route"] == "open-floor out"
+    assert robot.calls[-1] == ("params", spec["baseline"])
+
+
+def test_the_results_are_saved_after_every_drive_and_every_skip():
+    spec = one_config_spec()
+    saved = []
+    run_sweep(spec, FakeRobot(), save=lambda results, skipped: saved.append((len(results), len(skipped))))
+    assert saved == [(1, 0), (2, 0), (3, 0), (4, 0)]
+    saved.clear()
+    run_sweep(spec, FakeRobot(at_start=False, reposition_works=False),
+              save=lambda results, skipped: saved.append((len(results), len(skipped))))
+    assert saved == [(0, 1), (0, 2), (0, 3), (0, 4)]
+
+
+def test_when_a_drive_raises_the_baseline_is_restored_and_the_error_still_surfaces():
+    spec = load_spec(yaml.safe_load(SPEC_FILE.read_text()))
+    robot = FakeRobot(fail_on_drive=10)
+    saved = []
+    with pytest.raises(RuntimeError, match="the node died"):
+        run_sweep(spec, robot, save=lambda results, skipped: saved.append(len(results)))
+    assert robot.calls[-1] == ("params", spec["baseline"])
+    assert saved[-1] == 9  # the nine finished drives were already written

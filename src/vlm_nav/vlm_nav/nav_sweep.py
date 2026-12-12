@@ -83,6 +83,41 @@ def drive_metrics(samples, goal, status, end):
     }
 
 
+def run_sweep(spec, robot, *, only=None, save=None, report=None):
+    """The measuring loop, with the robot behind an interface (the probe's `Sweep`, or a fake in the tests).
+
+    robot.near(point) -> bool; robot.reposition(point) -> bool (baseline settings, not measured);
+    robot.set_params(params); robot.settle(); robot.drive_measured(goal) -> (status, samples, end, recoveries).
+    save(results, skipped) runs after every drive and every skip; report(result) after every measured drive.
+    The baseline is set again at the end, also when a drive raises (the error still propagates).
+    Returns (results, skipped).
+    """
+    results, skipped = [], []
+    try:
+        for config, params in configurations(spec):
+            if only and config != only:
+                continue
+            for route, start, goal in drives(spec):
+                if not robot.near(start) and not robot.reposition(start):
+                    skipped.append({"config": config, "route": route, "why": "could not reach the start"})
+                    if save:
+                        save(results, skipped)
+                    continue
+                robot.set_params(params)
+                robot.settle()  # the costmaps re-inflate
+                status, samples, end, recoveries = robot.drive_measured(goal)
+                results.append({"config": config, "params": params, "route": route, "status": status,
+                                "recoveries": recoveries, "metrics": drive_metrics(samples, goal, status, end)})
+                if report:
+                    report(results[-1])
+                if save:
+                    save(results, skipped)
+                robot.settle()
+    finally:
+        robot.set_params(spec["baseline"])
+    return results, skipped
+
+
 def _median(values):
     values = [v for v in values if v is not None]
     return round(statistics.median(values), ndigits=2) if values else None
@@ -130,4 +165,8 @@ def render(report):
             f"{row['successes']} of {row['drives']} | {shown[0]} | {shown[1]} | {shown[2]} | {shown[3]} | "
             f"{row['monitor_s']} | {row['recoveries']} |"
         )
+    skipped = report.get("skipped") or []
+    if skipped:
+        lines += ["", "Skipped (the robot could not be brought to the start, so the drive was not measured):"]
+        lines += [f"- {s['config']}, {s['route']}: {s['why']}" for s in skipped]
     return "\n".join(lines) + "\n"

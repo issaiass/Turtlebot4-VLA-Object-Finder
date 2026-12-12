@@ -1,6 +1,6 @@
 # VLM navigation demo architecture (Qwen3-VL on Ollama)
 
-> **Current backend.** The VLM runs `qwen3-vl:latest` in the official Ollama
+> **Current backend.** The VLM runs `qwen3-vl:4b-instruct` (the instruct build, not the thinking `latest` tag) in the official Ollama
 > container (`ollama/ollama:0.40.18`), exposed as the model alias `vlm` on
 > port 8081. Interfaces, search and navigation are described below. Latency,
 > memory and coordinate figures must be re-measured for this backend; the
@@ -42,7 +42,7 @@ flowchart TD
     end
     subgraph AI[Container: inference]
         L[Ollama server]
-        M[qwen3-vl:latest, alias vlm]
+        M[qwen3-vl:4b-instruct, alias vlm]
         L --- M
     end
     subgraph SIM[Container: simulation]
@@ -222,9 +222,9 @@ cancellation.
 
 ## Inference choice and settings
 
-Model: `qwen3-vl:latest`, served by Ollama 0.40.18. The compose file pulls it
+Model: `qwen3-vl:4b-instruct`, served by Ollama 0.40.18. The compose file pulls it
 on first start and creates the alias `vlm`, which is the name the code requests.
-The model name is set by the `VLM_MODEL` variable (default `qwen3-vl:latest`).
+The model name is set by the `VLM_MODEL` variable (default `qwen3-vl:4b-instruct`).
 On every start the alias is re-pointed at the configured model, so a stale
 alias from an older model cannot remain in the shared volume.
 
