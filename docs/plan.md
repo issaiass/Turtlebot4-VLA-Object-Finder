@@ -1167,9 +1167,9 @@ Items 2, 4, 5, and 7 are later options.
 
 | Task | Work | Status |
 |---|---|---|
-| 33-K.1 | Place AprilTag markers at known poses in the simulated warehouse | Pending |
-| 33-K.2 | Correct the pose when a marker is seen; record each correction | Pending |
-| 33-K.3 | Test: a drifted pose is corrected at a marker to within the goal tolerance | Pending |
+| 33-K.1 | Place AprilTag markers at known poses in the simulated warehouse | Done 2026-12-12: two tag36h11 boards (0.5 m tag, collision geometry) in the default scene at the places of `config/tags.yaml` (2.2 m ahead of the dock; 2.0 m beyond the aisle A stop); the same file gives the localizer their known poses. They are new obstacles in the scene; `docs/tag_localization.md` |
+| 33-K.2 | Correct the pose when a marker is seen; record each correction | Done 2026-12-12: `apriltag_ros` plus `tag_localizer` correct AMCL through `/initialpose` when a tag differs from it by 0.20 m or 0.10 rad (threshold from a measurement of 28 sightings); each correction and rejection is a JSON line on `/vlm_nav/tag_correction` and in a file in the container. Not shown in the gateway |
+| 33-K.3 | Test: a drifted pose is corrected at a marker to within the goal tolerance | Done 2026-12-12: 6 wrong poses of 0.44 to 0.60 m given to AMCL with the robot standing still, at two tags: all 6 corrected to under the 0.25 m goal tolerance (final error at most 0.124 m), median 1.24 s; without the localizer all 6 stayed. Stationary and simulation only |
 
 ### 33.3 Uncertainty reporting (item 6)
 

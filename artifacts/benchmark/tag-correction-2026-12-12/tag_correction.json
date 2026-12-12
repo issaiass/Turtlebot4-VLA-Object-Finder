@@ -1,0 +1,602 @@
+{
+ "generated": "2026-12-12T20:41:52 UTC",
+ "summary": {
+  "runs": 6,
+  "corrected_within_tolerance": 6,
+  "control_kept_drift": 6,
+  "median_seconds": 1.24,
+  "max_seconds": 1.62,
+  "max_final_m": 0.124,
+  "max_final_rad": 0.059
+ },
+ "runs": [
+  {
+   "stop": "dock, facing tag 0",
+   "live_seconds_to_goal_tolerance": 1.18989896774292,
+   "live_final_m_rad": [
+    0.025726478010040993,
+    0.006488647136784639
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -2.492,
+      -0.7027,
+      0.199
+     ],
+     "error_m": 0.5681,
+     "error_rad": 0.199,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      -0.0
+     ],
+     "stamp_s": 64.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.07,
+     "amcl",
+     0.586
+    ],
+    [
+     1.07,
+     "corrected",
+     null
+    ],
+    [
+     1.09,
+     "amcl",
+     0.026
+    ]
+   ],
+   "drift": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "error_before_m_rad": [
+    0.0027363560463327424,
+    3.3651394306275565e-05
+   ],
+   "error_injected_m_rad": [
+    0.580155356810978,
+    0.19532181226358353
+   ],
+   "control_end_m_rad": [
+    0.580155356810978,
+    0.19532181226358353
+   ],
+   "seconds_to_goal_tolerance": 1.7280056476593018,
+   "seconds_to_under_0.10_m": 1.7280056476593018,
+   "final_m_rad": [
+    0.025726478010040993,
+    0.006488647136784639
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -2.492,
+      -0.7027,
+      0.199
+     ],
+     "error_m": 0.5681,
+     "error_rad": 0.199,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      -0.0
+     ],
+     "stamp_s": 64.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "stop": "dock, facing tag 0",
+   "live_seconds_to_goal_tolerance": 1.2960524559020996,
+   "live_final_m_rad": [
+    0.015105326952670035,
+    0.004621873754702816
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -3.3956,
+      -0.796,
+      -0.1472
+     ],
+     "error_m": 0.4666,
+     "error_rad": 0.1472,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ],
+     "stamp_s": 82.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.02,
+     "amcl",
+     0.448
+    ],
+    [
+     1.23,
+     "corrected",
+     null
+    ],
+    [
+     1.24,
+     "amcl",
+     0.015
+    ]
+   ],
+   "drift": [
+    -0.4,
+    0.2,
+    -0.15
+   ],
+   "error_before_m_rad": [
+    0.025726478010040993,
+    0.006488647136784639
+   ],
+   "error_injected_m_rad": [
+    0.43723235000458793,
+    0.14779863096820686
+   ],
+   "control_end_m_rad": [
+    0.43723235000458793,
+    0.14779863096820686
+   ],
+   "seconds_to_goal_tolerance": 2.597412586212158,
+   "seconds_to_under_0.10_m": 2.597412586212158,
+   "final_m_rad": [
+    0.015105326952670035,
+    0.004621873754702816
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -3.3956,
+      -0.796,
+      -0.1472
+     ],
+     "error_m": 0.4666,
+     "error_rad": 0.1472,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ],
+     "stamp_s": 82.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "stop": "dock, facing tag 0",
+   "live_seconds_to_goal_tolerance": 1.2928054332733154,
+   "live_final_m_rad": [
+    0.03138300067015124,
+    0.001811419647985492
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -2.9951,
+      -1.5929,
+      0.2945
+     ],
+     "error_m": 0.5932,
+     "error_rad": 0.2945,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ],
+     "stamp_s": 100.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.02,
+     "amcl",
+     0.593
+    ],
+    [
+     1.24,
+     "corrected",
+     null
+    ],
+    [
+     1.25,
+     "amcl",
+     0.031
+    ]
+   ],
+   "drift": [
+    0.0,
+    -0.6,
+    0.3
+   ],
+   "error_before_m_rad": [
+    0.015105326952670035,
+    0.004621873754702816
+   ],
+   "error_injected_m_rad": [
+    0.5943961854378805,
+    0.30790387462215707
+   ],
+   "control_end_m_rad": [
+    0.5943961854378805,
+    0.30790387462215707
+   ],
+   "seconds_to_goal_tolerance": 2.6018121242523193,
+   "seconds_to_under_0.10_m": 2.6018121242523193,
+   "final_m_rad": [
+    0.03138300067015124,
+    0.001811419647985492
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -2.9951,
+      -1.5929,
+      0.2945
+     ],
+     "error_m": 0.5932,
+     "error_rad": 0.2945,
+     "range_m": 2.177,
+     "sent_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ],
+     "stamp_s": 100.002,
+     "tag": 0,
+     "tag_pose": [
+      -2.976,
+      -1.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "stop": "aisle A stop, facing tag 1",
+   "live_seconds_to_goal_tolerance": 1.1931719779968262,
+   "live_final_m_rad": [
+    0.10036750574352772,
+    0.05423114691471431
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -5.7199,
+      -7.7119,
+      -1.5261
+     ],
+     "error_m": 0.3457,
+     "error_rad": 0.0704,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 164.502,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.11,
+     "amcl",
+     0.579
+    ],
+    [
+     1.02,
+     "corrected",
+     null
+    ],
+    [
+     1.11,
+     "amcl",
+     0.1
+    ]
+   ],
+   "drift": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "error_before_m_rad": [
+    0.03563312668980908,
+    0.0006891367512749103
+   ],
+   "error_injected_m_rad": [
+    0.5842394528418129,
+    0.2041299169941151
+   ],
+   "control_end_m_rad": [
+    0.5842394528418129,
+    0.2041299169941151
+   ],
+   "seconds_to_goal_tolerance": 2.8154408931732178,
+   "seconds_to_under_0.10_m": 2.8154408931732178,
+   "final_m_rad": [
+    0.10036750574352772,
+    0.05423114691471431
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -5.7199,
+      -7.7119,
+      -1.5261
+     ],
+     "error_m": 0.3457,
+     "error_rad": 0.0704,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 164.502,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ]
+  },
+  {
+   "stop": "aisle A stop, facing tag 1",
+   "live_seconds_to_goal_tolerance": 1.1876580715179443,
+   "live_final_m_rad": [
+    0.09737115089105867,
+    0.059497498326511966
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -6.1847,
+      -7.7782,
+      -1.702
+     ],
+     "error_m": 0.1519,
+     "error_rad": 0.1055,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 182.502,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.17,
+     "amcl",
+     0.446
+    ],
+    [
+     1.09,
+     "corrected",
+     null
+    ],
+    [
+     1.17,
+     "amcl",
+     0.097
+    ]
+   ],
+   "drift": [
+    -0.4,
+    0.2,
+    -0.15
+   ],
+   "error_before_m_rad": [
+    0.10036750574352772,
+    0.05423114691471431
+   ],
+   "error_injected_m_rad": [
+    0.4467156994110363,
+    0.14888075940679402
+   ],
+   "control_end_m_rad": [
+    0.4467156994110363,
+    0.14888075940679402
+   ],
+   "seconds_to_goal_tolerance": 2.604462146759033,
+   "seconds_to_under_0.10_m": 2.604462146759033,
+   "final_m_rad": [
+    0.09737115089105867,
+    0.059497498326511966
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -6.1847,
+      -7.7782,
+      -1.702
+     ],
+     "error_m": 0.1519,
+     "error_rad": 0.1055,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 182.502,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ]
+  },
+  {
+   "stop": "aisle A stop, facing tag 1",
+   "live_seconds_to_goal_tolerance": 1.6228795051574707,
+   "live_final_m_rad": [
+    0.12435768895205387,
+    0.05608591714525257
+   ],
+   "live_corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -5.9186,
+      -8.4343,
+      -1.3547
+     ],
+     "error_m": 0.6133,
+     "error_rad": 0.2418,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 214.002,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ],
+   "live_timeline": [
+    [
+     0.13,
+     "amcl",
+     0.596
+    ],
+    [
+     1.34,
+     "corrected",
+     null
+    ],
+    [
+     1.52,
+     "amcl",
+     0.124
+    ]
+   ],
+   "drift": [
+    0.0,
+    -0.6,
+    0.3
+   ],
+   "error_before_m_rad": [
+    0.09737115089105867,
+    0.059497498326511966
+   ],
+   "error_injected_m_rad": [
+    0.6021233895948253,
+    0.29468835835475127
+   ],
+   "control_end_m_rad": [
+    0.6021233895948253,
+    0.29468835835475127
+   ],
+   "seconds_to_goal_tolerance": 2.7059175968170166,
+   "seconds_to_under_0.10_m": null,
+   "final_m_rad": [
+    0.12435768895205387,
+    0.05608591714525257
+   ],
+   "corrections": [
+    {
+     "action": "corrected",
+     "amcl_pose": [
+      -5.9186,
+      -8.4343,
+      -1.3547
+     ],
+     "error_m": 0.6133,
+     "error_rad": 0.2418,
+     "range_m": 2.166,
+     "sent_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ],
+     "stamp_s": 214.002,
+     "tag": 1,
+     "tag_pose": [
+      -6.0434,
+      -7.8339,
+      -1.5965
+     ]
+    }
+   ]
+  }
+ ]
+}

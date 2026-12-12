@@ -1,0 +1,8 @@
+# AprilTag boards in the warehouse (plan 33-K). One file for two readers: the simulation puts a board at each place
+# (worlds/tags/tag36h11_<id>.sdf, made by scripts/dev/make_tag_models.py) and the tag localizer takes the same numbers
+# as the known place of each tag, so the two cannot disagree.
+# id: tag36h11 id. x, y: map position of the board (m). yaw: direction the tag face points (rad), toward where the robot
+# will see it from. height: centre of the tag above the ground (m), the height the model was made with.
+tags:
+  - {id: 0, x: -0.8, y: -1.0, yaw: 3.14159, height: 0.35}  # 2.2 m ahead of the dock, face toward it
+  - {id: 1, x: -6.0, y: -10.0, yaw: 1.5708, height: 0.35}  # 2.0 m beyond the aisle A stop, face toward it

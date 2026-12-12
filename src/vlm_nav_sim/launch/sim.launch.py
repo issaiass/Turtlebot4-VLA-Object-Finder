@@ -20,6 +20,20 @@ def objects_in(context, share):
     return entries
 
 
+def tags_in(context, share):
+    """The AprilTag boards (config/tags.yaml, or the file named by the launch argument `tags`; empty for none)."""
+    name = LaunchConfiguration('tags').perform(context)
+    if not name:
+        return []
+    path = Path(name) if Path(name).is_absolute() else share/'config'/name
+    entries = yaml.safe_load(path.read_text())['tags']
+    for entry in entries:
+        entry['model'] = f"tags/tag36h11_{entry['id']}"
+        if not (share/'worlds'/f"{entry['model']}.sdf").is_file():
+            raise RuntimeError(f"{path.name}: no board for tag {entry['id']} under worlds/tags/")
+    return entries
+
+
 def launch_scene(context):
     share = Path(get_package_share_directory('vlm_nav_sim'))
     world = share/'worlds'/'warehouse.sdf'
@@ -42,7 +56,7 @@ def launch_scene(context):
     # Objects placed in the world: a file of model, x, y, yaw (config/objects.yaml, or the file named by the launch
     # argument `objects`). A model is a path under worlds/ without .sdf. Each has collision geometry for the lidar and
     # the costmap. Adding or moving an object is a change to that file only (docs/guide_changed_scene.md).
-    for entry in objects_in(context, share):
+    for entry in objects_in(context, share) + tags_in(context, share):
         actions.append(Node(package='ros_gz_sim', executable='create',
                             arguments=['-world', 'warehouse', '-file', str(share/'worlds'/f"{entry['model']}.sdf"),
                                        '-x', str(entry['x']), '-y', str(entry['y']), '-z', '0.0',
@@ -52,4 +66,5 @@ def launch_scene(context):
 
 def generate_launch_description():
     return LaunchDescription([DeclareLaunchArgument('objects', default_value='objects.yaml'),
+                              DeclareLaunchArgument('tags', default_value='tags.yaml'),
                               OpaqueFunction(function=launch_scene)])

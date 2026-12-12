@@ -13,6 +13,7 @@ objects:
 ```
 
 - `objects.yaml` is the default scene (the six objects of `benchmark/scenarios.yaml`).
+- The two AprilTag boards of plan 33-K are not in this file: they come from `config/tags.yaml` (launch argument `tags:=`, empty for none), which the position correction reads too (docs/tag_localization.md). Moving a board means changing that file only.
 - `objects_heldout.yaml` adds the twelve held-out objects and decoys (`benchmark/scenarios_heldout.yaml`).
 - `objects_scene2.yaml` is a second world used by the second-scene test.
 - Pick a file with `SCENE_OBJECTS=objects_heldout.yaml docker compose ... up -d` (the compose file passes it as the launch

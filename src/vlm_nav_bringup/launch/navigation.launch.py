@@ -92,6 +92,14 @@ def launch_navigation(context):
         nodes.append(Node(package='robot_localization', executable='ekf_node', name='ekf_filter_node',
                           parameters=[str(share/'config/ekf.yaml')], remappings=[('odometry/filtered', '/ekf/filtered')],
                           output='screen'))
+    if not mapping and LaunchConfiguration('apriltag').perform(context) == 'true':
+        # Position corrections from AprilTag markers at known places (plan 33-K). Size = the black square of the tag.
+        nodes.append(Node(package='apriltag_ros', executable='apriltag_node', name='apriltag',
+                          parameters=[{'family': '36h11', 'size': 0.5, 'max_hamming': 0, 'use_sim_time': True}],
+                          remappings=[('image_rect', '/camera/color/image_raw'),
+                                      ('camera_info', '/camera/color/camera_info')], output='screen'))
+        nodes.append(Node(package='vlm_nav', executable='tag_localizer', name='tag_localizer',
+                          parameters=[{'tags_file': str(sim/'config/tags.yaml')}], output='screen'))
     slam = []
     if mapping:
         # slam_toolbox activates itself (its own launch file); Nav2's manager cannot bond with it.
@@ -144,6 +152,7 @@ def generate_launch_description():
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('ekf', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('apriltag', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove_teleop', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=launch_navigation),

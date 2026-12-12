@@ -21,6 +21,7 @@ artifacts/benchmark/*
 !artifacts/benchmark/safety-final/
 !artifacts/benchmark/nav-sweep-2026-12-12/
 !artifacts/benchmark/ekf-fusion-2026-12-12/
+!artifacts/benchmark/tag-correction-2026-12-12/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -29,6 +30,7 @@ artifacts/benchmark/depth-layer-final/*
 artifacts/benchmark/safety-final/*
 artifacts/benchmark/nav-sweep-2026-12-12/*
 artifacts/benchmark/ekf-fusion-2026-12-12/*
+artifacts/benchmark/tag-correction-2026-12-12/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -47,6 +49,9 @@ artifacts/benchmark/ekf-fusion-2026-12-12/*
 # EKF fusion comparison (plan 33-F): the report only
 !artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.json
 !artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.md
+# Marker correction test (plan 33-K): the report only
+!artifacts/benchmark/tag-correction-2026-12-12/tag_correction.json
+!artifacts/benchmark/tag-correction-2026-12-12/tag_correction.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/
