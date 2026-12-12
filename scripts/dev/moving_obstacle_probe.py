@@ -1,7 +1,8 @@
 """Plan 30-D.1/30-D.2: drive to a goal with Nav2 and record what the robot does. Runs in the application container.
 
 Prints STARTED when the goal is sent (the host starts the obstacle then), records 10 samples a second (speed,
-collision monitor action, pose, plan updates) and writes a JSON file. Usage: moving_obstacle_probe.py GX GY OUT.json
+collision monitor action, pose, plan updates) and the behaviour tree's node changes, and writes a JSON file.
+Usage: moving_obstacle_probe.py GX GY OUT.json [BEHAVIOR_TREE.xml] [TIMEOUT_S]
 """
 import json
 import math
@@ -11,7 +12,7 @@ import time
 import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav2_msgs.action import NavigateToPose
-from nav2_msgs.msg import CollisionMonitorState
+from nav2_msgs.msg import BehaviorTreeLog, CollisionMonitorState
 from nav_msgs.msg import Odometry, Path
 from rclpy.action import ActionClient
 from rclpy.node import Node
@@ -23,6 +24,10 @@ TIMEOUT_S = 120.0
 
 def main():
     goal_x, goal_y, out = float(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
+    tree = sys.argv[4] if len(sys.argv) > 4 else ""
+    timeout = float(sys.argv[5]) if len(sys.argv) > 5 else TIMEOUT_S
+    events = []
+    t0 = time.time()
     rclpy.init()
     node = Node("moving_obstacle_probe")
     state = {"v": 0.0, "pose": None, "yaw": 0.0, "action": 0, "plans": 0, "path_end": None}
@@ -43,6 +48,14 @@ def main():
     node.create_subscription(CollisionMonitorState, "/collision_monitor_state",
                              lambda m: state.update(action=m.action_type), qos_profile=10)
     node.create_subscription(Path, "/plan", on_plan, qos_profile=10)
+
+    def on_tree(message):
+        for change in message.event_log:
+            if change.current_status != change.previous_status:
+                events.append({"t": round(time.time() - t0, ndigits=2), "node": change.node_name,
+                               "from": change.previous_status, "to": change.current_status})
+
+    node.create_subscription(BehaviorTreeLog, "/behavior_tree_log", on_tree, qos_profile=10)
     client = ActionClient(node, NavigateToPose, "/navigate_to_pose")
     client.wait_for_server(10)
     for _ in range(20):
@@ -52,7 +65,9 @@ def main():
     goal.pose.header.frame_id = "map"
     goal.pose.pose.position.x, goal.pose.pose.position.y = goal_x, goal_y
     goal.pose.pose.orientation.w = 1.0
+    goal.behavior_tree = tree
     t0 = time.time()
+
     sent = client.send_goal_async(goal)
     rclpy.spin_until_future_complete(node, sent)
     handle = sent.result()
@@ -60,7 +75,7 @@ def main():
     print("STARTED", flush=True)
     result = handle.get_result_async()
     samples = []
-    while not result.done() and time.time() - t0 < TIMEOUT_S:
+    while not result.done() and time.time() - t0 < timeout:
         rclpy.spin_once(node, timeout_sec=0.05)
         if not samples or time.time() - t0 - samples[-1]["t"] >= 0.1:
             pose = state["pose"] or (0.0, 0.0)
@@ -76,7 +91,7 @@ def main():
         "goal": [goal_x, goal_y], "start": start, "end": end, "status": status, "reached": status == 4,
         "seconds": round(time.time() - t0, ndigits=1), "plan_updates": state["plans"],
         "end_error_m": None if end is None else round(math.hypot(end[0] - goal_x, end[1] - goal_y), ndigits=2),
-        "samples": samples,
+        "samples": samples, "tree": tree, "events": events,
     }
     json.dump(summary, open(out, "w"))
     print("DONE", status, flush=True)

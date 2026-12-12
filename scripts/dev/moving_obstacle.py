@@ -25,7 +25,7 @@ SIDE_M = 2.5
 COMPOSE = ["docker", "compose", "-f", "compose.yaml"]
 
 
-def make_to_world(map_pose, world_pose):
+def make_to_world(map_pose, world_pose, with_turn=False):
     """map = Rot(phi) * world + t from one robot pose in both frames; returns the map-to-world function."""
     phi = map_pose[2] - world_pose[2]
     tx = map_pose[0] - (world_pose[0] * math.cos(phi) - world_pose[1] * math.sin(phi))
@@ -34,7 +34,7 @@ def make_to_world(map_pose, world_pose):
     def to_world(x, y):
         dx, dy = x - tx, y - ty
         return dx * math.cos(phi) + dy * math.sin(phi), -dx * math.sin(phi) + dy * math.cos(phi)
-    return to_world
+    return (to_world, phi) if with_turn else to_world
 
 
 def run(command, service, background=False):

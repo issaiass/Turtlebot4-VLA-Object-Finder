@@ -1,0 +1,53 @@
+{
+ "date": "2026-12-11",
+ "goal": [
+  1.0,
+  8.0
+ ],
+ "status": 6,
+ "reached": false,
+ "seconds": 145.7,
+ "rounds": 6,
+ "back_outs": [
+  {
+   "start_s": 64.09,
+   "end_s": 71.7,
+   "result": "SUCCESS",
+   "moved_m": 0.21
+  },
+  {
+   "start_s": 78.66,
+   "end_s": 85.28,
+   "result": "SUCCESS",
+   "moved_m": 0.23
+  },
+  {
+   "start_s": 92.02,
+   "end_s": 98.43,
+   "result": "SUCCESS",
+   "moved_m": 0.27
+  },
+  {
+   "start_s": 105.37,
+   "end_s": 111.59,
+   "result": "SUCCESS",
+   "moved_m": 0.24
+  },
+  {
+   "start_s": 118.69,
+   "end_s": 125.11,
+   "result": "SUCCESS",
+   "moved_m": 0.27
+  },
+  {
+   "start_s": 132.02,
+   "end_s": 138.64,
+   "result": "SUCCESS",
+   "moved_m": 0.39
+  }
+ ],
+ "look_around_s": [
+  0.19,
+  12.41
+ ]
+}

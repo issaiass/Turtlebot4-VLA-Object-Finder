@@ -276,8 +276,8 @@ velocity_smoother:
     - 0.25
     - 0.0
     - 0.6
-    min_velocity:
-    - 0.0
+    min_velocity:  # x: reverse only as fast as the envelope's back-out speed (envelope.yaml); 0.0 made BackUp a no-op
+    - -0.05
     - 0.0
     - -0.6
     max_accel:  # the base accelerates at 0.4 m/s^2 and 0.6 rad/s^2 at most (measured, docs/identification.md)

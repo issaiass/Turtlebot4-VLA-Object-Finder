@@ -144,10 +144,15 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Tracing | Built: a span for each agent step, model answer, tool action and changing gateway request, written to `traces/<mission>.jsonl` and readable at `GET /api/missions/<id>/trace`; no prompt text or secret in spans. Tested on the mock world; no real mission traced yet; no OpenTelemetry exporter. | [docs/tracing_design.md](docs/tracing_design.md) |
 | Update, rollback and config-change log | Built: `scripts/runtime/update_images.sh` keeps the images before a build and rolls back (tried on the gateway); `config.jsonl` records every setting and `.env` change with old and new value, secrets only as `[secret]`. Image signing not done. | [docs/update_path.md](docs/update_path.md) |
 | Safety statement | Written: simulation only, not certified; how Stop, pause, approval, manual drive and the watchdogs compare with ISO 3691-4 and ISO 10218 concepts, and every gap. Not reviewed by a safety engineer. | [docs/safety.md](docs/safety.md) |
-| Foxglove reviewer layout | Built, off by default: read-only bridge on 127.0.0.1 and a saved layout; layout not yet opened in Foxglove Studio. | [docs/foxglove.md](docs/foxglove.md) |
+| Foxglove reviewer layout | Built, off by default: read-only bridge on 127.0.0.1 and a saved layout. Opened in Foxglove Studio on 2026-12-12 with live camera, map, costmaps and pose: [screenshot](docs/images/foxglove_reviewer_layout.png). The 90-second demo is not recorded yet. | [docs/foxglove.md](docs/foxglove.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
+
+<p align="center">
+  <img src="docs/images/foxglove_reviewer_layout.png" alt="Foxglove Studio showing the reviewer layout on the running simulation" width="800"><br>
+  <em>Foxglove Studio running the reviewer layout on the live simulation: camera, map with costmaps, and robot pose.</em>
+</p>
 
 ### Benchmark results
 

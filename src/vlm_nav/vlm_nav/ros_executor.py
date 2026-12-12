@@ -11,6 +11,7 @@ Unverified until the image is built and the simulation runs (see docs/validation
 
 import json
 import math
+import os
 import threading
 import time
 from pathlib import Path
@@ -45,6 +46,9 @@ POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal resul
 GOAL_CANCELED = 5
 HEALTH_TOPIC = "/vlm_nav/localization_health"
 HEALTH_PERIOD_S = 1.0
+# 30-B: the project behaviour tree for route stops, as installed in the Nav2 container. VLM_BT_XML="" turns it off
+# (Nav2's default tree then drives every goal).
+BEHAVIOR_TREE = "/ws/install/vlm_nav_bringup/share/vlm_nav_bringup/config/behavior_trees/vlm_navigate_to_pose.xml"
 
 
 def _yaw(orientation):
@@ -63,6 +67,7 @@ class RosExecutor:
     def __init__(self, zone_poses, inference_url, photo_dir, clearance=0.45, home=(0.0, 0.0), clock=time.monotonic,
                  areas=None):
         self.zone_poses = dict(zone_poses)
+        self.behavior_tree = os.environ.get("VLM_BT_XML", BEHAVIOR_TREE)
         self.areas = areas  # areas.Areas: a stop inside a keep-out area is refused (plan 30-Z)
         self.clearance = clearance
         self.home = home
@@ -224,6 +229,7 @@ class RosExecutor:
             return self._fault(fault)
         goal = NavigateToPose.Goal()
         goal.pose = _pose(stop.x, stop.y, stop.yaw)
+        goal.behavior_tree = self.behavior_tree  # empty: Nav2 uses its default tree
         handle = self._wait(self._nav.send_goal_async(goal))
         if not handle.accepted:
             return False

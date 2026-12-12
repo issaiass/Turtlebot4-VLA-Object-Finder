@@ -2458,3 +2458,7 @@ Plan 30-Z; design in `docs/keepout_and_slow_areas.md`. Simulation, the applicati
 ## 30-D moving obstacle (2026-12-11): passed
 
 Design, results and limits in `docs/moving_obstacle.md`. A 0.5 m box walks across the planned route at 0.4 m/s. Three runs: the robot stopped 3.7 to 4.3 s (collision monitor `approach`), resumed and reached the goal each time; the baseline without the box did not react. It stopped and resumed; it did not replan. Closest approach is not measured (no box position, no contact sensor). A first run reacted to nothing because the map-to-world constants were stale; the script now reads the transform at the start.
+
+## 30-B project behaviour tree (2026-12-11): passed
+
+Design, results and limits in `docs/behavior_tree.md`. A goal inside a closed ring of boxes: goal check passed, the look-around turn ran 12.2 s, the robot stopped 2.1 m from the goal when the ring entered the costmap, then six recovery rounds (clear, back out 0.21 to 0.39 m, wait, turn) and the goal failed (status 6) at 145.7 s. Before the fix the back-out did not move: `velocity_smoother` `min_velocity` x was 0.0, so Nav2's BackUp (also in Nav2's default tree) ran its 10 s without moving. A first test with a wall across the floor never reached the recovery branch (the planner routed around the unseen ends) and was replaced.

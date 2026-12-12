@@ -25,11 +25,11 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Done** | 15 | 0 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Done** | 6 | 0 | 0 |
-| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 3 | 3 | 0 |
+| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 5 | 1 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
-| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **In progress** | 9 | 3 | 3 |
+| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **In progress** | 11 | 1 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
@@ -37,7 +37,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **167** | **49** | **37** |
+| | **Total (lowest-level items)** | | | **171** | **45** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -289,9 +289,9 @@ As a reviewer, I want to inspect the robot in a standard tool.
 | Task | Subtask | Status |
 |---|---|---|
 | Tasks | 26-F.1 Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Done |
-| Tasks | 26-F.2 Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending |
+| Tasks | 26-F.2 Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Done |
 | Tasks | 26-F.3 Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done |
-| Tasks | 26-F.4 Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending |
+| Tasks | 26-F.4 Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Done |
 | Tasks | 26-F.5 Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
 | Tasks | 26-F.6 README: link the layout file and explain how to open it | Done |
 
@@ -367,8 +367,8 @@ As an operator, I want safe navigation in a busy warehouse.
 | 30.2 Localization health and recovery | 30-L.4 Test: a forced localization fault stops the robot and records the reason | Done |
 | 30.3 Dynamic and people-aware navigation | 30-D.1 Simulated moving obstacle (a person or forklift) crosses the planned path | Done |
 | 30.3 Dynamic and people-aware navigation | 30-D.2 Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Done |
-| 30.4 Custom behaviour tree | 30-B.1 Project behaviour tree: look for the target before moving, and back out when blocked | Pending |
-| 30.4 Custom behaviour tree | 30-B.2 Test: the tree runs the recovery branch when a path is blocked | Pending |
+| 30.4 Custom behaviour tree | 30-B.1 Project behaviour tree: look for the target before moving, and back out when blocked | Done |
+| 30.4 Custom behaviour tree | 30-B.2 Test: the tree runs the recovery branch when a path is blocked | Done |
 | 30.5 Docking and battery | 30-X.1 Check whether the simulator models the battery; if not, add a simple battery model | Later / optional |
 | 30.5 Docking and battery | 30-X.2 Return home to charge below a set level | Later / optional |
 | 30.7 Navigation parameter benchmark | 30-P.1 Sweep speed, inflation, and goal tolerance; add the results to the benchmark (epic 11) | Pending |

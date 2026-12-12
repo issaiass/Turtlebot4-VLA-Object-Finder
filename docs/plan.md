@@ -834,9 +834,9 @@ Mission motion still goes through the approval rule (section 5) and section 22.
 | Task | Work | Status |
 |---|---|---|
 | 26-F.1 | Add `foxglove_bridge` to the application container, port bound to localhost, off by default | Done 2026-12-08 (in the image, port 8765 on 127.0.0.1, off by default; [foxglove.md](foxglove.md)) |
-| 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Pending (file written 2026-12-08: `foxglove/reviewer_layout.json`; not yet opened in Foxglove Studio) |
+| 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Done 2026-12-12 (`foxglove/reviewer_layout.json`, imported in Foxglove Studio by the operator; screenshot `docs/images/foxglove_reviewer_layout.png`) |
 | 26-F.3 | Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done 2026-12-08 (panel present; the bridge accepts no publishing unless `FOXGLOVE_TELEOP=true`, and then only `/cmd_vel_teleop`, which drives nothing) |
-| 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Pending (partly done 2026-12-08: LAN address refused, topics advertised and read-only capabilities seen live; layout load and live data in Studio not seen) |
+| 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Done 2026-12-12 (LAN address refused 2026-12-08; on 2026-12-12 Studio connected to `ws://localhost:8765` with `reviewer_layout`: camera image, 3D view with map and costmaps, `/amcl_pose` message; screenshot in `docs/images/`) |
 | 26-F.5 | Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
 | 26-F.6 | README: link the layout file and explain how to open it | Done 2026-12-08 (README and foxglove.md) |
 
@@ -1023,8 +1023,8 @@ Items 5 and 6 are later options because they depend on simulator or hardware fea
 
 | Task | Work | Status |
 |---|---|---|
-| 30-B.1 | Project behaviour tree: look for the target before moving, and back out when blocked | Pending |
-| 30-B.2 | Test: the tree runs the recovery branch when a path is blocked | Pending |
+| 30-B.1 | Project behaviour tree: look for the target before moving, and back out when blocked | Done 2026-12-11: stock-node tree (goal check, 360 degree look-around, replanning, back-out recovery), used for route stops; `docs/behavior_tree.md`. Look means a turn, not the VLM (operator's choice). Found and fixed: the smoother cut every reverse command |
+| 30-B.2 | Test: the tree runs the recovery branch when a path is blocked | Done 2026-12-11: sealed goal, 6 recovery rounds with back-outs of 0.21 to 0.39 m, goal failed after the sixth; `test_behavior_tree.py` (7 tests) and `docs/behavior_tree_blocked_path_result.json` |
 
 ### 30.5 Docking and battery (item 5, later option)
 

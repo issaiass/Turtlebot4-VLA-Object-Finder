@@ -36,6 +36,10 @@ by being on the robot PC (or an SSH tunnel), not by the PIN. A reviewer's PIN ro
 
 ## Checked
 
+![Foxglove Studio with the reviewer layout connected to the simulation](images/foxglove_reviewer_layout.png)
+
+Foxglove Studio (desktop app) on the robot PC, 2026-12-12 (picture retaken after the simulation restart): connected to `ws://localhost:8765`, layout `reviewer_layout` imported from `foxglove/reviewer_layout.json`. The camera image, the 3D view (map, costmaps, footprint, scan) and the `/amcl_pose` message are live; the Teleop panel says "Connect to a data source that supports publishing" because the bridge is read-only; the collision-state panel shows "Waiting for next message" because the monitor publishes only when it acts.
+
 - `foxglove_bridge` 3.6.3 is in the application image (it adds to the image; rebuild and re-sign).
 - Live: with the flag on the bridge advertised exactly the whitelisted topics (plus its own `/foxglove_bridge/sysinfo`); with `FOXGLOVE_TELEOP=true` the capabilities became `clientPublish, time`; with the flag off port 8765 is closed.
 - Tests: the layout reads only whitelisted topics, the teleop panel uses `/cmd_vel_teleop` and `/cmd_vel` is not whitelisted, and the flags default to off and the address to `127.0.0.1`.
