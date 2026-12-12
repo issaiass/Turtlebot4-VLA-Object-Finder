@@ -331,10 +331,11 @@ def main(argv=None):
     import rclpy
     from werkzeug.serving import make_server
 
+    from vlm_nav.areas import read_areas
     from vlm_nav.robot_agent import RobotExecutor
 
     rclpy.init(args=ros_args)
-    executor = RobotExecutor(zones, args.inference, envelope=envelope)
+    executor = RobotExecutor(zones, args.inference, envelope=envelope, areas=read_areas(args.zones))
     try:
         try:
             executor.wait_ready()

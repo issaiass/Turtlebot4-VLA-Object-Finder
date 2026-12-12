@@ -9,3 +9,20 @@ zones:
     x: 1.0
     y: 0.0
     yaw: 0.0
+# No-go and slow areas (plan 30-Z), rectangles in the map frame. Approved by the operator on 2026-12-11.
+# keepout: the robot never enters (Nav2 keepout filter, and a stop inside is refused before it is sent).
+# slow: the robot is held to limit_mps inside (Nav2 speed filter).
+areas:
+  keepout:
+    aisle B mouth:
+      x_min: -0.9
+      x_max: 5.0
+      y_min: -6.0
+      y_max: -4.5
+  slow:
+    aisle B:
+      x_min: -0.9
+      x_max: 5.0
+      y_min: -21.0
+      y_max: -6.0
+      limit_mps: 0.15

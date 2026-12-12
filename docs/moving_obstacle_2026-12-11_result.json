@@ -1,0 +1,116 @@
+{
+ "date": "2026-12-11",
+ "scenario": "dock to central crossing (4.7 m), a 0.5 m x 0.5 m x 1.7 m box walks across the route at 0.4 m/s",
+ "runs": [
+  {
+   "goal": [
+    1.0,
+    0.0
+   ],
+   "start": [
+    -2.78,
+    -0.86
+   ],
+   "end": [
+    1.09,
+    0.14
+   ],
+   "status": 4,
+   "reached": true,
+   "seconds": 41.3,
+   "plan_updates": 41,
+   "end_error_m": 0.17,
+   "obstacle": true,
+   "reacted": true,
+   "stopped_s": 3.8,
+   "slowed_s": 3.9,
+   "resumed": true,
+   "monitor_actions": [
+    "approach"
+   ],
+   "cruise_mps": 0.2
+  },
+  {
+   "goal": [
+    1.0,
+    0.0
+   ],
+   "start": [
+    -2.81,
+    -0.81
+   ],
+   "end": [
+    1.22,
+    0.15
+   ],
+   "status": 4,
+   "reached": true,
+   "seconds": 61.3,
+   "plan_updates": 58,
+   "end_error_m": 0.27,
+   "obstacle": true,
+   "reacted": true,
+   "stopped_s": 4.3,
+   "slowed_s": 4.7,
+   "resumed": true,
+   "monitor_actions": [
+    "approach"
+   ],
+   "cruise_mps": 0.2
+  },
+  {
+   "goal": [
+    1.0,
+    0.0
+   ],
+   "start": [
+    -2.83,
+    -0.96
+   ],
+   "end": [
+    1.32,
+    0.16
+   ],
+   "status": 4,
+   "reached": true,
+   "seconds": 51.8,
+   "plan_updates": 48,
+   "end_error_m": 0.36,
+   "obstacle": true,
+   "reacted": true,
+   "stopped_s": 3.7,
+   "slowed_s": 4.1,
+   "resumed": true,
+   "monitor_actions": [
+    "approach"
+   ],
+   "cruise_mps": 0.2
+  },
+  {
+   "goal": [
+    1.0,
+    0.0
+   ],
+   "start": [
+    -2.94,
+    -0.82
+   ],
+   "end": [
+    1.17,
+    0.21
+   ],
+   "status": 4,
+   "reached": true,
+   "seconds": 34.5,
+   "plan_updates": 33,
+   "end_error_m": 0.27,
+   "obstacle": false,
+   "reacted": false,
+   "stopped_s": 0.0,
+   "slowed_s": 0.0,
+   "resumed": false,
+   "monitor_actions": [],
+   "cruise_mps": 0.2
+  }
+ ]
+}

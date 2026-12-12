@@ -40,6 +40,7 @@ from tf2_geometry_msgs import do_transform_point
 from tf2_ros import Buffer, TransformListener
 
 from vlm_nav import detection_marks, retention
+from vlm_nav.areas import read_areas
 from vlm_nav.agent_loop import AgentLoop
 from vlm_nav.agent_goal import query_text
 from vlm_nav.envelope import EnvelopeError, load_checked
@@ -119,10 +120,12 @@ class RobotExecutor(Node):
     confirm_sightings = True  # noisy real sightings need a second agreeing one (agent_loop._confirms)
 
     def __init__(
-        self, zones, inference_url, seed=0, search_clearance=0.45, photo_dir="/ws/agent_photos", envelope=None
+        self, zones, inference_url, seed=0, search_clearance=0.45, photo_dir="/ws/agent_photos", envelope=None,
+        areas=None,
     ):
         super().__init__("agent_executor")
         self._envelope = envelope
+        self._areas = areas  # areas.Areas: no drive to a point inside a keep-out area (plan 30-Z)
         self.photo_dir = Path(photo_dir)
         self.photo_dir.mkdir(parents=True, exist_ok=True)
         days = int(os.environ.get("RETENTION_DAYS", "30") or 0)
@@ -591,6 +594,11 @@ class RobotExecutor(Node):
         if self._envelope is not None and not self._envelope.inside(float(target[0]), float(target[1])):
             self.get_logger().warning(f"navigate: ({target[0]:.2f}, {target[1]:.2f}) is outside the envelope; refused")
             return False
+        keepout = None if self._areas is None else self._areas.keepout_at(float(target[0]), float(target[1]))
+        if keepout is not None:
+            where = f"({target[0]:.2f}, {target[1]:.2f})"
+            self.get_logger().warning(f"navigate: {where} is in the keep-out area {keepout!r}; refused")
+            return False
         start = self._odom_xy
         outcome = self._navigate_once(target)
         if outcome == "succeeded":
@@ -1027,7 +1035,7 @@ def main(argv=None):
     zones = load_zones(args.zones)
     envelope = load_checked(args.envelope, zones, nav2_path=args.nav2)
     rclpy.init()
-    executor = RobotExecutor(zones, args.url, seed=args.seed, envelope=envelope)
+    executor = RobotExecutor(zones, args.url, seed=args.seed, envelope=envelope, areas=read_areas(args.zones))
     try:
         executor.wait_ready()
         if args.trials:

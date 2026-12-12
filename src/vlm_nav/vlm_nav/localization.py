@@ -50,6 +50,8 @@ class LocalizationHealth:
     def observe_odom(self, x, y, yaw):
         with self._lock:
             self._odom = (x, y, yaw)
+            if self._amcl is not None and self._amcl_odom is None:
+                self._amcl_odom = self._odom  # AMCL's latched pose came first: the first odometry is its baseline
 
     def observe_amcl(self, now, x, y, yaw, var_x, var_y, var_yaw):
         with self._lock:
@@ -73,6 +75,8 @@ class LocalizationHealth:
                 return ""  # no odometry yet: nothing to compare with
             if self._amcl is None:
                 return "no AMCL pose yet while the odometry runs"  # not latched: it clears when AMCL starts
+            if self._amcl_odom is None:
+                return ""  # unreachable while observe_odom sets the baseline; never subtract from None
             silent = now - self._amcl[0]
             moved = math.hypot(self._odom[0] - self._amcl_odom[0], self._odom[1] - self._amcl_odom[1])
             turned = abs(_wrap(self._odom[2] - self._amcl_odom[2]))

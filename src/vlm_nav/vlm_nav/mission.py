@@ -200,6 +200,7 @@ class Mission:
     log: EventLog = None
     report_path: str = None
     goal: object = None  # agent_goal.MissionGoal for agent missions
+    goal_limits: dict = None  # the agent's limits and the zones it may visit, shown on the goal card (28-G.3)
     landmarks: dict = field(default_factory=dict)
     approve_actions: bool = False  # agent missions: every action waits for the operator (task 28-G.5)
     sighting_policy: str = "flag"  # agent missions: flag = use an unnamed-identity sighting and say so; ask = ask first

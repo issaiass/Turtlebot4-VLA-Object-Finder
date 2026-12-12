@@ -2439,3 +2439,22 @@ Rules and limits: `docs/localization_health.md`. Unit tests: `test_localization.
 - Normal drive home to dock: 53 reports, no fault; largest spread while moving 0.317 m and 0.179 rad.
 - Forced fault (AMCL deactivated during a drive): the flag went unhealthy about 2 s later, the robot stopped, the mission paused with `LOCALIZATION_LOST`, and the stop stayed pending.
 - Recovery: AMCL reactivated, position seeded and confirmed, flag healthy, Resume finished the stop and the mission.
+
+## 30-Z keep-out and slow areas (2026-12-11)
+
+Plan 30-Z; design in `docs/keepout_and_slow_areas.md`. Simulation, the application container rebuilt and restarted with the masks.
+
+| Check | Result |
+|---|---|
+| Unit tests (`test_areas.py`, 20) and the full suite | areas file read and refused when wrong; a stop or route stop inside a keep-out area refused with `WAYPOINT_IN_KEEP_OUT` before any leg is planned; the masks draw the same rectangles; the filters are added last to the costmaps. Full suite 1152 passed, 1 skipped, before the speed change and the localization fix |
+| Nodes after launch | keepout and speed mask servers, both filter info servers, both costmaps: all active |
+| Keep-out in the global costmap | cost 100 at (2, -5) in the mouth; 0 in the aisle and in open floor |
+| Path through the mouth | straight line 5 m; planned path 42.3 m with no pose inside the area |
+| Goal inside the area | the planner ends at the edge (1.5 m): the software check is the refusal |
+| Slow lane, dock to (2, -15) and back | 0.20 m/s outside, 0.15 m/s inside; the first percentage version gave 0.12, and a 'no limit' of 0.25 raised the cruise to 0.25: both fixed and measured again |
+| Full suite | 1157 passed, 1 skipped |
+| Found on the restart | `/api/status` returned 500 when AMCL's latched pose arrived before any odometry (`LocalizationHealth.check` subtracted from None): fixed and tested; found by the restart, not by a test |
+
+## 30-D moving obstacle (2026-12-11): passed
+
+Design, results and limits in `docs/moving_obstacle.md`. A 0.5 m box walks across the planned route at 0.4 m/s. Three runs: the robot stopped 3.7 to 4.3 s (collision monitor `approach`), resumed and reached the goal each time; the baseline without the box did not react. It stopped and resumed; it did not replan. Closest approach is not measured (no box position, no contact sensor). A first run reacted to nothing because the map-to-world constants were stale; the script now reads the transform at the start.

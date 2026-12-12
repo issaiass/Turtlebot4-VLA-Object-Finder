@@ -34,7 +34,7 @@ from vlm_nav.localization import LocalizationHealth
 from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
 from vlm_nav.photos import unused_path
-from vlm_nav.plan import OccupancyView, validate_route
+from vlm_nav.plan import OccupancyView, check_keepout, validate_route
 from vlm_nav.reasons import LOCALIZATION_LOST, RejectedInput, WAYPOINT_UNREACHABLE
 from vlm_nav.start_position_client import StartPositionClient
 
@@ -60,8 +60,10 @@ def _pose(x, y, yaw, frame="map"):
 
 
 class RosExecutor:
-    def __init__(self, zone_poses, inference_url, photo_dir, clearance=0.45, home=(0.0, 0.0), clock=time.monotonic):
+    def __init__(self, zone_poses, inference_url, photo_dir, clearance=0.45, home=(0.0, 0.0), clock=time.monotonic,
+                 areas=None):
         self.zone_poses = dict(zone_poses)
+        self.areas = areas  # areas.Areas: a stop inside a keep-out area is refused (plan 30-Z)
         self.clearance = clearance
         self.home = home
         self.photo_dir = Path(photo_dir)
@@ -77,6 +79,7 @@ class RosExecutor:
         self.health = LocalizationHealth()  # 30-L: AMCL against the odometry; refuses motion while it is faulty
         self.last_navigate_note = ""
         self.last_navigate_fault = ""  # LOCALIZATION_LOST when the last navigate stopped for it
+        self.last_navigate_refusal = ""  # WAYPOINT_IN_KEEP_OUT when the last navigate was refused for the stop's place
         self._lock = threading.Lock()
         rclpy.init()
         self.node = Node("mission_executor")
@@ -123,10 +126,14 @@ class RosExecutor:
         position = msg.pose.pose.position
         self.health.observe_odom(position.x, position.y, _yaw(msg.pose.pose.orientation))
 
-    def _publish_health(self):
+    def localization_report(self):
+        """The health flag, for the status bar. The rules run here too, so a stall shows while the robot is idle."""
         now = self.clock()
-        self.health.check(now)  # the rules run on their own too: a stall is seen while the robot is idle
-        self._health_pub.publish(String(data=json.dumps(self.health.report(now))))
+        self.health.check(now)
+        return self.health.report(now)
+
+    def _publish_health(self):
+        self._health_pub.publish(String(data=json.dumps(self.localization_report())))
 
     def _on_map(self, msg):
         with self._lock:
@@ -177,7 +184,7 @@ class RosExecutor:
             outcome = self._wait(handle.get_result_async()).result
             return outcome.error_code == 0 and len(outcome.path.poses) > 0
 
-        return validate_route(proposed, view, self.clearance, start=None, reachable=reachable)
+        return validate_route(proposed, view, self.clearance, start=None, reachable=reachable, areas=self.areas)
 
     # --- tools ----------------------------------------------------------------
     def plan(self, prompt):
@@ -204,6 +211,12 @@ class RosExecutor:
 
     def navigate(self, stop):
         self.last_navigate_fault = ""
+        self.last_navigate_refusal = ""
+        try:
+            check_keepout(stop.x, stop.y, self.areas)  # before anything is sent to Nav2
+        except RejectedInput as refused:
+            self.last_navigate_refusal, self.last_navigate_note = refused.code, refused.message
+            return False
         if not self._nav.server_is_ready():
             return False
         fault = self.health.check(self.clock())

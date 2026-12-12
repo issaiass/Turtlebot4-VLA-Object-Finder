@@ -379,6 +379,25 @@ def test_status_tells_the_mode_and_whether_the_robot_is_ready(client):
     assert status["robot"] == {"ready": True, "reason": ""}
 
 
+def test_a_localization_fault_is_on_the_status_and_the_robot_is_not_ready(client):
+    """30-L: the status bar shows the flag, and the robot is not ready while AMCL and the odometry disagree."""
+    login(client)
+    service = client.application.config["service"]
+    fault = "AMCL has not updated for 2.1 s while the robot moved 0.30 m and turned 0 degrees"
+    service.executor.localization_report = lambda: {
+        "healthy": False, "fault": fault, "amcl_age_s": 2.1, "spread_m_rad": [0.04, 0.05],
+    }
+    status = client.get("/api/status").get_json()
+    assert status["localization"]["healthy"] is False
+    assert status["robot"] == {"ready": False, "reason": fault}
+
+
+def test_a_mock_run_has_no_localization_flag_and_the_robot_is_ready(client):
+    login(client)
+    status = client.get("/api/status").get_json()
+    assert status["localization"] is None and status["robot"]["ready"] is True
+
+
 def test_the_page_has_four_tabs_a_status_bar_and_every_mission_control(client):
     """24-S.1, 24-S.2, 24-S.4: the shell and the controls that must stay on the Mission tab."""
     import re
@@ -388,7 +407,7 @@ def test_the_page_has_four_tabs_a_status_bar_and_every_mission_control(client):
     assert len(ids) == len(set(ids)), "an id is used twice"
     for tab in ("mission", "navigator", "reports", "photos"):
         assert f'href="#{tab}"' in page and f'id="tab-{tab}"' in page
-    for bar in ("statusbar", "sb-mode", "sb-robot", "sb-mission", "sb-event"):
+    for bar in ("statusbar", "sb-mode", "sb-robot", "sb-mission", "sb-localization", "sb-event"):
         assert f'id="{bar}"' in page
     mission_tab = page[page.index('id="tab-mission"'):page.index('id="tab-navigator"')]
     for control in ("text", "compose", "mic", "flow", "route-card", "approve", "deny", "run", "stop", "resume",

@@ -97,3 +97,35 @@ def test_ending_a_paused_mission_lets_the_next_one_be_approved(tmp_path):
     service.stop(first.id)
     assert client.post(f"/api/missions/{first.id}/cancel").get_json()["state"] == "cancelled"
     assert approved(service).state is State.RUNNING
+
+
+def test_the_goal_card_shows_the_limits_and_zones_before_approval(tmp_path):
+    """28-G.3 on the goal card: the operator sees what the agent may do before approving the goal."""
+    from types import SimpleNamespace
+
+    agent = agent_world(tmp_path)
+    agent.envelope = lambda: SimpleNamespace(
+        zones=("home dock", "central crossing"), max_steps=40, max_seconds=2400.0, search_seconds=180.0
+    )
+    service = MissionService(tmp_path, GoalPlanner(list(ZONES)))
+    app = create_app(
+        service,
+        Settings(tmp_path / "s.json"),
+        hash_pin("000111"),
+        list(ZONES.items()),
+        report_dir=tmp_path / "r",
+        web_root=WEB,
+        enforce_lan=False,
+        background=False,
+        agent_executor=agent,
+    )
+    client = app.test_client()
+    client.post("/api/login", json={"pin": "000111"})
+    created = client.post("/api/agent/missions", json={"text": "find the red chair"}).get_json()
+    assert created["state"] == "approving"
+    assert created["goal_limits"] == {
+        "max_steps": 40, "max_minutes": 40.0, "search_minutes": 3.0, "zones": ["home dock", "central crossing"],
+    }
+    script = (WEB / "static" / "mission.js").read_text()
+    assert "goal-limits" in script and "per search" in script
+    assert 'id="goal-limits"' in (WEB / "templates" / "mission.html").read_text()

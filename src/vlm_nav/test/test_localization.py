@@ -154,3 +154,14 @@ def test_a_failed_goal_with_amcl_alive_is_a_navigation_failure_after_the_wait():
         amcl(h, now=clock[0], x=0.0, y=0.0)  # AMCL keeps publishing
 
     assert h.verdict(lambda: clock[0], pause) == ""
+
+
+def test_the_latched_amcl_pose_arriving_before_any_odometry_is_not_a_crash():
+    """After a restart AMCL's latched pose can come first; the first odometry then becomes the baseline."""
+    h = LocalizationHealth()
+    amcl(h, now=0.0, x=0.0, y=0.0)
+    assert h.check(0.1) == ""  # no odometry yet
+    h.observe_odom(x=5.0, y=5.0, yaw=0.0)
+    assert h.check(0.2) == ""  # the odometry's own origin is not a movement since the pose
+    h.observe_odom(x=5.4, y=5.0, yaw=0.0)
+    assert "moved 0.40 m" in h.check(3.0)  # and a later stall is still caught

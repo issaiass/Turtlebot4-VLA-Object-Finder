@@ -105,6 +105,12 @@
     const robot = status.robot || { ready: true, reason: '' };
     barPill('sb-robot', robot.ready ? 'robot: ready' : 'robot: not ready', robot.ready ? 'ok' : 'bad');
     $('sb-robot').title = robot.reason || '';
+    // 30-L: the robot does not move while AMCL and the odometry disagree; the pill says why.
+    const loc = status.localization;
+    if (!loc) barPill('sb-localization', 'localization: not measured', '');
+    else if (loc.healthy) barPill('sb-localization', 'localization: ok', 'ok');
+    else barPill('sb-localization', 'localization: LOST', 'bad');
+    $('sb-localization').title = loc && !loc.healthy ? loc.fault : (loc ? 'AMCL agrees with the odometry' : '');
     barPill('sb-role', 'role: ' + (status.role || '?'), status.role === 'reviewer' ? 'warn' : '');
     $('sb-role').title = status.role === 'reviewer' ? 'Read only: this session cannot change anything.' : '';
     const id = state.mission ? state.mission.id : status.active_mission;
@@ -227,6 +233,12 @@
         li.textContent = 'Find: ' + name;
         list.appendChild(li);
       });
+      const lim = m.goal_limits;
+      $('goal-limits').hidden = !lim;
+      if (lim) {  // 28-G.3: the envelope the agent runs in, so the operator sees the limits before approving
+        $('goal-limits').textContent = 'Limits: at most ' + lim.max_steps + ' steps and ' + lim.max_minutes
+          + ' minutes in all; ' + lim.search_minutes + ' minutes per search. It may visit: ' + lim.zones.join(', ') + '.';
+      }
       $('goal-end').textContent = (m.end_actions.length ? 'Afterwards: ' + m.end_actions.join(', then ') : 'Nothing afterwards.')
         + (m.approve_actions ? ' Each action will wait for your approval.' : '')
         + (m.sighting_policy === 'ask' ? ' A sighting whose identity was not named will wait for your answer.'

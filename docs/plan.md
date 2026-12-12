@@ -350,7 +350,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 6 Web UI | Mostly done: phone-width layout, agent step cards, rejected-inputs panel, settings panel (2026-11-29). Open: flow graph, replay, handoff (section 12) | Log 2026-11-29 |
 | 7 Reports and email | Done: PDF built per stop with summary; sent once after approval | Log 2026-11-26 and 2026-11-28 |
 | 8 Containers and docs | Done: clean-checkout test passed and lint tools added (2026-11-29) | Log 2026-11-29 |
-| 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Open: second-PC and phone tests on the LAN | Log 2026-11-28 |
+| 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Second-PC LAN check passed (2026-12-08, `lan_check.py`). Open: phone test on the LAN | Log 2026-11-28 |
 | SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Fixed 2026-12-06: `scan_queue_size: 20` in `slam.yaml`. With the default queue (1) the map had 0 known cells after a 1.7 m move; with 20 it had 9176 | Log 2026-11-29 and 2026-12-06 |
 | AMCL stall with `base_footprint` (2026-12-10) | Fixed 2026-12-10: AMCL's base frame was `base_footprint`, which this robot's TF tree does not have, so AMCL stopped publishing while the robot moved. Now `base_link`. A stall now shows as a localization fault ([localization_health.md](localization_health.md)) | Log 2026-12-10 |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
@@ -999,9 +999,9 @@ Items 5 and 6 are later options because they depend on simulator or hardware fea
 
 | Task | Work | Status |
 |---|---|---|
-| 30-Z.1 | Keep-out filter from the no-go areas in `zones.yaml`, applied to the Nav2 costmap | Pending |
-| 30-Z.2 | Speed filter for slow lanes, from the same zone file | Pending |
-| 30-Z.3 | Test: a goal inside a keep-out zone is refused before it is sent; the robot slows in a slow lane | Pending |
+| 30-Z.1 | Keep-out filter from the no-go areas in `zones.yaml`, applied to the Nav2 costmap | Done 2026-12-11: `areas` in `zones.yaml` (approved by the operator), mask and filter nodes made at launch, cost 100 at the mouth in the global costmap; `docs/keepout_and_slow_areas.md` |
+| 30-Z.2 | Speed filter for slow lanes, from the same zone file | Done 2026-12-11: absolute limit in m/s from the same file; measured 0.15 m/s in the lane and 0.20 m/s outside |
+| 30-Z.3 | Test: a goal inside a keep-out zone is refused before it is sent; the robot slows in a slow lane | Done 2026-12-11: `test_areas.py` (20 tests) for the refusal, the masks and the filter set-up; live runs in the validation record |
 
 ### 30.2 Localization health and recovery (item 2)
 
@@ -1016,8 +1016,8 @@ Items 5 and 6 are later options because they depend on simulator or hardware fea
 
 | Task | Work | Status |
 |---|---|---|
-| 30-D.1 | Simulated moving obstacle (a person or forklift) crosses the planned path | Pending |
-| 30-D.2 | Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Pending |
+| 30-D.1 | Simulated moving obstacle (a person or forklift) crosses the planned path | Done 2026-12-11: a 0.5 m box walks across the route at 0.4 m/s (`scripts/dev/moving_obstacle*.py`); `docs/moving_obstacle.md` |
+| 30-D.2 | Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Done 2026-12-11: 3 of 3 runs stopped 3.7 to 4.3 s and resumed to the goal; no reaction without the box; `test_obstacle_reaction.py` (5 tests) and `docs/moving_obstacle_2026-12-11_result.json` |
 
 ### 30.4 Custom behaviour tree (item 4)
 

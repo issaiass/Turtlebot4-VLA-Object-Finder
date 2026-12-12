@@ -484,6 +484,12 @@ class MissionService:
         self.journal.record(mission.id, "position", "rejected", reason=POSITION_UNCONFIRMED, detail=detail)
         raise RejectedInput(POSITION_UNCONFIRMED, message)
 
+    def localization(self):
+        """30-L: the localization health report, or None for an executor without one (mock runs)."""
+        if not hasattr(self.executor, "localization_report"):
+            return None
+        return self.executor.localization_report()
+
     def confirm_start_position(self, confirmed):
         """The operator confirms the assumed position. Needs an explicit yes."""
         if confirmed is not True:
@@ -580,10 +586,9 @@ class MissionService:
                 return (f"Localization lost before stop {stop.id}: {note}. The mission waits for the operator; "
                         "Resume visits this stop again.", fault)
             stop.status = "unreachable"  # 31-RP.2: no route reaches this stop
-            self.journal.record(
-                mission.id, "robot", "rejected", reason="WAYPOINT_UNREACHABLE", detail={"stop_id": stop.id}
-            )
-            return (f"Stop {stop.id} is unreachable; the mission waits for the operator.", "WAYPOINT_UNREACHABLE")
+            reason = getattr(self.executor, "last_navigate_refusal", "") or "WAYPOINT_UNREACHABLE"  # 30-Z: keep-out
+            self.journal.record(mission.id, "robot", "rejected", reason=reason, detail={"stop_id": stop.id})
+            return (f"Stop {stop.id} is unreachable; the mission waits for the operator.", reason)
         mission.log.append("tool.result", {"tool": "navigate_to", "ok": True, "stop_id": stop.id})
         photo = self.executor.photo(stop)
         if not mission.labels:

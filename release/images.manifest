@@ -1,5 +1,5 @@
 vlm-images-manifest v1
-created: 2026-12-10T13:45:36Z
+created: 2026-12-10T23:14:53Z
 vlm-workshop-audio:local sha256:4c99df663bd01aaed961e13f0b6648f58cc57942ae5266e606c58da01a08f472
-vlm-workshop-ros:local sha256:2fecd557bc74eaae793f755e15dceb59af8d1637d4c729a6d9f2c251abb589d0
+vlm-workshop-ros:local sha256:bcb6815f9f3738f2045489e86bdc488184da68bf3e605469483f847ed78eb965
 vlm-workshop-search:local sha256:4c2f4ddfbb74d4239a5e2d81cff4b057954ea18aeaf236e9225701c71f1a6c2d

@@ -1,4 +1,4 @@
-# Backlog by status (snapshot 2026-12-10)
+# Backlog by status (snapshot 2026-12-04)
 
 Generated from [plan.md](plan.md), which stays the source of truth. The user stories were written for this list;
 the plan does not contain them. Epics "R" and "12" group items the plan does not number as epics.
@@ -15,7 +15,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **In progress** | 1 | 3 | 0 |
 | 7 | Reports and email | an operator, I want a PDF report I can email | **Done** | 1 | 0 | 0 |
 | 8 | Containers and docs | a new user, I want it to run from a clean checkout with Docker | **Done** | 1 | 0 | 0 |
-| 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 1 | 2 | 0 |
+| 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 2 | 1 | 0 |
 | 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 8 | 4 | 0 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **Done** | 10 | 0 | 0 |
@@ -29,7 +29,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
-| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **In progress** | 4 | 8 | 3 |
+| 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **In progress** | 9 | 3 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
@@ -37,7 +37,7 @@ the plan does not contain them. Epics "R" and "12" group items the plan does not
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **161** | **55** | **37** |
+| | **Total (lowest-level items)** | | | **167** | **49** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -120,7 +120,7 @@ As an operator, I want to see why an input was rejected.
 | Task | Subtask | Status |
 |---|---|---|
 | 9 Observability | Reason codes and rejected-inputs panel | Done |
-| 9 Observability | Second-PC test on the LAN | Pending |
+| 9 Observability | Second-PC test on the LAN | Done |
 | 9 Observability | Phone test on the LAN | Pending |
 
 ## Epic 10: Depth camera upgrade (In progress)
@@ -358,15 +358,15 @@ As an operator, I want safe navigation in a busy warehouse.
 
 | Task | Subtask | Status |
 |---|---|---|
-| 30.1 Keep-out and speed zones | 30-Z.1 Keep-out filter from the no-go areas in `zones.yaml`, applied to the Nav2 costmap | Pending |
-| 30.1 Keep-out and speed zones | 30-Z.2 Speed filter for slow lanes, from the same zone file | Pending |
-| 30.1 Keep-out and speed zones | 30-Z.3 Test: a goal inside a keep-out zone is refused before it is sent; the robot slows in a slow lane | Pending |
+| 30.1 Keep-out and speed zones | 30-Z.1 Keep-out filter from the no-go areas in `zones.yaml`, applied to the Nav2 costmap | Done |
+| 30.1 Keep-out and speed zones | 30-Z.2 Speed filter for slow lanes, from the same zone file | Done |
+| 30.1 Keep-out and speed zones | 30-Z.3 Test: a goal inside a keep-out zone is refused before it is sent; the robot slows in a slow lane | Done |
 | 30.2 Localization health and recovery | 30-L.1 Monitor localization quality (AMCL particle spread and pose jumps) and publish a health flag | Done |
 | 30.2 Localization health and recovery | 30-L.2 On a bad flag, stop and run a recovery (spin, re-localize, or stop and ask the operator) | Done |
 | 30.2 Localization health and recovery | 30-L.3 Link the open SLAM issue (section 17) to this monitor; record the cause if the monitor shows it | Done |
 | 30.2 Localization health and recovery | 30-L.4 Test: a forced localization fault stops the robot and records the reason | Done |
-| 30.3 Dynamic and people-aware navigation | 30-D.1 Simulated moving obstacle (a person or forklift) crosses the planned path | Pending |
-| 30.3 Dynamic and people-aware navigation | 30-D.2 Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Pending |
+| 30.3 Dynamic and people-aware navigation | 30-D.1 Simulated moving obstacle (a person or forklift) crosses the planned path | Done |
+| 30.3 Dynamic and people-aware navigation | 30-D.2 Test: the robot slows or stops for the obstacle and resumes or replans, and the result is recorded | Done |
 | 30.4 Custom behaviour tree | 30-B.1 Project behaviour tree: look for the target before moving, and back out when blocked | Pending |
 | 30.4 Custom behaviour tree | 30-B.2 Test: the tree runs the recovery branch when a path is blocked | Pending |
 | 30.5 Docking and battery | 30-X.1 Check whether the simulator models the battery; if not, add a simple battery model | Later / optional |

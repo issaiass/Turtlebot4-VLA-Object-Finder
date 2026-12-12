@@ -54,6 +54,7 @@ def main(argv=None):
     store = Path(os.environ.get("MISSION_STORE", "data"))
     store.mkdir(parents=True, exist_ok=True)
     if args.executor == "ros":
+        from vlm_nav.areas import read_areas
         from vlm_nav.ros_executor import RosExecutor
 
         zones = load_zones(args.zones)
@@ -62,6 +63,7 @@ def main(argv=None):
             os.environ.get("INFERENCE_URL", "http://127.0.0.1:8081"),
             store / "photos",
             clearance=float(os.environ.get("WAYPOINT_CLEARANCE_M", "0.45")),
+            areas=read_areas(args.zones),
         )
     else:
         zones = MOCK_ZONES

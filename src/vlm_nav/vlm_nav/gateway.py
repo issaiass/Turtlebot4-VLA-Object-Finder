@@ -222,6 +222,14 @@ def create_app(
     def api_status():
         report = service.start_position()
         trusted = report is None or bool(report.get("trusted"))
+        localization = service.localization()  # 30-L: the robot does not move while AMCL and the odometry disagree
+        healthy = localization is None or bool(localization.get("healthy"))
+        if not trusted:
+            reason = str(report.get("reason", ""))
+        elif not healthy:
+            reason = str(localization.get("fault", ""))
+        else:
+            reason = ""
         return jsonify(
             {
                 "ok": True,
@@ -230,7 +238,8 @@ def create_app(
                 "agent": agent_executor is not None,
                 "mode": mode,
                 "role": sessions.role(request.cookies.get("vlm_session")),
-                "robot": {"ready": trusted, "reason": "" if trusted else str(report.get("reason", ""))},
+                "robot": {"ready": trusted and healthy, "reason": reason},
+                "localization": localization,
             }
         )
 
@@ -341,6 +350,7 @@ def create_app(
             return jsonify({"error": {"code": MISSION_STATE_INVALID, "message": "The agent is not connected."}}), 503
         body = request.get_json(silent=True) or {}
         allowed = None
+        envelope = None
         if hasattr(agent_executor, "envelope"):
             try:
                 envelope = agent_executor.envelope()  # asked first: without it no mission is created
@@ -354,6 +364,13 @@ def create_app(
             sighting_policy=body.get("sighting_policy", "flag"),
         )
         service.plan_agent(mission.id, list(zone_poses), allowed=allowed)
+        if envelope is not None:  # the goal card shows what the agent may do before the operator approves it
+            mission.goal_limits = {
+                "max_steps": envelope.max_steps,
+                "max_minutes": round(envelope.max_seconds / 60.0, ndigits=1),
+                "search_minutes": round(envelope.search_seconds / 60.0, ndigits=1),
+                "zones": list(envelope.zones),
+            }
         return jsonify(_summary(mission, service)), 201
 
     @app.post("/api/missions/<mission_id>/agent/run")
@@ -684,6 +701,7 @@ def _summary(mission, service=None):
     if goal is not None:
         summary["targets"] = [t.name for t in goal.targets]
         summary["end_actions"] = [describe_end_action(e) for e in goal.end_actions]
+        summary["goal_limits"] = mission.goal_limits
         summary["goal_notes"] = list(goal.notes)  # what the goal reading repaired or left out (plan 36-C.1)
         summary["landmarks"] = mission.landmarks
         summary["approve_actions"] = mission.approve_actions

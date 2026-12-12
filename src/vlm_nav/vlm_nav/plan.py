@@ -18,6 +18,7 @@ from vlm_nav.reasons import (
     PLAN_SCHEMA_INVALID,
     WAYPOINT_OUT_OF_BOUNDS,
     WAYPOINT_UNKNOWN_CELL,
+    WAYPOINT_IN_KEEP_OUT,
     WAYPOINT_TOO_CLOSE_TO_WALL,
     WAYPOINT_UNREACHABLE,
 )
@@ -159,10 +160,11 @@ class OccupancyView:
         return best
 
 
-def validate_stop(stop, view, clearance):
-    """Check one stop against the map. Raises RejectedInput with a reason code."""
+def validate_stop(stop, view, clearance, areas=None):
+    """Check one stop against the map and the no-go areas. Raises RejectedInput with a reason code."""
     if not all(math.isfinite(v) for v in (stop.x, stop.y, stop.yaw)):
         raise RejectedInput(PLAN_SCHEMA_INVALID, "stop coordinates must be finite numbers.")
+    check_keepout(stop.x, stop.y, areas)
     row, col = view.cell(stop.x, stop.y)
     if not view.in_bounds(row, col):
         raise RejectedInput(WAYPOINT_OUT_OF_BOUNDS, f"stop ({stop.x:.2f}, {stop.y:.2f}) is outside the map.")
@@ -177,13 +179,20 @@ def validate_stop(stop, view, clearance):
         )
 
 
-def validate_route(stops, view, clearance, start, reachable):
+def check_keepout(x, y, areas):
+    """Refuse a point inside a keep-out area (areas.py)."""
+    name = None if areas is None else areas.keepout_at(x, y)
+    if name is not None:
+        raise RejectedInput(WAYPOINT_IN_KEEP_OUT, f"({x:.2f}, {y:.2f}) is inside the keep-out area '{name}'.")
+
+
+def validate_route(stops, view, clearance, start, reachable, areas=None):
     """Validate every stop, then every leg from `start`. `reachable(a, b) -> bool`.
 
     Returns the accepted stops in order. Raises RejectedInput for the first failure.
     """
     for stop in stops:
-        validate_stop(stop, view, clearance)
+        validate_stop(stop, view, clearance, areas)
     previous = start
     for stop in stops:
         if not reachable(previous, stop):

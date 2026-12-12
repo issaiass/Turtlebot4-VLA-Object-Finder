@@ -11,6 +11,7 @@ from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from vlm_nav.agent_bridge import restart_needed
+from vlm_nav.areas import add_filters, cruise_mps, filter_servers, map_geometry, read_areas, write_masks
 
 
 def without_depth_layer(params):
@@ -23,6 +24,32 @@ def without_depth_layer(params):
     return copy.name
 
 
+def area_filters(params, share, sim):
+    """Nav2 parameters with the keepout and speed filters, and the nodes that serve their masks (plan 30-Z).
+
+    The masks are drawn from the `areas` of zones.yaml on the grid of the map, so the costmaps and the software checks
+    use the same rectangles. With no areas the parameters are returned unchanged and no node is added.
+    """
+    areas = read_areas(share/'config/zones.yaml')
+    if not areas.keepout and not areas.slow:
+        return params, []
+    width, height, resolution, origin = map_geometry(sim/'maps'/'warehouse.yaml')
+    config = yaml.safe_load(Path(params).read_text(encoding='utf-8'))
+    made = write_masks(areas, tempfile.mkdtemp(prefix='areas_'), width=width, height=height, resolution=resolution,
+                       origin=origin, cruise_mps=cruise_mps(config))
+    config = add_filters(config, made)
+    with tempfile.NamedTemporaryFile(mode='w', prefix='nav2_', suffix='.yaml', delete=False) as copy:
+        yaml.safe_dump(config, copy)
+    servers = filter_servers(made)
+    nodes = [Node(package=package, executable=executable, name=name, parameters=[{'use_sim_time': True, **values}],
+                  output='screen') for name, package, executable, values in servers]
+    nodes.append(Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
+                      name='lifecycle_manager_costmap_filters', output='screen',
+                      parameters=[{'use_sim_time': True, 'autostart': True,
+                                   'node_names': [name for name, _package, _executable, _values in servers]}]))
+    return copy.name, nodes
+
+
 def launch_navigation(context):
     share = Path(get_package_share_directory('vlm_nav_bringup'))
     sim = Path(get_package_share_directory('vlm_nav_sim'))
@@ -31,6 +58,8 @@ def launch_navigation(context):
         params = without_depth_layer(params)
     mapping = LaunchConfiguration('mapping').perform(context) == 'true'
     nodes = []
+    if not mapping:  # the exploration test has no fixed map to draw the masks on
+        params, nodes = area_filters(params, share, sim)
     names = []
     # Separate processes preserve the params-file for the costmap nodes created
     # internally by planner/controller. ComposableNode extracts only parent params.
