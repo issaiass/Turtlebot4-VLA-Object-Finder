@@ -36,12 +36,12 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
-| 33 | Localization practices | an operator, I want the robot to know where it is | **Pending** | 0 | 9 | 4 |
+| 33 | Localization practices | an operator, I want the robot to know where it is | **In progress** | 3 | 6 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **172** | **44** | **37** |
+| | **Total (lowest-level items)** | | | **175** | **41** | **37** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -416,7 +416,7 @@ As an owner, I want the robot to stop safely when control is lost.
 | 32.6 Real-time timing | - | Later / optional |
 | 32.7 Learned controllers | - | Later / optional |
 
-## Epic 33: Localization practices (Pending)
+## Epic 33: Localization practices (In progress)
 
 As an operator, I want the robot to know where it is.
 
@@ -428,9 +428,9 @@ As an operator, I want the robot to know where it is.
 | 33.2 Fiducial markers at known spots | 33-K.1 Place AprilTag markers at known poses in the simulated warehouse | Pending |
 | 33.2 Fiducial markers at known spots | 33-K.2 Correct the pose when a marker is seen; record each correction | Pending |
 | 33.2 Fiducial markers at known spots | 33-K.3 Test: a drifted pose is corrected at a marker to within the goal tolerance | Pending |
-| 33.3 Uncertainty reporting | 33-U.1 Publish a localization uncertainty value (from the filter or from AMCL particle spread) | Pending |
-| 33.3 Uncertainty reporting | 33-U.2 Feed this value into the localization health monitor (section 30.2, task 30-L.1) in place of the particle spread alone | Pending |
-| 33.3 Uncertainty reporting | 33-U.3 Test: a rise in uncertainty triggers the health flag before the pose is wrong | Pending |
+| 33.3 Uncertainty reporting | 33-U.1 Publish a localization uncertainty value (from the filter or from AMCL particle spread) | Done |
+| 33.3 Uncertainty reporting | 33-U.2 Feed this value into the localization health monitor (section 30.2, task 30-L.1) in place of the particle spread alone | Done |
+| 33.3 Uncertainty reporting | 33-U.3 Test: a rise in uncertainty triggers the health flag before the pose is wrong | Done |
 | 33.4 Visual localization against stored photos | - | Later / optional |
 | 33.5 Loop closure and drift correction | - | Later / optional |
 | 33.6 Map maintenance over time | - | Later / optional |

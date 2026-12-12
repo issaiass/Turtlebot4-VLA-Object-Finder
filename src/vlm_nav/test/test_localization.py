@@ -78,7 +78,7 @@ def test_a_wide_covariance_is_a_fault_even_when_the_pose_is_still_consistent():
     h = LocalizationHealth()
     h.observe_odom(x=0.0, y=0.0, yaw=0.0)
     amcl(h, now=0.0, x=0.0, y=0.0, var=(0.6, 0.6, 0.058))  # sqrt(1.2) = 1.10 m
-    assert "unsure of the pose" in h.check(0.1)
+    assert "the pose is uncertain" in h.check(0.1)
 
 
 def test_a_fault_latches_until_the_operator_acknowledges_it():
@@ -123,7 +123,8 @@ def test_the_report_gives_the_state_the_health_topic_publishes():
     h.observe_odom(x=0.0, y=0.0, yaw=0.0)
     amcl(h, now=0.0, x=0.0, y=0.0)
     report = h.report(now=0.5)
-    assert report == {"healthy": True, "fault": "", "amcl_age_s": 0.5, "spread_m_rad": [0.292, 0.241]}
+    assert report == {"healthy": True, "fault": "", "amcl_age_s": 0.5, "spread_m_rad": [0.292, 0.241],
+                      "uncertainty_m_rad": [0.292, 0.241], "level": "ok"}
 
 
 def test_a_failed_goal_waits_for_the_stale_rule_before_it_is_called_a_navigation_failure():

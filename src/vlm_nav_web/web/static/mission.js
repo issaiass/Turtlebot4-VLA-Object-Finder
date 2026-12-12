@@ -108,9 +108,13 @@
     // 30-L: the robot does not move while AMCL and the odometry disagree; the pill says why.
     const loc = status.localization;
     if (!loc) barPill('sb-localization', 'localization: not measured', '');
-    else if (loc.healthy) barPill('sb-localization', 'localization: ok', 'ok');
-    else barPill('sb-localization', 'localization: LOST', 'bad');
-    $('sb-localization').title = loc && !loc.healthy ? loc.fault : (loc ? 'AMCL agrees with the odometry' : '');
+    else if (!loc.healthy) barPill('sb-localization', 'localization: LOST', 'bad');
+    else if (loc.level === 'uncertain') barPill('sb-localization', 'localization: uncertain', 'warn');
+    else barPill('sb-localization', 'localization: ok', 'ok');
+    const sure = loc && loc.uncertainty_m_rad ? ' (about ' + loc.uncertainty_m_rad[0] + ' m)' : '';
+    $('sb-localization').title = loc && !loc.healthy ? loc.fault : (loc ?
+      (loc.level === 'uncertain' ? 'The pose may be off' + sure + ': AMCL is slow to update or unsure.'
+        : 'AMCL agrees with the odometry' + sure) : '');
     barPill('sb-role', 'role: ' + (status.role || '?'), status.role === 'reviewer' ? 'warn' : '');
     $('sb-role').title = status.role === 'reviewer' ? 'Read only: this session cannot change anything.' : '';
     const id = state.mission ? state.mission.id : status.active_mission;

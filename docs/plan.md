@@ -1175,9 +1175,9 @@ Items 2, 4, 5, and 7 are later options.
 
 | Task | Work | Status |
 |---|---|---|
-| 33-U.1 | Publish a localization uncertainty value (from the filter or from AMCL particle spread) | Pending |
-| 33-U.2 | Feed this value into the localization health monitor (section 30.2, task 30-L.1) in place of the particle spread alone | Pending |
-| 33-U.3 | Test: a rise in uncertainty triggers the health flag before the pose is wrong | Pending |
+| 33-U.1 | Publish a localization uncertainty value (from the filter or from AMCL particle spread) | Done 2026-12-12: `uncertainty_m = hypot(AMCL spread, distance moved since its last update)` and the same for heading; published as `/vlm_nav/localization_uncertainty_m` (5 Hz) and in the health JSON; `docs/localization_uncertainty.md` |
+| 33-U.2 | Feed this value into the localization health monitor (section 30.2, task 30-L.1) in place of the particle spread alone | Done 2026-12-12: the spread rule and a new `uncertain` warning level use the combined value; limits from a 1697-sample recording (largest normal gap 0.071 m, value 0.287 m). Particle spread itself is still not read |
+| 33-U.3 | Test: a rise in uncertainty triggers the health flag before the pose is wrong | Done 2026-12-12: unit tests (14) and 3 live runs: the warning rose 1.0 to 1.9 s before the latched fault, before the 0.25 m tolerance in 2 of 3 runs (0.005 m late in the third). Not guaranteed; documented |
 
 ### 33.4 Visual localization against stored photos (item 2, later option)
 

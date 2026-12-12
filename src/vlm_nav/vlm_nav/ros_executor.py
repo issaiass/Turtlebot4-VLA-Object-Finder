@@ -28,7 +28,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 from vlm_nav.arrival import arrived, distance
 from vlm_nav.localization import LocalizationHealth
@@ -45,7 +45,9 @@ GOAL_SUCCEEDED = 4  # action_msgs/GoalStatus
 POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal result
 GOAL_CANCELED = 5
 HEALTH_TOPIC = "/vlm_nav/localization_health"
-HEALTH_PERIOD_S = 1.0
+HEALTH_PERIOD_S = 0.2  # 5 Hz: at 0.2 m/s a 1 s delay is 0.2 m of pose error (33-U.3)
+UNCERTAINTY_TOPIC = "/vlm_nav/localization_uncertainty_m"  # Float32, metres (33-U.1)
+UNCERTAINTY_PERIOD_S = 0.2
 # 30-B: the project behaviour tree for route stops, as installed in the Nav2 container. VLM_BT_XML="" turns it off
 # (Nav2's default tree then drives every goal).
 BEHAVIOR_TREE = "/ws/install/vlm_nav_bringup/share/vlm_nav_bringup/config/behavior_trees/vlm_navigate_to_pose.xml"
@@ -106,6 +108,8 @@ class RosExecutor:
         self.node.create_subscription(Odometry, "/odom", self._on_odom, qos_profile_sensor_data)
         self._health_pub = self.node.create_publisher(String, HEALTH_TOPIC, qos_profile=10)
         self.node.create_timer(HEALTH_PERIOD_S, self._publish_health)
+        self._uncertainty_pub = self.node.create_publisher(Float32, UNCERTAINTY_TOPIC, qos_profile=10)
+        self.node.create_timer(UNCERTAINTY_PERIOD_S, self._publish_uncertainty)
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
         self._start_position = StartPositionClient(self.node)
@@ -136,6 +140,11 @@ class RosExecutor:
         now = self.clock()
         self.health.check(now)
         return self.health.report(now)
+
+    def _publish_uncertainty(self):
+        found = self.health.uncertainty()
+        if found is not None:
+            self._uncertainty_pub.publish(Float32(data=float(found[0])))
 
     def _publish_health(self):
         self._health_pub.publish(String(data=json.dumps(self.localization_report())))

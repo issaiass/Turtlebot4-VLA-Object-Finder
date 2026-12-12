@@ -19,7 +19,7 @@ Behaviour:
 - **Latched.** A fault stays until the operator confirms the position (`POST /api/position/confirm`). The confirmation restarts the baselines, so a fault that is still there trips again within 2 s.
 - **Refuses motion.** `navigate` checks the monitor before it sends a goal, and again while the goal runs. On a fault it cancels the goal.
 - **A failed goal waits for the verdict.** Nav2 can fail the goal before the stale rule has its 2 s. A failed goal therefore waits up to `STALE_S + 0.5 s` for the verdict, so a stall is not recorded as an unreachable stop.
-- **Publishes the flag.** `/vlm_nav/localization_health` (JSON, 1 Hz): `healthy`, `fault`, `amcl_age_s`, `spread_m_rad`. The monitor runs its rules on each publish, so a stall shows while the robot is idle.
+- **Publishes the flag.** `/vlm_nav/localization_health` (JSON, 5 Hz since 33-U; 1 Hz before): `healthy`, `fault`, `amcl_age_s`, `spread_m_rad`. The monitor runs its rules on each publish, so a stall shows while the robot is idle.
 - **Mission.** A localization fault pauses the mission. The stop is not failed: it stays `pending`, and Resume visits it again. The journal records `LOCALIZATION_LOST` (reason code, source `robot`).
 - **Recovery is by the operator.** The design stops and asks. It does not spin or re-localise by itself. That is the choice 30-L.2 allowed.
 
@@ -46,7 +46,8 @@ Behaviour:
 - The thresholds rest on two drives. Measure again on more runs and on the second map before relying on them.
 - No spin or re-localise recovery; the operator decides (30-L.2 option "stop and ask").
 - The flag is not on the web page yet; the journal and the rejected-inputs panel show the reason.
-- Particle spread is not read; AMCL's published covariance stands in for it. 33-U.2 can change that when the EKF exists.
+- Particle spread is not read; AMCL's published covariance stands in for it. 33-U (`docs/localization_uncertainty.md`) now adds the motion since AMCL's last update to it and a warning level before the fault.
+- The 30-L.4 live test deactivated AMCL with the lifecycle command. That makes the Nav2 lifecycle manager restart the whole stack, so it tested more than an AMCL stall; 33-U uses a frozen AMCL process instead.
 
 ## Link to section 17 (30-L.3)
 
