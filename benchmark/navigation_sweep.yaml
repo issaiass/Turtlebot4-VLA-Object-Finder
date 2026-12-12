@@ -1,0 +1,22 @@
+# Navigation parameter sweep (plan task 30-P.1, epic 11). Version 1 (2026-12-12).
+#
+# One factor changes at a time around the baseline, which is what nav2.yaml holds. Every configuration drives each
+# route there and back `repeats` times through Nav2 (default tree, no mission), and each drive is measured.
+# The values stay inside the operating envelope: the speed cannot pass envelope.yaml's 0.25 m/s.
+# Positions are in the map frame, metres. Every route starts at the home dock (-3.0, -1.0).
+#
+# Parameters set live (no restart):
+#   speed_mps         controller_server  FollowPath.desired_linear_vel
+#   inflation_m       local and global costmap  inflation_layer.inflation_radius
+#   goal_tolerance_m  controller_server  general_goal_checker.xy_goal_tolerance
+version: 1
+baseline: {speed_mps: 0.20, inflation_m: 0.5, goal_tolerance_m: 0.25}
+sweeps:
+  speed_mps: [0.10, 0.15, 0.20, 0.25]
+  inflation_m: [0.30, 0.50, 0.70]
+  goal_tolerance_m: [0.10, 0.25, 0.40]
+routes:
+  - {id: open-floor, start: {x: -3.0, y: -1.0}, goal: {x: 1.0, y: 0.0}, note: "4.7 m across open floor to the central crossing"}
+  - {id: aisle-a, start: {x: -3.0, y: -1.0}, goal: {x: -6.0, y: -8.0}, note: "into the aisle between the first and second shelf blocks"}
+repeats: 2
+drive_timeout_s: 150
