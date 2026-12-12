@@ -1,0 +1,235 @@
+{
+ "meta": {
+  "started_utc": "2026-12-12T15:42:14",
+  "rows": 2765,
+  "rate_hz": 10
+ },
+ "phases": {
+  "Normal driving (dock, aisle A, crossing, dock)": {
+   "amcl": {
+    "n": 1643,
+    "mean_m": 0.066,
+    "p95_m": 0.135,
+    "max_m": 0.201,
+    "end_m": 0.042,
+    "mean_rad": 0.023,
+    "max_rad": 0.114,
+    "end_rad": 0.005
+   },
+   "ekf": {
+    "n": 1643,
+    "mean_m": 0.06,
+    "p95_m": 0.13,
+    "max_m": 0.163,
+    "end_m": 0.033,
+    "mean_rad": 0.015,
+    "max_rad": 0.07,
+    "end_rad": 0.01
+   },
+   "odom": {
+    "n": 1643,
+    "mean_m": 1.102,
+    "p95_m": 1.596,
+    "max_m": 1.63,
+    "end_m": 1.022,
+    "mean_rad": 0.114,
+    "max_rad": 0.378,
+    "end_rad": 0.373
+   }
+  },
+  "Freeze runs, before the freeze": {
+   "amcl": {
+    "n": 339,
+    "mean_m": 0.052,
+    "p95_m": 0.112,
+    "max_m": 0.132,
+    "end_m": 0.053,
+    "mean_rad": 0.032,
+    "max_rad": 0.137,
+    "end_rad": 0.009
+   },
+   "ekf": {
+    "n": 339,
+    "mean_m": 0.034,
+    "p95_m": 0.086,
+    "max_m": 0.105,
+    "end_m": 0.024,
+    "mean_rad": 0.023,
+    "max_rad": 0.06,
+    "end_rad": 0.003
+   },
+   "odom": {
+    "n": 339,
+    "mean_m": 0.058,
+    "p95_m": 0.167,
+    "max_m": 0.189,
+    "end_m": 0.179,
+    "mean_rad": 0.092,
+    "max_rad": 0.132,
+    "end_rad": 0.127
+   }
+  },
+  "Freeze runs, AMCL frozen 3.5 s": {
+   "amcl": {
+    "n": 197,
+    "mean_m": 0.271,
+    "p95_m": 0.548,
+    "max_m": 0.611,
+    "end_m": 0.523,
+    "mean_rad": 0.044,
+    "max_rad": 0.191,
+    "end_rad": 0.191
+   },
+   "ekf": {
+    "n": 197,
+    "mean_m": 0.058,
+    "p95_m": 0.122,
+    "max_m": 0.127,
+    "end_m": 0.012,
+    "mean_rad": 0.024,
+    "max_rad": 0.042,
+    "end_rad": 0.014
+   },
+   "odom": {
+    "n": 197,
+    "mean_m": 0.21,
+    "p95_m": 0.247,
+    "max_m": 0.259,
+    "end_m": 0.245,
+    "mean_rad": 0.126,
+    "max_rad": 0.132,
+    "end_rad": 0.131
+   }
+  },
+  "Freeze runs, after AMCL resumed": {
+   "amcl": {
+    "n": 586,
+    "mean_m": 0.077,
+    "p95_m": 0.134,
+    "max_m": 0.585,
+    "end_m": 0.049,
+    "mean_rad": 0.034,
+    "max_rad": 0.183,
+    "end_rad": 0.048
+   },
+   "ekf": {
+    "n": 586,
+    "mean_m": 0.094,
+    "p95_m": 0.243,
+    "max_m": 0.485,
+    "end_m": 0.052,
+    "mean_rad": 0.022,
+    "max_rad": 0.145,
+    "end_rad": 0.003
+   },
+   "odom": {
+    "n": 586,
+    "mean_m": 0.207,
+    "p95_m": 0.305,
+    "max_m": 0.316,
+    "end_m": 0.305,
+    "mean_rad": 0.256,
+    "max_rad": 0.376,
+    "end_rad": 0.376
+   }
+  }
+ },
+ "freeze_runs": [
+  {
+   "amcl": {
+    "n": 66,
+    "mean_m": 0.272,
+    "p95_m": 0.548,
+    "max_m": 0.581,
+    "end_m": 0.581,
+    "mean_rad": 0.014,
+    "max_rad": 0.014,
+    "end_rad": 0.014
+   },
+   "ekf": {
+    "n": 66,
+    "mean_m": 0.042,
+    "p95_m": 0.047,
+    "max_m": 0.049,
+    "end_m": 0.038,
+    "mean_rad": 0.019,
+    "max_rad": 0.02,
+    "end_rad": 0.02
+   },
+   "odom": {
+    "n": 66,
+    "mean_m": 0.22,
+    "p95_m": 0.255,
+    "max_m": 0.259,
+    "end_m": 0.259,
+    "mean_rad": 0.129,
+    "max_rad": 0.132,
+    "end_rad": 0.129
+   }
+  },
+  {
+   "amcl": {
+    "n": 66,
+    "mean_m": 0.322,
+    "p95_m": 0.579,
+    "max_m": 0.611,
+    "end_m": 0.611,
+    "mean_rad": 0.017,
+    "max_rad": 0.034,
+    "end_rad": 0.033
+   },
+   "ekf": {
+    "n": 66,
+    "mean_m": 0.115,
+    "p95_m": 0.126,
+    "max_m": 0.127,
+    "end_m": 0.127,
+    "mean_rad": 0.04,
+    "max_rad": 0.042,
+    "end_rad": 0.039
+   },
+   "odom": {
+    "n": 66,
+    "mean_m": 0.203,
+    "p95_m": 0.236,
+    "max_m": 0.24,
+    "end_m": 0.24,
+    "mean_rad": 0.123,
+    "max_rad": 0.124,
+    "end_rad": 0.124
+   }
+  },
+  {
+   "amcl": {
+    "n": 65,
+    "mean_m": 0.217,
+    "p95_m": 0.491,
+    "max_m": 0.523,
+    "end_m": 0.523,
+    "mean_rad": 0.101,
+    "max_rad": 0.191,
+    "end_rad": 0.191
+   },
+   "ekf": {
+    "n": 65,
+    "mean_m": 0.016,
+    "p95_m": 0.023,
+    "max_m": 0.023,
+    "end_m": 0.012,
+    "mean_rad": 0.013,
+    "max_rad": 0.017,
+    "end_rad": 0.014
+   },
+   "odom": {
+    "n": 65,
+    "mean_m": 0.207,
+    "p95_m": 0.241,
+    "max_m": 0.245,
+    "end_m": 0.245,
+    "mean_rad": 0.126,
+    "max_rad": 0.132,
+    "end_rad": 0.131
+   }
+  }
+ ]
+}

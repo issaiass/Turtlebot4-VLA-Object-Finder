@@ -44,3 +44,16 @@
   ros_type_name: sensor_msgs/msg/JointState
   gz_type_name: gz.msgs.Model
   direction: GZ_TO_ROS
+# The IMU (plan 33-F): the EKF fuses its yaw rate with the wheel odometry and the AMCL pose.
+- ros_topic_name: /imu
+  gz_topic_name: /imu
+  ros_type_name: sensor_msgs/msg/Imu
+  gz_type_name: gz.msgs.IMU
+  direction: GZ_TO_ROS
+# Where the robot really is (plan 33-F.2): the poses of the moving models in the world frame, to score the position
+# estimates against. Simulation only; nothing in the agent or the gateway reads it. Child frame ids are model names.
+- ros_topic_name: /ground_truth/poses
+  gz_topic_name: /world/warehouse/dynamic_pose/info
+  ros_type_name: tf2_msgs/msg/TFMessage
+  gz_type_name: gz.msgs.Pose_V
+  direction: GZ_TO_ROS

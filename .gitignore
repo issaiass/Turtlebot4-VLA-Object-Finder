@@ -20,6 +20,7 @@ artifacts/benchmark/*
 !artifacts/benchmark/depth-layer-final/
 !artifacts/benchmark/safety-final/
 !artifacts/benchmark/nav-sweep-2026-12-12/
+!artifacts/benchmark/ekf-fusion-2026-12-12/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -27,6 +28,7 @@ artifacts/benchmark/full-v2-2-reruns-counted/*
 artifacts/benchmark/depth-layer-final/*
 artifacts/benchmark/safety-final/*
 artifacts/benchmark/nav-sweep-2026-12-12/*
+artifacts/benchmark/ekf-fusion-2026-12-12/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -42,6 +44,9 @@ artifacts/benchmark/nav-sweep-2026-12-12/*
 # Navigation parameter sweep (plan 30-P.1): the report only; raw.json repeats the numbers of nav_sweep.json
 !artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.json
 !artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.md
+# EKF fusion comparison (plan 33-F): the report only
+!artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.json
+!artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/

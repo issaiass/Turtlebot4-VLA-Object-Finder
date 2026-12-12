@@ -86,6 +86,12 @@ def launch_navigation(context):
         nodes.append(Node(package=package, executable=executable, name=name,
                           parameters=[params, extra], remappings=remap, output='screen'))
         names.append(name)
+    if not mapping and LaunchConfiguration('ekf').perform(context) == 'true':
+        # A second pose estimate for comparison with AMCL (plan 33-F). It publishes no transform, so Nav2 is unaffected.
+        nodes.append(Node(package='vlm_nav', executable='ekf_inputs', name='ekf_inputs', output='screen'))
+        nodes.append(Node(package='robot_localization', executable='ekf_node', name='ekf_filter_node',
+                          parameters=[str(share/'config/ekf.yaml')], remappings=[('odometry/filtered', '/ekf/filtered')],
+                          output='screen'))
     slam = []
     if mapping:
         # slam_toolbox activates itself (its own launch file); Nav2's manager cannot bond with it.
@@ -137,6 +143,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('ekf', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove_teleop', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=launch_navigation),

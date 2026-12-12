@@ -1159,9 +1159,9 @@ Items 2, 4, 5, and 7 are later options.
 
 | Task | Work | Status |
 |---|---|---|
-| 33-F.1 | Fuse wheel odometry, IMU, and lidar match into one pose with an extended Kalman filter | Pending |
-| 33-F.2 | Compare the fused pose with the current AMCL pose on the same runs; record the error in the benchmark | Pending |
-| 33-F.3 | Test: a short loss of lidar matching keeps a usable pose from odometry and IMU | Pending |
+| 33-F.1 | Fuse wheel odometry, IMU, and lidar match into one pose with an extended Kalman filter | Done 2026-12-12: IMU added to the simulated robot (`/imu`, 20 Hz, noise chosen not measured); `robot_localization` EKF in the map frame fusing odometry speeds (forward, sideways, yaw rate), IMU yaw rate and the AMCL pose through `ekf_inputs` (covariance floors); publishes `/ekf/filtered`, no transform; `docs/ekf_fusion.md`. Found and fixed: unmeasured sideways speed made it run away at rest |
+| 33-F.2 | Compare the fused pose with the current AMCL pose on the same runs; record the error in the benchmark | Done 2026-12-12: against Gazebo's true pose over a 25 m drive the EKF mean error was 0.060 m and AMCL's 0.066 m (about the same, not clearly better; max heading 0.07 against 0.114 rad); wheel odometry alone drifted to 1.0 m. Report in `artifacts/benchmark/ekf-fusion-2026-12-12/`. After an AMCL jump the EKF follows it (no outlier gate yet) |
+| 33-F.3 | Test: a short loss of lidar matching keeps a usable pose from odometry and IMU | Done 2026-12-12: with AMCL frozen 3.5 s (0.5 m of travel) the EKF stayed within the 0.25 m goal tolerance in 3 of 3 runs (0.01 to 0.13 m); the stale AMCL pose was 0.52 to 0.61 m off. Open-loop coast, because Nav2 aborts when AMCL stops. A short freeze only |
 
 ### 33.2 Fiducial markers at known spots (item 3)
 

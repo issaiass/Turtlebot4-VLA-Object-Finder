@@ -65,8 +65,28 @@ def prepare_world(output):
     ET.SubElement(world, "plugin", {"name": "gz::sim::systems::Sensors", "filename": "gz-sim-sensors-system"}).append(
         ET.fromstring("<render_engine>ogre2</render_engine>")
     )
+    # The IMU sensor needs its own system in the world (plan 33-F: the EKF fuses its yaw rate).
+    ET.SubElement(world, "plugin", {"name": "gz::sim::systems::Imu", "filename": "gz-sim-imu-system"})
     root.write(output / "worlds/warehouse.sdf", encoding="utf-8", xml_declaration=True)
     (output / "worlds/warehouse-assets.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+# Simulated IMU noise (plan 33-F). The upstream model has none (stddev 0.0). These values are chosen for a
+# low-cost MEMS part, not measured on a robot: gyro 0.002 rad/s, accelerometer 0.02 m/s^2, per sample.
+GYRO_NOISE_RAD_S = "0.002"
+ACCEL_NOISE_M_S2 = "0.02"
+
+
+def prepare_imu(sensor):
+    """Publish the upstream IMU on /imu at 20 Hz with small Gaussian noise."""
+    for tag, value in [("update_rate", "20"), ("topic", "/imu"), ("gz_frame_id", "imu_link")]:
+        element = sensor.find(tag)
+        if element is None:
+            element = ET.SubElement(sensor, tag)
+        element.text = value
+    for group, stddev in (("angular_velocity", GYRO_NOISE_RAD_S), ("linear_acceleration", ACCEL_NOISE_M_S2)):
+        for axis in ("x", "y", "z"):
+            sensor.find(f"imu/{group}/{axis}/noise/stddev").text = stddev
 
 
 def prepare_robot(output):
@@ -82,13 +102,16 @@ def prepare_robot(output):
         for child in list(parent):
             if child.tag in ("plugin", "ros2_control"):
                 parent.remove(child)
-            elif child.tag == "sensor" and child.attrib.get("name") not in ("rgbd_camera", "rplidar"):
+            elif child.tag == "sensor" and child.attrib.get("name") not in ("rgbd_camera", "rplidar", "imu"):
                 parent.remove(child)
     sensors = root.findall(".//sensor")
-    if {sensor.attrib["name"] for sensor in sensors} != {"rgbd_camera", "rplidar"}:
-        raise RuntimeError("Expected exactly the TurtleBot 4 OAK-D and RPLIDAR sensors.")
+    if {sensor.attrib["name"] for sensor in sensors} != {"rgbd_camera", "rplidar", "imu"}:
+        raise RuntimeError("Expected exactly the TurtleBot 4 OAK-D, RPLIDAR and IMU sensors.")
     for sensor in sensors:
         kind = sensor.attrib["type"]
+        if kind == "imu":
+            prepare_imu(sensor)
+            continue
         for tag, value in [
             ("update_rate", "2" if kind == "rgbd_camera" else "5"),
             ("visualize", "false"),
