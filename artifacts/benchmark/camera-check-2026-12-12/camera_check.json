@@ -1,0 +1,1151 @@
+{
+ "generated": "2026-12-12T21:54:27 UTC",
+ "cases": [
+  {
+   "case": "no fault",
+   "offset": "0,0,0,0,0,0",
+   "expect_pass": true,
+   "result": {
+    "checked_at": "2026-12-12T21:41:49Z",
+    "code": "",
+    "floor": {
+     "height_m": 0.0047,
+     "inliers": 6630,
+     "pitch_deg": -0.214,
+     "points": 11588,
+     "roll_deg": -0.021
+    },
+    "floor_verified": true,
+    "passed": true,
+    "problems": []
+   },
+   "depth_layer_enabled": {
+    "local_costmap": true,
+    "global_costmap": true
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:41:49Z",
+     "code": "",
+     "floor": {
+      "height_m": 0.0047,
+      "inliers": 6630,
+      "pitch_deg": -0.214,
+      "points": 11588,
+      "roll_deg": -0.021
+     },
+     "floor_verified": true,
+     "passed": true,
+     "problems": []
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "mount 1.5 cm too high (inside the tolerance)",
+   "offset": "0,0,0.015,0,0,0",
+   "expect_pass": true,
+   "result": {
+    "checked_at": "2026-12-12T21:43:17Z",
+    "code": "",
+    "floor": {
+     "height_m": 0.0197,
+     "inliers": 6630,
+     "pitch_deg": -0.214,
+     "points": 11588,
+     "roll_deg": -0.021
+    },
+    "floor_verified": true,
+    "passed": true,
+    "problems": []
+   },
+   "depth_layer_enabled": {
+    "local_costmap": true,
+    "global_costmap": true
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:43:17Z",
+     "code": "",
+     "floor": {
+      "height_m": 0.0197,
+      "inliers": 6630,
+      "pitch_deg": -0.214,
+      "points": 11588,
+      "roll_deg": -0.021
+     },
+     "floor_verified": true,
+     "passed": true,
+     "problems": []
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "mount 5 cm too high",
+   "offset": "0,0,0.05,0,0,0",
+   "expect_pass": false,
+   "result": {
+    "checked_at": "2026-12-12T21:44:54Z",
+    "code": "CAMERA_EXTRINSICS_MISMATCH",
+    "floor": {
+     "height_m": 0.0547,
+     "inliers": 6630,
+     "pitch_deg": -0.214,
+     "points": 11588,
+     "roll_deg": -0.021
+    },
+    "floor_verified": true,
+    "passed": false,
+    "problems": [
+     {
+      "code": "CAMERA_EXTRINSICS_MISMATCH",
+      "expected": 0.0,
+      "measured": 0.0495,
+      "tolerance": 0.02,
+      "unit": "m off",
+      "what": "mount z"
+     },
+     {
+      "code": "CAMERA_FLOOR_MISMATCH",
+      "expected": 0.0,
+      "measured": 0.0547,
+      "tolerance": 0.03,
+      "unit": "m",
+      "what": "floor height at the base"
+     }
+    ]
+   },
+   "depth_layer_enabled": {
+    "local_costmap": false,
+    "global_costmap": false
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:44:54Z",
+     "code": "CAMERA_EXTRINSICS_MISMATCH",
+     "floor": {
+      "height_m": 0.0547,
+      "inliers": 6630,
+      "pitch_deg": -0.214,
+      "points": 11588,
+      "roll_deg": -0.021
+     },
+     "floor_verified": true,
+     "passed": false,
+     "problems": [
+      {
+       "code": "CAMERA_EXTRINSICS_MISMATCH",
+       "expected": 0.0,
+       "measured": 0.0495,
+       "tolerance": 0.02,
+       "unit": "m off",
+       "what": "mount z"
+      },
+      {
+       "code": "CAMERA_FLOOR_MISMATCH",
+       "expected": 0.0,
+       "measured": 0.0547,
+       "tolerance": 0.03,
+       "unit": "m",
+       "what": "floor height at the base"
+      }
+     ]
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "mount 5 cm too far forward",
+   "offset": "0.05,0,0,0,0,0",
+   "expect_pass": false,
+   "result": {
+    "checked_at": "2026-12-12T21:46:14Z",
+    "code": "CAMERA_EXTRINSICS_MISMATCH",
+    "floor": {
+     "height_m": 0.0048,
+     "inliers": 6630,
+     "pitch_deg": -0.214,
+     "points": 11588,
+     "roll_deg": -0.021
+    },
+    "floor_verified": true,
+    "passed": false,
+    "problems": [
+     {
+      "code": "CAMERA_EXTRINSICS_MISMATCH",
+      "expected": 0.0,
+      "measured": 0.0504,
+      "tolerance": 0.02,
+      "unit": "m off",
+      "what": "mount x"
+     }
+    ]
+   },
+   "depth_layer_enabled": {
+    "local_costmap": false,
+    "global_costmap": false
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:46:14Z",
+     "code": "CAMERA_EXTRINSICS_MISMATCH",
+     "floor": {
+      "height_m": 0.0048,
+      "inliers": 6630,
+      "pitch_deg": -0.214,
+      "points": 11588,
+      "roll_deg": -0.021
+     },
+     "floor_verified": true,
+     "passed": false,
+     "problems": [
+      {
+       "code": "CAMERA_EXTRINSICS_MISMATCH",
+       "expected": 0.0,
+       "measured": 0.0504,
+       "tolerance": 0.02,
+       "unit": "m off",
+       "what": "mount x"
+      }
+     ]
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "mount tilted 3 degrees (pitch)",
+   "offset": "0,0,0,0,3,0",
+   "expect_pass": false,
+   "result": {
+    "checked_at": "2026-12-12T21:47:29Z",
+    "code": "CAMERA_EXTRINSICS_MISMATCH",
+    "floor": {
+     "height_m": 0.0011,
+     "inliers": 6638,
+     "pitch_deg": -3.113,
+     "points": 11593,
+     "roll_deg": -0.016
+    },
+    "floor_verified": true,
+    "passed": false,
+    "problems": [
+     {
+      "code": "CAMERA_EXTRINSICS_MISMATCH",
+      "expected": 0.0,
+      "measured": 3.0,
+      "tolerance": 1.0,
+      "unit": "deg off",
+      "what": "mount rotation"
+     },
+     {
+      "code": "CAMERA_FLOOR_MISMATCH",
+      "expected": 0.0,
+      "measured": -3.113,
+      "tolerance": 2.0,
+      "unit": "deg",
+      "what": "floor pitch"
+     }
+    ]
+   },
+   "depth_layer_enabled": {
+    "local_costmap": false,
+    "global_costmap": false
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:47:29Z",
+     "code": "CAMERA_EXTRINSICS_MISMATCH",
+     "floor": {
+      "height_m": 0.0011,
+      "inliers": 6638,
+      "pitch_deg": -3.113,
+      "points": 11593,
+      "roll_deg": -0.016
+     },
+     "floor_verified": true,
+     "passed": false,
+     "problems": [
+      {
+       "code": "CAMERA_EXTRINSICS_MISMATCH",
+       "expected": 0.0,
+       "measured": 3.0,
+       "tolerance": 1.0,
+       "unit": "deg off",
+       "what": "mount rotation"
+      },
+      {
+       "code": "CAMERA_FLOOR_MISMATCH",
+       "expected": 0.0,
+       "measured": -3.113,
+       "tolerance": 2.0,
+       "unit": "deg",
+       "what": "floor pitch"
+      }
+     ]
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "mount tilted 3 degrees (roll)",
+   "offset": "0,0,0,3,0,0",
+   "expect_pass": false,
+   "result": {
+    "checked_at": "2026-12-12T21:48:48Z",
+    "code": "CAMERA_EXTRINSICS_MISMATCH",
+    "floor": {
+     "height_m": 0.0043,
+     "inliers": 6630,
+     "pitch_deg": -0.215,
+     "points": 11588,
+     "roll_deg": 2.979
+    },
+    "floor_verified": true,
+    "passed": false,
+    "problems": [
+     {
+      "code": "CAMERA_EXTRINSICS_MISMATCH",
+      "expected": 0.0,
+      "measured": 3.0,
+      "tolerance": 1.0,
+      "unit": "deg off",
+      "what": "mount rotation"
+     },
+     {
+      "code": "CAMERA_FLOOR_MISMATCH",
+      "expected": 0.0,
+      "measured": 2.979,
+      "tolerance": 2.0,
+      "unit": "deg",
+      "what": "floor roll"
+     }
+    ]
+   },
+   "depth_layer_enabled": {
+    "local_costmap": false,
+    "global_costmap": false
+   },
+   "gateway": {
+    "status_camera_check": {
+     "checked_at": "2026-12-12T21:48:48Z",
+     "code": "CAMERA_EXTRINSICS_MISMATCH",
+     "floor": {
+      "height_m": 0.0043,
+      "inliers": 6630,
+      "pitch_deg": -0.215,
+      "points": 11588,
+      "roll_deg": 2.979
+     },
+     "floor_verified": true,
+     "passed": false,
+     "problems": [
+      {
+       "code": "CAMERA_EXTRINSICS_MISMATCH",
+       "expected": 0.0,
+       "measured": 3.0,
+       "tolerance": 1.0,
+       "unit": "deg off",
+       "what": "mount rotation"
+      },
+      {
+       "code": "CAMERA_FLOOR_MISMATCH",
+       "expected": 0.0,
+       "measured": 2.979,
+       "tolerance": 2.0,
+       "unit": "deg",
+       "what": "floor roll"
+      }
+     ]
+    },
+    "robot": {
+     "ready": true,
+     "reason": ""
+    },
+    "index": [
+     {
+      "id": "check_20261212T214848Z.json",
+      "checked_at": "2026-12-12T21:48:48Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0043,
+      "floor_pitch_deg": -0.215,
+      "floor_roll_deg": 2.979,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 2.979,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor roll"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214729Z.json",
+      "checked_at": "2026-12-12T21:47:29Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0011,
+      "floor_pitch_deg": -3.113,
+      "floor_roll_deg": -0.016,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 3.0,
+        "tolerance": 1.0,
+        "unit": "deg off",
+        "what": "mount rotation"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": -3.113,
+        "tolerance": 2.0,
+        "unit": "deg",
+        "what": "floor pitch"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214614Z.json",
+      "checked_at": "2026-12-12T21:46:14Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0048,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0504,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount x"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214454Z.json",
+      "checked_at": "2026-12-12T21:44:54Z",
+      "passed": false,
+      "reason_code": "CAMERA_EXTRINSICS_MISMATCH",
+      "floor_verified": true,
+      "floor_height_m": 0.0547,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": [
+       {
+        "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0495,
+        "tolerance": 0.02,
+        "unit": "m off",
+        "what": "mount z"
+       },
+       {
+        "code": "CAMERA_FLOOR_MISMATCH",
+        "expected": 0.0,
+        "measured": 0.0547,
+        "tolerance": 0.03,
+        "unit": "m",
+        "what": "floor height at the base"
+       }
+      ]
+     },
+     {
+      "id": "check_20261212T214317Z.json",
+      "checked_at": "2026-12-12T21:43:17Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0197,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     },
+     {
+      "id": "check_20261212T214149Z.json",
+      "checked_at": "2026-12-12T21:41:49Z",
+      "passed": true,
+      "reason_code": null,
+      "floor_verified": true,
+      "floor_height_m": 0.0047,
+      "floor_pitch_deg": -0.214,
+      "floor_roll_deg": -0.021,
+      "problems": []
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -534,3 +534,16 @@ def test_the_route_card_states_the_order_that_runs_and_the_saving_without_reorde
     assert "It is not used: the stops run in the order shown." in text
     html = (Path(root).parents[1] / "templates/mission.html").read_text(encoding="utf-8")
     assert 'id="route-length"' in html and 'id="route-alt"' in html
+
+
+def test_the_status_shows_the_start_check_of_the_camera(client):
+    """34-C: a failed check is on the status with its reason code, and a mock run has none."""
+    login(client)
+    assert client.get("/api/status").get_json()["camera_check"] is None
+    service = client.application.config["service"]
+    service.executor.camera_check_report = lambda: {
+        "checked_at": "2026-12-12T20:00:00Z", "passed": False, "code": "CAMERA_EXTRINSICS_MISMATCH",
+        "floor_verified": True, "floor": None, "problems": []}
+    status = client.get("/api/status").get_json()
+    assert status["camera_check"]["passed"] is False and status["camera_check"]["code"] == "CAMERA_EXTRINSICS_MISMATCH"
+    assert status["robot"]["ready"] is True  # the robot still drives on the lidar; only the depth pipeline is refused

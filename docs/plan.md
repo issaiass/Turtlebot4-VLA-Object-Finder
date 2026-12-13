@@ -1202,38 +1202,39 @@ tolerance, and the health monitor uses the uncertainty value; each with a record
 ## 34. Perception practices (approved 2026-12-01)
 
 Perception items for industrial use that are not yet in the plan. Items 1, 3, 5, and 7 are planned now.
-Items 2, 4, 6, and 8 are later options.
+Items 2, 4, 6, and 8 are later options. Section 34.9 (a benchmark container) was added later as an option.
 
 ### 34.1 Camera calibration and extrinsics check (item 1)
 
 | Task | Work | Status |
 |---|---|---|
-| 34-C.1 | Check the camera calibration and the camera-to-base transform at start; refuse to run the depth pipeline if they fail a set tolerance | Pending |
-| 34-C.2 | Record the check result in the run index | Pending |
-| 34-C.3 | Test: a perturbed transform in simulation is refused at start with a reason code | Pending |
+| 34-C.1 | Check the camera calibration and the camera-to-base transform at start; refuse to run the depth pipeline if they fail a set tolerance | Done 2026-12-12: `camera_check` at launch compares the camera info and the camera to base transform with `config/camera.yaml` and fits the floor in the depth image against the transform; a failure leaves the depth layer out of both costmaps and makes the agent refuse sightings with a reason code (`docs/camera_check.md`). Tolerances chosen, not measured on a robot |
+| 34-C.2 | Record the check result in the run index | Done 2026-12-12: each start check is kept as a file in the store and indexed in `camera_checks` (time, result, reason code, floor numbers, problems); also on the gateway status and the topic `/vlm_nav/camera_check`; `runindex camera-checks` lists them |
+| 34-C.3 | Test: a perturbed transform in simulation is refused at start with a reason code | Done 2026-12-12: with the transform tree perturbed in the simulator (5 cm up, 5 cm forward, 3 degrees pitch, 3 degrees roll) the start check refused in 4 of 4 with `CAMERA_EXTRINSICS_MISMATCH`, the depth layer was off in both costmaps and the agent refused a look; 2 cases inside the tolerance passed. Floor test alone sees height, pitch, roll only |
 
 ### 34.2 Calibrated confidence (item 3)
 
 | Task | Work | Status |
 |---|---|---|
-| 34-CC.1 | Measure how the detector's confidence matches accuracy on the labelled frames | Pending |
-| 34-CC.2 | Report whether the 0.75 confirmation threshold corresponds to the intended accuracy; change it only with the measurement | Pending |
+| 34-CC.1 | Measure how the detector's confidence matches accuracy on the labelled frames | Done 2026-12-12: 26 labelled frames, 3 answers each through the mission classification prompt (`scripts/runtime/confidence_calibration.py`, `docs/confidence_calibration.md`): the model gives only 0, 0.85 or 0.98; it is right on 66% of its 0.98 answers and 0% of its 0.85 answers, so the number carries no graded information |
+| 34-CC.2 | Report whether the 0.75 confirmation threshold corresponds to the intended accuracy; change it only with the measurement | Done 2026-12-12: 0.75 corresponds to no accuracy level: every threshold from 0.01 to 0.85 gives the same decisions (precision 0.56, recall 0.82 per answer). Threshold left at 0.75: the data (3 frames at 0.85) is too thin to move it to 0.9, and the agent path does not use it (`docs/confidence_calibration.md`) |
 
 ### 34.3 Open-vocabulary detector comparison (item 5)
 
 | Task | Work | Status |
 |---|---|---|
-| 34-OV.1 | Test a fast open-vocabulary detector on the same labelled frames as the VLM | Pending |
-| 34-OV.2 | Compare accuracy and latency; record the result in validation | Pending |
-| 34-OV.3 | Decide whether the fast detector screens frames and the VLM confirms only candidates. Decision is recorded, not assumed. | Pending |
+| 34-OV.1 | Test a fast open-vocabulary detector on the same labelled frames as the VLM | Done 2026-12-12: OWLv2 base (`google/owlv2-base-patch16-ensemble`) on the 26 labelled frames, query 'a photo of a red chair' (`scripts/runtime/owl_benchmark.py`, separate venv; `docs/open_vocabulary.md`) |
+| 34-OV.2 | Compare accuracy and latency; record the result in validation | Done 2026-12-12: OWLv2 ranks poorly here (AUC 0.73; every positive kept means 11 of 15 negatives pass); 0.14 s median against about 0.24 s for the VLM, 0.8 GB GPU; the VLM at frame level: 9 of 11 found, 7 of 15 false |
+| 34-OV.3 | Decide whether the fast detector screens frames and the VLM confirms only candidates. Decision is recorded, not assumed. | Done 2026-12-12: decision recorded: do not screen with OWLv2. At full recall it rejects only 4 of 15 empty frames, which saves about 0.06 s per frame and costs 0.14 s, so the search gets slower |
 
 ### 34.4 Synthetic data for hard cases (item 7)
 
 | Task | Work | Status |
 |---|---|---|
-| 34-SD.1 | Generate labelled simulator images of partly hidden chairs | Pending |
-| 34-SD.2 | Measure recall on real labelled frames before and after adding the synthetic set | Pending |
-| 34-SD.3 | Keep synthetic and real results separate in the report | Pending |
+| 34-SD.1 | Generate labelled simulator images of partly hidden chairs | Done 2026-12-13: 560 labelled frames (colour, aligned depth, label) of the red chair behind a low box or a tall panel, 5 bearings x 4 distances x 2 headings x 7 sideways offsets (`scripts/dev/synth_occlusion.py`, `docs/synthetic_occlusion.md`); the label is the measured share of the chair still visible (85 hidden, 465 partly hidden, 10 clear). One chair pose and background only |
+| 34-SD.2 | Measure recall on real labelled frames before and after adding the synthetic set | Done 2026-12-13: the agent's look step on the 26 real frames: precision 1.00, recall 0.55 (6 of 11), the same at every partly-hidden threshold from 0.05 to 1.01, so tuning on the 560 synthetic frames changes nothing there; on the synthetic frames the current 0.15 is the best setting (1 wrong sighting; rule off: 26). The misses are the identity check (`docs/synthetic_occlusion.md`) |
+| 34-SD.3 | Keep synthetic and real results separate in the report | Done 2026-12-13: `occlusion.md` reports the real frames and the synthetic frames in separate tables, never pooled; synthetic truth is from the simulator |
+| 34-SD.4 | Improve the identity check for partly hidden chairs (a chair 50 to 95% visible is called "red rectangular object" about half the time); keep decoy precision, check on the real frames | Later option |
 
 ### 34.5 Tracking across frames (item 2, later option)
 
@@ -1250,6 +1251,20 @@ Not planned now. Would combine lidar and depth for range where depth is invalid.
 ### 34.8 Perception monitoring (item 8, later option)
 
 Not planned now. Would track detection and depth-validity rates over runs and flag drift.
+
+### 34.9 Benchmark container for heavy perception tools (added 2026-12-13, later option)
+
+Story: as a developer, I want the OWLv2 comparison (and any later heavy model test) to run in its own container so that
+anyone can reproduce it, without torch and CUDA (about 6 GB) going into the ROS image that the application, simulation
+and gateway share. Decided 2026-12-13: a new container, not an existing one. Not planned now: OWLv2 is not adopted
+(`docs/open_vocabulary.md`), so the venv `/home/issaiass/venvs/owl` is enough until someone needs to reproduce it.
+
+| Task | Work | Status |
+|---|---|---|
+| 34-BC.1 | Write `docker/benchmark.Dockerfile` (CUDA, torch, transformers) as a separate image, not derived from the ROS image | Later option |
+| 34-BC.2 | Add a compose service under a `benchmark` profile that `up` never starts; mounts: labelled frames read-only, output folder, Hugging Face cache volume; same GPU override as the other services | Later option |
+| 34-BC.3 | Run `scripts/runtime/owl_benchmark.py` in it and check that the numbers match the venv run (median time, scores) | Later option |
+| 34-BC.4 | Document the command in `docs/open_vocabulary.md` and the developer guide; the ROS image size is unchanged | Later option |
 
 ### Done when
 The camera check refuses a bad transform at start, the confidence threshold is backed by a measurement, the fast detector

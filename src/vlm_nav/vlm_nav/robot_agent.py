@@ -59,6 +59,7 @@ from vlm_nav.escape import (
     side_closing,
     wheels_slipping,
 )
+from vlm_nav import camera_check
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.goal_stop import hold_goal
 from vlm_nav.manual_drive import ManualDrive
@@ -713,6 +714,9 @@ class RobotExecutor(Node):
             age = (now - received).nanoseconds / 1e9
             if age > SENSOR_MAX_AGE_S:
                 raise SensorReason("IMAGE_STALE", f"The camera {kind} frame is {age:.1f} s old.")
+        allowed, code, message = camera_check.depth_allowed()  # 34-C: no sighting is placed from an unchecked camera
+        if not allowed:
+            raise SensorReason(code, message)
         bgr = self.bridge.imgmsg_to_cv2(color, "bgr8")
         box = None
         try:

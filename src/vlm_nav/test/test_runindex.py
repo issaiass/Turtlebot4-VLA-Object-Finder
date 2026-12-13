@@ -117,7 +117,7 @@ def test_the_record_file_is_written_even_when_the_index_fails(tmp_path):
     record = json.loads((tmp_path / runindex.RECORDS / f"{mission.id}.json").read_text(encoding="utf-8"))
     assert record["status"] == "done"
     (tmp_path / runindex.DATABASE).rmdir()
-    assert runindex.rebuild(tmp_path) == {"indexed": 1, "benchmarks": 0, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 1, "benchmarks": 0, "camera_checks": 0, "skipped": []}
     assert [row["status"] for row in rows(tmp_path, "SELECT * FROM missions")] == ["done"]
 
 
@@ -132,7 +132,7 @@ def test_rebuild_gives_the_same_rows_twice_and_changes_no_mission_file(tmp_path)
         return {str(p): p.read_bytes() for p in kept}
 
     before = files()
-    assert runindex.rebuild(tmp_path) == {"indexed": 2, "benchmarks": 0, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 2, "benchmarks": 0, "camera_checks": 0, "skipped": []}
     first = dump(tmp_path)
     runindex.rebuild(tmp_path)
     assert first == dump(tmp_path) == live
@@ -292,7 +292,7 @@ def test_the_same_result_written_again_replaces_its_rows_and_a_rebuild_keeps_the
     runindex.add_benchmark(tmp_path, "b.json", benchmark_result())  # written again after a later trial
     assert len(rows(tmp_path, "SELECT * FROM benchmark_trials")) == 3
     live = dump(tmp_path)
-    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 1, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 1, "camera_checks": 0, "skipped": []}
     assert dump(tmp_path) == live
 
 
@@ -332,3 +332,65 @@ def test_the_command_line_adds_and_lists_benchmarks(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)[0]["id"] == "b.json"
     result.write_text("{}", encoding="utf-8")
     assert runindex.main(["add-benchmark", "c.json", str(result), "--store", str(tmp_path)]) == 1
+
+
+# --- the start check of the camera (34-C.2) ---------------------------------------------------------------------
+
+def camera_record(passed=True, stamp="2026-12-12T20:00:00Z", code=""):
+    return {"checked_at": stamp, "passed": passed, "code": code, "floor_verified": True,
+            "floor": {"height_m": 0.004, "pitch_deg": 0.01, "roll_deg": -0.02, "inliers": 5000, "points": 9000},
+            "problems": [] if passed else [{"code": code, "what": "mount z", "measured": 0.05, "expected": 0.0,
+                                            "tolerance": 0.02, "unit": "m off"}]}
+
+
+def test_a_camera_check_is_kept_and_indexed_with_its_numbers(tmp_path):
+    name = runindex.add_camera_check(tmp_path, camera_record())
+    assert name == "check_20261212T200000Z.json" and (tmp_path / "camera_checks" / name).is_file()
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        (row,) = runindex.camera_checks(conn)
+    assert row["passed"] is True and row["reason_code"] is None and row["floor_verified"] is True
+    assert row["floor_height_m"] == 0.004 and row["problems"] == []
+
+
+def test_a_failed_camera_check_keeps_its_reason_code_and_problems(tmp_path):
+    runindex.add_camera_check(tmp_path, camera_record(passed=False, code="CAMERA_EXTRINSICS_MISMATCH"))
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        (row,) = runindex.camera_checks(conn)
+    assert row["passed"] is False and row["reason_code"] == "CAMERA_EXTRINSICS_MISMATCH"
+    assert row["problems"][0]["measured"] == 0.05
+
+
+def test_the_same_camera_check_twice_is_one_row_and_newest_comes_first(tmp_path):
+    runindex.add_camera_check(tmp_path, camera_record(stamp="2026-12-12T20:00:00Z"))
+    runindex.add_camera_check(tmp_path, camera_record(stamp="2026-12-12T20:00:00Z"))
+    runindex.add_camera_check(tmp_path, camera_record(stamp="2026-12-13T08:00:00Z"))
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        assert [r["checked_at"] for r in runindex.camera_checks(conn)] == [
+            "2026-12-13T08:00:00Z", "2026-12-12T20:00:00Z"]
+
+
+def test_something_that_is_not_a_camera_check_is_not_kept(tmp_path):
+    with pytest.raises(ValueError, match="not a camera check"):
+        runindex.add_camera_check(tmp_path, {"passed": True})
+    assert not (tmp_path / "camera_checks").exists()
+
+
+def test_the_index_is_made_again_from_the_camera_check_files(tmp_path):
+    runindex.add_camera_check(tmp_path, camera_record())
+    (tmp_path / runindex.DATABASE).unlink()
+    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 0, "camera_checks": 1, "skipped": []}
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        assert len(runindex.camera_checks(conn)) == 1
+
+
+def test_a_damaged_camera_check_file_is_skipped_and_the_others_are_indexed(tmp_path):
+    runindex.add_camera_check(tmp_path, camera_record())
+    (tmp_path / "camera_checks" / "check_bad.json").write_text("{")
+    result = runindex.rebuild(tmp_path)
+    assert result["camera_checks"] == 1 and len(result["skipped"]) == 1
+
+
+def test_the_command_line_lists_the_camera_checks(tmp_path, capsys):
+    runindex.add_camera_check(tmp_path, camera_record())
+    assert runindex.main(["camera-checks", "--store", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["checked_at"] == "2026-12-12T20:00:00Z"

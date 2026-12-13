@@ -47,6 +47,7 @@ GOAL_CANCELED = 5
 HEALTH_TOPIC = "/vlm_nav/localization_health"
 HEALTH_PERIOD_S = 0.2  # 5 Hz: at 0.2 m/s a 1 s delay is 0.2 m of pose error (33-U.3)
 UNCERTAINTY_TOPIC = "/vlm_nav/localization_uncertainty_m"  # Float32, metres (33-U.1)
+CAMERA_CHECK_TOPIC = "/vlm_nav/camera_check"  # the start check of the camera, JSON, latched (34-C)
 UNCERTAINTY_PERIOD_S = 0.2
 # 30-B: the project behaviour tree for route stops, as installed in the Nav2 container. VLM_BT_XML="" turns it off
 # (Nav2's default tree then drives every goal).
@@ -106,6 +107,13 @@ class RosExecutor:
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         self.node.create_subscription(Odometry, "/odom", self._on_odom, qos_profile_sensor_data)
+        self._camera_check = None
+        self.node.create_subscription(
+            String,
+            CAMERA_CHECK_TOPIC,
+            self._on_camera_check,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
         self._health_pub = self.node.create_publisher(String, HEALTH_TOPIC, qos_profile=10)
         self.node.create_timer(HEALTH_PERIOD_S, self._publish_health)
         self._uncertainty_pub = self.node.create_publisher(Float32, UNCERTAINTY_TOPIC, qos_profile=10)
@@ -134,6 +142,19 @@ class RosExecutor:
     def _on_odom(self, msg):
         position = msg.pose.pose.position
         self.health.observe_odom(position.x, position.y, _yaw(msg.pose.pose.orientation))
+
+    def _on_camera_check(self, msg):
+        try:
+            report = json.loads(msg.data)
+        except ValueError:
+            return
+        with self._lock:
+            self._camera_check = report
+
+    def camera_check_report(self):
+        """The start check of the camera (34-C) as the navigation launch made it, or None before it is known."""
+        with self._lock:
+            return self._camera_check
 
     def localization_report(self):
         """The health flag, for the status bar. The rules run here too, so a stall shows while the robot is idle."""

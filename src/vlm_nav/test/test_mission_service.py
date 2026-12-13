@@ -250,3 +250,45 @@ def test_a_localization_fault_pauses_the_mission_and_resume_visits_the_stop_agai
     assert Lost.visits == [1, 2, 2] + [stop.id for stop in mission.stops[2:]]
     assert mission.stops[1].status == "done"
     assert mission.state is State.REPORTING
+
+
+# --- the start check of the camera (34-C.2) ---------------------------------------------------------------------
+
+def check_report(passed=True, stamp="2026-12-12T20:00:00Z"):
+    return {"checked_at": stamp, "passed": passed, "code": "" if passed else "CAMERA_FLOOR_MISMATCH",
+            "floor_verified": True, "floor": None, "problems": []}
+
+
+def test_a_robot_without_a_camera_check_reports_none(service):
+    assert service.camera_check() is None
+
+
+def test_the_camera_check_is_kept_in_the_store_once(service, tmp_path):
+    from vlm_nav import runindex
+    service.executor.camera_check_report = lambda: check_report()
+    assert service.camera_check()["passed"] is True
+    service.camera_check()
+    service.camera_check()
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        assert len(runindex.camera_checks(conn)) == 1
+
+
+def test_a_new_camera_check_after_a_restart_is_kept_too(service, tmp_path):
+    from vlm_nav import runindex
+    reports = [check_report(stamp="2026-12-12T20:00:00Z"), check_report(passed=False, stamp="2026-12-12T21:00:00Z")]
+    service.executor.camera_check_report = lambda: reports[0]
+    service.camera_check()
+    service.executor.camera_check_report = lambda: reports[1]
+    service.camera_check()
+    with runindex.connect(tmp_path / runindex.DATABASE) as conn:
+        assert [r["passed"] for r in runindex.camera_checks(conn)] == [False, True]
+
+
+def test_a_camera_check_that_cannot_be_kept_never_stops_the_request(service):
+    service.executor.camera_check_report = lambda: {"passed": True}  # no checked_at: the index refuses it
+    assert service.camera_check() == {"passed": True}
+
+
+def test_a_camera_check_not_known_yet_is_none(service):
+    service.executor.camera_check_report = lambda: None
+    assert service.camera_check() is None

@@ -22,6 +22,10 @@ artifacts/benchmark/*
 !artifacts/benchmark/nav-sweep-2026-12-12/
 !artifacts/benchmark/ekf-fusion-2026-12-12/
 !artifacts/benchmark/tag-correction-2026-12-12/
+!artifacts/benchmark/camera-check-2026-12-12/
+!artifacts/benchmark/confidence-2026-12-12/
+!artifacts/benchmark/owl-2026-12-12/
+!artifacts/benchmark/occlusion-2026-12-13/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -31,6 +35,10 @@ artifacts/benchmark/safety-final/*
 artifacts/benchmark/nav-sweep-2026-12-12/*
 artifacts/benchmark/ekf-fusion-2026-12-12/*
 artifacts/benchmark/tag-correction-2026-12-12/*
+artifacts/benchmark/camera-check-2026-12-12/*
+artifacts/benchmark/confidence-2026-12-12/*
+artifacts/benchmark/owl-2026-12-12/*
+artifacts/benchmark/occlusion-2026-12-13/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -52,6 +60,17 @@ artifacts/benchmark/tag-correction-2026-12-12/*
 # Marker correction test (plan 33-K): the report only
 !artifacts/benchmark/tag-correction-2026-12-12/tag_correction.json
 !artifacts/benchmark/tag-correction-2026-12-12/tag_correction.md
+# Camera check with a perturbed transform (plan 34-C): the report only
+!artifacts/benchmark/camera-check-2026-12-12/camera_check.json
+!artifacts/benchmark/camera-check-2026-12-12/camera_check.md
+# Calibration of the model's confidence (plan 34-CC)
+!artifacts/benchmark/confidence-2026-12-12/confidence.json
+!artifacts/benchmark/confidence-2026-12-12/confidence.md
+# Open-vocabulary detector comparison (plan 34-OV)
+!artifacts/benchmark/owl-2026-12-12/owl.json
+# Partly hidden chairs, real and synthetic reported apart (plan 34-SD)
+!artifacts/benchmark/occlusion-2026-12-13/occlusion.json
+!artifacts/benchmark/occlusion-2026-12-13/occlusion.md
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/

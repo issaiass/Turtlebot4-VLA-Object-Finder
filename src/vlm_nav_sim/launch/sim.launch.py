@@ -7,6 +7,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, Shutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from vlm_nav.camera_check import perturbed_urdf
 
 
 def objects_in(context, share):
@@ -44,7 +45,11 @@ def launch_scene(context):
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              parameters=[{'config_file': str(share/'config/bridge.yaml'), 'use_sim_time': True}], output='screen'),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
-             parameters=[{'robot_description': robot.read_text(), 'use_sim_time': True}], output='screen')]
+             # camera_tf_offset: simulator fault injection for the camera check (plan 34-C.3). Only the transform tree
+             # is changed; the camera in Gazebo stays where it is.
+             parameters=[{'robot_description': perturbed_urdf(robot.read_text(),
+                                                              LaunchConfiguration('camera_tf_offset').perform(context)),
+                          'use_sim_time': True}], output='screen')]
     # The command watchdog stands in for base firmware. Without it the base gets no commands, so the simulation
     # does not run without it.
     actions.append(Node(package='vlm_nav', executable='base_watchdog', output='screen',
@@ -67,4 +72,5 @@ def launch_scene(context):
 def generate_launch_description():
     return LaunchDescription([DeclareLaunchArgument('objects', default_value='objects.yaml'),
                               DeclareLaunchArgument('tags', default_value='tags.yaml'),
+                              DeclareLaunchArgument('camera_tf_offset', default_value=''),
                               OpaqueFunction(function=launch_scene)])

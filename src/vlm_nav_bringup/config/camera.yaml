@@ -1,0 +1,32 @@
+# What the depth camera is expected to be, and how far from that it may be before the depth pipeline is refused
+# (plan 34-C, docs/camera_check.md). Checked once at start by vlm_nav.camera_check.
+# The numbers are those of the simulated OAK-D (320 x 240, 1.25 rad wide) and its mount on the TurtleBot 4. The
+# tolerances are chosen, not measured on a robot: a simulated camera has no noise, a real one needs them reviewed.
+camera:
+  depth_topic: /camera/aligned_depth/image_raw
+  info_topic: /camera/color/camera_info
+  base_frame: base_link
+  intrinsics:
+    width: 320
+    height: 240
+    fx: 221.765
+    fy: 221.765
+    cx: 160.0
+    cy: 120.0
+  extrinsics:  # the camera optical frame in the base frame: translation (m) and quaternion (x, y, z, w)
+    translation: [-0.06, 0.0, 0.244]
+    quaternion: [-0.5, 0.5, -0.5, 0.5]
+  tolerances:
+    focal_relative: 0.02  # of the focal length
+    centre_px: 2.0  # of the optical centre, each axis
+    translation_m: 0.02  # of the mount, any axis
+    rotation_deg: 1.0  # of the mount, the angle between the two orientations
+    floor_height_m: 0.03  # the floor seen by the camera against the base frame: its height at the base
+    floor_tilt_deg: 2.0  # and its slope forward and sideways
+  floor:
+    min_points: 400  # floor points needed to judge the transform; fewer, and the floor test is skipped and said so
+    range_m: [0.5, 3.0]  # only depth in this range is used
+    inlier_m: 0.015  # a point is on the floor plane within this
+  start:
+    wait_s: 25.0  # how long the check waits for the camera and the transform at start
+    frames: 3  # depth frames combined (median) before the floor is fitted

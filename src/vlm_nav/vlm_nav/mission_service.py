@@ -11,10 +11,13 @@ import datetime
 import functools
 import hashlib
 import json
+import logging
+import sqlite3
 import threading
 import uuid
 from pathlib import Path
 
+from vlm_nav import runindex
 from vlm_nav.action_approval import ApprovalGate
 from vlm_nav.classify import parse_classification
 from vlm_nav.corrections import RETURN_HOME, home_zone, interpret as interpret_correction
@@ -38,6 +41,8 @@ from vlm_nav.reasons import (
 )
 from vlm_nav.report import build_report, summary_prompt
 from vlm_nav.run_record import RunRecorder
+
+LOG = logging.getLogger(__name__)
 
 
 SIGHTING_POLICIES = ("flag", "ask")
@@ -147,6 +152,7 @@ class MissionService:
         self.journal = journal or Journal(self.store / "journal")
         self.tracer = Tracer(self.store / "traces")  # spans, journal first (plan 27-T)
         self.recorder = RunRecorder(self.store, self.journal)
+        self._camera_check_recorded = None  # checked_at of the last start check of the camera kept in the store
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
         self.active = None
@@ -489,6 +495,21 @@ class MissionService:
         if not hasattr(self.executor, "localization_report"):
             return None
         return self.executor.localization_report()
+
+    def camera_check(self):
+        """34-C: the start check of the camera, or None for an executor without one (mock runs) or before it is known.
+
+        The first time a check is seen it is also kept in the store and indexed (plan 34-C.2)."""
+        if not hasattr(self.executor, "camera_check_report"):
+            return None
+        report = self.executor.camera_check_report()
+        if report and report.get("checked_at") != self._camera_check_recorded:
+            self._camera_check_recorded = report.get("checked_at")
+            try:
+                runindex.add_camera_check(self.store, report)
+            except (ValueError, OSError, sqlite3.Error) as error:  # a check that cannot be kept never stops a request
+                LOG.warning("the camera check was not indexed: %s", error)
+        return report
 
     def confirm_start_position(self, confirmed):
         """The operator confirms the assumed position. Needs an explicit yes."""

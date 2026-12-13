@@ -92,7 +92,7 @@ services:
     environment:
       <<: *ros-env
       SOFTWARE_RENDERING: '1'
-    command: [ros2, launch, vlm_nav_sim, sim.launch.py, 'objects:=${SCENE_OBJECTS:-objects.yaml}']  # objects file in src/vlm_nav_sim/config/
+    command: [ros2, launch, vlm_nav_sim, sim.launch.py, 'objects:=${SCENE_OBJECTS:-objects.yaml}', 'camera_tf_offset:=${CAMERA_TF_OFFSET:-0,0,0,0,0,0}']  # objects file in src/vlm_nav_sim/config/; CAMERA_TF_OFFSET: fault injection for the camera check (dx,dy,dz m, droll,dpitch,dyaw degrees; a launch argument cannot be empty)
     healthcheck:  # healthy while the simulator publishes /clock (each check costs about 2 s of CPU, so it runs every 30 s)
       test: [CMD-SHELL, "bash -c 'source /opt/ros/jazzy/setup.bash; timeout 20 ros2 topic echo --once /clock 2>/dev/null | grep -q sec'"]
       interval: 30s

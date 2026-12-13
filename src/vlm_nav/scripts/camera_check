@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Entry point `ros2 run vlm_nav camera_check`: calls vlm_nav.camera_check.main."""
+
+import sys
+
+from vlm_nav.camera_check import main
+
+if __name__ == "__main__":
+    sys.exit(main())

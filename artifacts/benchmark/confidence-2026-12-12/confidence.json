@@ -1,0 +1,470 @@
+[
+ {
+  "frame": "f01",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f01",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f01",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f03",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f03",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f03",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f04",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f04",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f04",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f05",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f05",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f05",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f07",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f07",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f07",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "f08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "f09",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f09",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f09",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f10",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f10",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "f10",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g02",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g03",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g03",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g03",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g04",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g04",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g04",
+  "truth": true,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "g05",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g05",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g05",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "g06",
+  "truth": true,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "h01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "h01",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "h02",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h02",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h02",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h03",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h03",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h03",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h04",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h04",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h04",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h05",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h05",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h05",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h06",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h06",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h06",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h07",
+  "truth": false,
+  "confidence": 0.85,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.85}]}"
+ },
+ {
+  "frame": "h07",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h07",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.0}]}"
+ },
+ {
+  "frame": "h08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "h08",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\": [{\"label\": \"red chair\", \"confidence\": 0.0}]}"
+ },
+ {
+  "frame": "h09",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h09",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h09",
+  "truth": false,
+  "confidence": 0.98,
+  "answer": "{\"objects\":[{\"label\":\"red chair\",\"confidence\":0.98}]}"
+ },
+ {
+  "frame": "h10",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "h10",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ },
+ {
+  "frame": "h10",
+  "truth": false,
+  "confidence": 0.0,
+  "answer": "{\"objects\":[]}"
+ }
+]

@@ -26,15 +26,16 @@ DATABASE = "runs.sqlite"
 RECORDS = "records"
 LANDMARK_FILE = "landmarks.json"  # written by memory.LandmarkStore, where one is used
 BENCHMARKS = "benchmarks"
+CAMERA_CHECKS = "camera_checks"  # one JSON file per start check (plan 34-C.2)
 BENCHMARK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.json$")  # a plain file name, no folder
-SCHEMA_VERSION = 2  # 2: the benchmark tables
+SCHEMA_VERSION = 3  # 2: the benchmark tables; 3: the camera checks
 BUSY_SECONDS = 2.0  # a mission waits no longer than this for a locked index
 NONE = 0  # fewest runs a query can ask for
 # Journal rejections that are about something the robot saw. Other rejections (a bad goal, a refused PIN) are not.
 DETECTION_CODES = frozenset({CLASSIFY_SCHEMA_INVALID, DEPTH_INVALID, IMAGE_STALE, TASK_RELATION_AMBIGUOUS})
 
 TABLES = ("missions", "stops", "photos", "detections", "landmarks",
-          "benchmarks", "benchmark_scenarios", "benchmark_trials")
+          "benchmarks", "benchmark_scenarios", "benchmark_trials", "camera_checks")
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS missions (
         id TEXT PRIMARY KEY, text TEXT NOT NULL, mode TEXT, status TEXT NOT NULL,
@@ -60,6 +61,10 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS benchmark_trials (
         id TEXT PRIMARY KEY, benchmark_id TEXT NOT NULL, scenario TEXT NOT NULL, number INTEGER NOT NULL,
         mission_id TEXT, status TEXT NOT NULL, position_error_m REAL, reason TEXT)""",
+    """CREATE TABLE IF NOT EXISTS camera_checks (
+        id TEXT PRIMARY KEY, checked_at TEXT, passed INTEGER NOT NULL, reason_code TEXT, floor_verified INTEGER,
+        floor_height_m REAL, floor_pitch_deg REAL, floor_roll_deg REAL, problems TEXT)""",
+    "CREATE INDEX IF NOT EXISTS camera_checks_at ON camera_checks (checked_at)",
     "CREATE INDEX IF NOT EXISTS detections_label ON detections (label, verdict)",
     "CREATE INDEX IF NOT EXISTS detections_mission ON detections (mission_id)",
     "CREATE INDEX IF NOT EXISTS missions_started ON missions (started_at)",
@@ -201,6 +206,57 @@ def index_benchmark(conn, name, report):
                     reason=reasons.pop() if not passed and reasons else None)
 
 
+def index_camera_check(conn, name, record):
+    """Replace the row of one start check of the camera (the dict camera_check.run_check made). Call inside a
+    transaction."""
+    conn.execute("DELETE FROM camera_checks WHERE id = ?", (name,))
+    floor = record.get("floor") or {}
+    _insert(conn, "camera_checks", id=name, checked_at=record["checked_at"], passed=int(bool(record["passed"])),
+            reason_code=record.get("code") or None, floor_verified=int(bool(record.get("floor_verified"))),
+            floor_height_m=floor.get("height_m"), floor_pitch_deg=floor.get("pitch_deg"),
+            floor_roll_deg=floor.get("roll_deg"), problems=json.dumps(record.get("problems") or []))
+
+
+def camera_check_name(record):
+    """The file name of a check: its time, so the same check seen twice is one file."""
+    stamp = re.sub(r"[^0-9A-Za-z]", "", str(record["checked_at"]))
+    return f"check_{stamp}.json"
+
+
+def add_camera_check(store, record):
+    """Keep a start check of the camera in the store and index it. The same check again replaces itself.
+
+    Raises ValueError for something that is not a check result; then nothing is written. Returns the file name."""
+    try:
+        name = camera_check_name(record)
+        with contextlib.closing(sqlite3.connect(":memory:", isolation_level=None)) as trial:
+            for statement in SCHEMA:
+                trial.execute(statement)
+            index_camera_check(trial, name, record)
+    except (KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+        raise ValueError(f"not a camera check: {type(error).__name__}: {error}") from None
+    folder = Path(store) / CAMERA_CHECKS
+    folder.mkdir(parents=True, exist_ok=True)
+    temp = folder / (name + ".tmp")
+    temp.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
+    os.replace(temp, folder / name)
+    with connect(Path(store) / DATABASE) as conn, transaction(conn):
+        index_camera_check(conn, name, record)
+    return name
+
+
+def camera_checks(conn):
+    """Every indexed start check, newest first."""
+    rows = conn.execute("SELECT * FROM camera_checks ORDER BY checked_at DESC, id DESC")
+    found = []
+    for row in rows:
+        entry = dict(row)
+        entry["passed"], entry["floor_verified"] = bool(entry["passed"]), bool(entry["floor_verified"])
+        entry["problems"] = json.loads(entry["problems"] or "[]")
+        found.append(entry)
+    return found
+
+
 def add_benchmark(store, name, text):
     """Keep a benchmark result in the store, then index it. The same name again replaces the earlier result.
 
@@ -260,7 +316,7 @@ def rebuild(store):
             if part.exists():
                 os.replace(part, database.with_name(database.name + ".damaged" + suffix))
     journal = Journal(store / "journal")
-    indexed, benchmarks, skipped = 0, 0, []
+    indexed, benchmarks, checks, skipped = 0, 0, 0, []
 
     def attempt(conn, path, work):
         conn.execute("SAVEPOINT one_file")
@@ -286,10 +342,13 @@ def rebuild(store):
         for path in sorted((store / BENCHMARKS).glob("*.json")):
             benchmarks += attempt(
                 conn, path, lambda: index_benchmark(conn, path.name, json.loads(path.read_text(encoding="utf-8"))))
+        for path in sorted((store / CAMERA_CHECKS).glob("*.json")):
+            checks += attempt(
+                conn, path, lambda: index_camera_check(conn, path.name, json.loads(path.read_text(encoding="utf-8"))))
         landmarks = store / LANDMARK_FILE
         if landmarks.exists():
             attempt(conn, landmarks, lambda: index_landmark_file(conn, landmarks))
-    return {"indexed": indexed, "benchmarks": benchmarks, "skipped": skipped}
+    return {"indexed": indexed, "benchmarks": benchmarks, "camera_checks": checks, "skipped": skipped}
 
 
 def confirmed_detections(conn, label, runs=10):
@@ -320,14 +379,15 @@ def main(argv=None):
     add.add_argument("name", help="the file name it gets in the store")
     add.add_argument("file", help="the result file, or - to read standard input")
     commands.add_parser("benchmarks", parents=[shared], help="the indexed benchmark results, newest first")
+    commands.add_parser("camera-checks", parents=[shared], help="the indexed start checks of the camera, newest first")
     args = parser.parse_args(argv)
     if not Path(args.store).is_dir():
         print(f"No mission store at {args.store}", file=sys.stderr)
         return 2
     if args.command == "rebuild":
         result = rebuild(args.store)
-        print(f"indexed {result['indexed']} missions and {result['benchmarks']} benchmark results, "
-              f"skipped {len(result['skipped'])} files")
+        print(f"indexed {result['indexed']} missions, {result['benchmarks']} benchmark results and "
+              f"{result['camera_checks']} camera checks, skipped {len(result['skipped'])} files")
         for path, why in result["skipped"]:
             print(f"skipped {path}: {why}")
         return 1 if result["skipped"] else 0
@@ -343,6 +403,8 @@ def main(argv=None):
     with connect(Path(args.store) / DATABASE) as conn:
         if args.command == "benchmarks":
             found = benchmark_runs(conn)
+        elif args.command == "camera-checks":
+            found = camera_checks(conn)
         else:
             found = confirmed_detections(conn, args.label, runs=args.runs)
         print(json.dumps(found, indent=1))

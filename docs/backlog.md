@@ -37,11 +37,11 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Done** | 9 | 0 | 4 |
-| 34 | Perception practices | a developer, I want measured and monitored perception | **Pending** | 0 | 11 | 4 |
+| 34 | Perception practices | a developer, I want measured and monitored perception | **Done** | 11 | 0 | 9 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **181** | **35** | **37** |
+| | **Total (lowest-level items)** | | | **192** | **24** | **42** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -436,23 +436,28 @@ As an operator, I want the robot to know where it is.
 | 33.6 Map maintenance over time | - | Later / optional |
 | 33.7 Indoor and outdoor handoff | - | Later / optional |
 
-## Epic 34: Perception practices (Pending)
+## Epic 34: Perception practices (Done)
 
 As a developer, I want measured and monitored perception.
 
 | Task | Subtask | Status |
 |---|---|---|
-| 34.1 Camera calibration and extrinsics check | 34-C.1 Check the camera calibration and the camera-to-base transform at start; refuse to run the depth pipeline if they fail a set tolerance | Pending |
-| 34.1 Camera calibration and extrinsics check | 34-C.2 Record the check result in the run index | Pending |
-| 34.1 Camera calibration and extrinsics check | 34-C.3 Test: a perturbed transform in simulation is refused at start with a reason code | Pending |
-| 34.2 Calibrated confidence | 34-CC.1 Measure how the detector's confidence matches accuracy on the labelled frames | Pending |
-| 34.2 Calibrated confidence | 34-CC.2 Report whether the 0.75 confirmation threshold corresponds to the intended accuracy; change it only with the measurement | Pending |
-| 34.3 Open-vocabulary detector comparison | 34-OV.1 Test a fast open-vocabulary detector on the same labelled frames as the VLM | Pending |
-| 34.3 Open-vocabulary detector comparison | 34-OV.2 Compare accuracy and latency; record the result in validation | Pending |
-| 34.3 Open-vocabulary detector comparison | 34-OV.3 Decide whether the fast detector screens frames and the VLM confirms only candidates. Decision is recorded, not assumed. | Pending |
-| 34.4 Synthetic data for hard cases | 34-SD.1 Generate labelled simulator images of partly hidden chairs | Pending |
-| 34.4 Synthetic data for hard cases | 34-SD.2 Measure recall on real labelled frames before and after adding the synthetic set | Pending |
-| 34.4 Synthetic data for hard cases | 34-SD.3 Keep synthetic and real results separate in the report | Pending |
+| 34.1 Camera calibration and extrinsics check | 34-C.1 Check the camera calibration and the camera-to-base transform at start; refuse to run the depth pipeline if they fail a set tolerance | Done |
+| 34.1 Camera calibration and extrinsics check | 34-C.2 Record the check result in the run index | Done |
+| 34.1 Camera calibration and extrinsics check | 34-C.3 Test: a perturbed transform in simulation is refused at start with a reason code | Done |
+| 34.2 Calibrated confidence | 34-CC.1 Measure how the detector's confidence matches accuracy on the labelled frames | Done |
+| 34.2 Calibrated confidence | 34-CC.2 Report whether the 0.75 confirmation threshold corresponds to the intended accuracy; change it only with the measurement | Done |
+| 34.3 Open-vocabulary detector comparison | 34-OV.1 Test a fast open-vocabulary detector on the same labelled frames as the VLM | Done |
+| 34.3 Open-vocabulary detector comparison | 34-OV.2 Compare accuracy and latency; record the result in validation | Done |
+| 34.3 Open-vocabulary detector comparison | 34-OV.3 Decide whether the fast detector screens frames and the VLM confirms only candidates. Decision is recorded, not assumed. | Done |
+| 34.4 Synthetic data for hard cases | 34-SD.1 Generate labelled simulator images of partly hidden chairs | Done |
+| 34.4 Synthetic data for hard cases | 34-SD.2 Measure recall on real labelled frames before and after adding the synthetic set | Done |
+| 34.4 Synthetic data for hard cases | 34-SD.3 Keep synthetic and real results separate in the report | Done |
+| 34.4 Synthetic data for hard cases | 34-SD.4 Improve the identity check for partly hidden chairs (a chair 50 to 95% visible is called "red rectangular object" about half the time); keep decoy precision, check on the real frames | Later / optional |
+| 34.9 Benchmark container for heavy perception tools (added 2026-12-13, later option) | 34-BC.1 Write `docker/benchmark.Dockerfile` (CUDA, torch, transformers) as a separate image, not derived from the ROS image | Later / optional |
+| 34.9 Benchmark container for heavy perception tools (added 2026-12-13, later option) | 34-BC.2 Add a compose service under a `benchmark` profile that `up` never starts; mounts: labelled frames read-only, output folder, Hugging Face cache volume; same GPU override as the other services | Later / optional |
+| 34.9 Benchmark container for heavy perception tools (added 2026-12-13, later option) | 34-BC.3 Run `scripts/runtime/owl_benchmark.py` in it and check that the numbers match the venv run (median time, scores) | Later / optional |
+| 34.9 Benchmark container for heavy perception tools (added 2026-12-13, later option) | 34-BC.4 Document the command in `docs/open_vocabulary.md` and the developer guide; the ROS image size is unchanged | Later / optional |
 | 34.5 Tracking across frames | - | Later / optional |
 | 34.6 Robustness to lighting | - | Later / optional |
 | 34.7 Lidar and camera fusion | - | Later / optional |

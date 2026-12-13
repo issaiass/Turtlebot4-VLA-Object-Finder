@@ -35,6 +35,10 @@ TASK_UNSUPPORTED = "TASK_UNSUPPORTED"
 SETTING_INVALID = "SETTING_INVALID"
 MODEL_NOT_ON_GPU = "MODEL_NOT_ON_GPU"
 POSITION_UNCONFIRMED = "POSITION_UNCONFIRMED"
+CAMERA_DATA_MISSING = "CAMERA_DATA_MISSING"  # the start check got no camera info, depth image or transform (34-C)
+CAMERA_INTRINSICS_MISMATCH = "CAMERA_INTRINSICS_MISMATCH"  # the camera info is not the expected camera's
+CAMERA_EXTRINSICS_MISMATCH = "CAMERA_EXTRINSICS_MISMATCH"  # the camera to base transform is not the expected mount
+CAMERA_FLOOR_MISMATCH = "CAMERA_FLOOR_MISMATCH"  # the floor in the depth image is not where the transform puts it
 LOCALIZATION_LOST = "LOCALIZATION_LOST"  # AMCL and the odometry disagree: the robot does not know where it is
 
 ALL_CODES = frozenset(value for name, value in dict(globals()).items() if name.isupper() and isinstance(value, str))

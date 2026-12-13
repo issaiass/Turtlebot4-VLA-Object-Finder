@@ -240,6 +240,7 @@ def create_app(
                 "role": sessions.role(request.cookies.get("vlm_session")),
                 "robot": {"ready": trusted and healthy, "reason": reason},
                 "localization": localization,
+                "camera_check": service.camera_check(),  # 34-C: the start check of the camera (None for a mock run)
             }
         )
 

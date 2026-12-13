@@ -12,6 +12,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from vlm_nav.agent_bridge import restart_needed
 from vlm_nav.areas import add_filters, cruise_mps, filter_servers, map_geometry, read_areas, write_masks
+from vlm_nav.camera_check import RESULT_FILE, explain, run_at_launch
 
 
 def without_depth_layer(params):
@@ -54,12 +55,24 @@ def launch_navigation(context):
     share = Path(get_package_share_directory('vlm_nav_bringup'))
     sim = Path(get_package_share_directory('vlm_nav_sim'))
     params = str(share/'config/nav2.yaml')
-    if LaunchConfiguration('depth_layer').perform(context) == 'false':
-        params = without_depth_layer(params)
     mapping = LaunchConfiguration('mapping').perform(context) == 'true'
+    depth_layer = LaunchConfiguration('depth_layer').perform(context) == 'true'
+    check_nodes = []
+    if not mapping and LaunchConfiguration('camera_check').perform(context) == 'true':
+        # Plan 34-C: the camera is checked once before the depth pipeline starts. A camera that fails the check is not
+        # trusted for depth: the depth layer is left out of the costmaps and the agent refuses to place sightings.
+        result = run_at_launch(share/'config/camera.yaml')
+        print(f"[navigation.launch] {explain(result)}", flush=True)
+        if not result['passed']:
+            depth_layer = False
+        check_nodes.append(Node(package='vlm_nav', executable='camera_check', name='camera_check_report',
+                          arguments=['--publish', RESULT_FILE], output='screen'))
+    if not depth_layer:
+        params = without_depth_layer(params)
     nodes = []
     if not mapping:  # the exploration test has no fixed map to draw the masks on
         params, nodes = area_filters(params, share, sim)
+    nodes += check_nodes
     names = []
     # Separate processes preserve the params-file for the costmap nodes created
     # internally by planner/controller. ComposableNode extracts only parent params.
@@ -153,6 +166,7 @@ def generate_launch_description():
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('ekf', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('apriltag', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('camera_check', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove_teleop', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=launch_navigation),
