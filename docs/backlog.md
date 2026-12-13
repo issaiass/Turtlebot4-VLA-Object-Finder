@@ -32,7 +32,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 5 | 1 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
-| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Pending** | 0 | 9 | 1 |
+| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **In progress** | 8 | 1 | 2 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
@@ -41,7 +41,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **192** | **24** | **42** |
+| | **Total (lowest-level items)** | | | **200** | **16** | **43** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -339,21 +339,22 @@ As an owner, I want the agent limited to a safe envelope.
 | Tasks | 28-G.6 Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done |
 | Tasks | 28-G.7 Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Done |
 
-## Epic 29: Semantic map, recorded runs, sim-to-hardware (Pending)
+## Epic 29: Semantic map, recorded runs, sim-to-hardware (In progress)
 
 As a developer, I want runs recorded and moved objects remembered.
 
 | Task | Subtask | Status |
 |---|---|---|
-| 29.1 Persistent semantic map | 29-M.1 Store each landmark with `last_seen`, a sighting count, and a moved flag | Pending |
-| 29.1 Persistent semantic map | 29-M.2 A sighting far from a stored landmark of the same label adds a "moved" record instead of overwriting | Pending |
-| 29.1 Persistent semantic map | 29-M.3 Test: a landmark that moves is kept with both positions and marked moved | Pending |
-| 29.2 Recorded runs in MCAP | 29-B.1 Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Pending |
-| 29.2 Recorded runs in MCAP | 29-B.2 Store the MCAP path and its SHA-256 in the run index | Pending |
-| 29.2 Recorded runs in MCAP | 29-B.3 Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Pending |
-| 29.3 Simulation-to-hardware test record | 29-V.1 "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Pending |
+| 29.1 Persistent semantic map | 29-M.1 Store each landmark with `last_seen`, a sighting count, and a moved flag | Done |
+| 29.1 Persistent semantic map | 29-M.2 A sighting far from a stored landmark of the same label adds a "moved" record instead of overwriting | Done |
+| 29.1 Persistent semantic map | 29-M.3 Test: a landmark that moves is kept with both positions and marked moved | Done |
+| 29.1 Persistent semantic map | 29-M.4 Connect the landmark store to gateway missions: load it at start, store each sighting, and look again before a stored landmark is trusted (it may have moved). Needs a decision: a stored landmark skips the search, so the benchmark must start with an empty store | Later / optional |
+| 29.2 Recorded runs in MCAP | 29-B.1 Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Done |
+| 29.2 Recorded runs in MCAP | 29-B.2 Store the MCAP path and its SHA-256 in the run index | Done |
+| 29.2 Recorded runs in MCAP | 29-B.3 Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done |
+| 29.3 Simulation-to-hardware test record | 29-V.1 "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Done |
 | 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending |
-| 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Pending |
+| 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Done |
 | 29.4 Edge inference | 29-E.2 Decide later whether an on-robot computer is worth testing | Later / optional |
 
 ## Epic 30: Navigation practices (Done)

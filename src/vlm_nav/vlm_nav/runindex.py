@@ -27,15 +27,16 @@ RECORDS = "records"
 LANDMARK_FILE = "landmarks.json"  # written by memory.LandmarkStore, where one is used
 BENCHMARKS = "benchmarks"
 CAMERA_CHECKS = "camera_checks"  # one JSON file per start check (plan 34-C.2)
+RECORDINGS = "recordings"  # one JSON file per MCAP recording of a run (plan 29-B.2); the .mcap is in mcap/
 BENCHMARK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.json$")  # a plain file name, no folder
-SCHEMA_VERSION = 3  # 2: the benchmark tables; 3: the camera checks
+SCHEMA_VERSION = 4  # 2: the benchmark tables; 3: the camera checks; 4: the MCAP recordings
 BUSY_SECONDS = 2.0  # a mission waits no longer than this for a locked index
 NONE = 0  # fewest runs a query can ask for
 # Journal rejections that are about something the robot saw. Other rejections (a bad goal, a refused PIN) are not.
 DETECTION_CODES = frozenset({CLASSIFY_SCHEMA_INVALID, DEPTH_INVALID, IMAGE_STALE, TASK_RELATION_AMBIGUOUS})
 
 TABLES = ("missions", "stops", "photos", "detections", "landmarks",
-          "benchmarks", "benchmark_scenarios", "benchmark_trials", "camera_checks")
+          "benchmarks", "benchmark_scenarios", "benchmark_trials", "camera_checks", "recordings")
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS missions (
         id TEXT PRIMARY KEY, text TEXT NOT NULL, mode TEXT, status TEXT NOT NULL,
@@ -65,6 +66,10 @@ SCHEMA = (
         id TEXT PRIMARY KEY, checked_at TEXT, passed INTEGER NOT NULL, reason_code TEXT, floor_verified INTEGER,
         floor_height_m REAL, floor_pitch_deg REAL, floor_roll_deg REAL, problems TEXT)""",
     "CREATE INDEX IF NOT EXISTS camera_checks_at ON camera_checks (checked_at)",
+    """CREATE TABLE IF NOT EXISTS recordings (
+        id TEXT PRIMARY KEY, mission_id TEXT, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER,
+        started_at TEXT, ended_at TEXT, topics TEXT)""",
+    "CREATE INDEX IF NOT EXISTS recordings_mission ON recordings (mission_id)",
     "CREATE INDEX IF NOT EXISTS detections_label ON detections (label, verdict)",
     "CREATE INDEX IF NOT EXISTS detections_mission ON detections (mission_id)",
     "CREATE INDEX IF NOT EXISTS missions_started ON missions (started_at)",
@@ -257,6 +262,60 @@ def camera_checks(conn):
     return found
 
 
+def index_recording(conn, name, record):
+    """Replace the row of one MCAP recording (the sidecar dict of run_recording). Call inside a transaction."""
+    conn.execute("DELETE FROM recordings WHERE id = ?", (name,))
+    _insert(conn, "recordings", id=name, mission_id=record.get("mission_id"), path=record["path"],
+            sha256=record["sha256"], bytes=record.get("bytes"), started_at=record.get("started_at"),
+            ended_at=record.get("ended_at"), topics=json.dumps(record.get("topics") or []))
+
+
+def add_recording(store, record):
+    """Keep the sidecar of a recording in the store and index it. Raises ValueError for something that is not one."""
+    try:
+        name = re.sub(r"[^0-9A-Za-z_.-]", "", str(record["name"])) + ".json"
+        with contextlib.closing(sqlite3.connect(":memory:", isolation_level=None)) as trial:
+            for statement in SCHEMA:
+                trial.execute(statement)
+            index_recording(trial, name, record)
+    except (KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+        raise ValueError(f"not a recording: {type(error).__name__}: {error}") from None
+    folder = Path(store) / RECORDINGS
+    folder.mkdir(parents=True, exist_ok=True)
+    temp = folder / (name + ".tmp")
+    temp.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
+    os.replace(temp, folder / name)
+    with connect(Path(store) / DATABASE) as conn, transaction(conn):
+        index_recording(conn, name, record)
+    return name
+
+
+def recordings(conn, mission_id=None):
+    """Every indexed recording, newest first, or those of one mission."""
+    where, args = ("WHERE mission_id = ?", (mission_id,)) if mission_id else ("", ())
+    rows = conn.execute(f"SELECT * FROM recordings {where} ORDER BY started_at DESC, id DESC", args)
+    found = []
+    for row in rows:
+        entry = dict(row)
+        entry["topics"] = json.loads(entry["topics"] or "[]")
+        found.append(entry)
+    return found
+
+
+def verify_recording(store, entry):
+    """True when the file the index points at is there and still has the SHA-256 the index holds."""
+    path = Path(store) / entry["path"]
+    if not path.is_file():
+        return False
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest() == entry["sha256"]
+
+
 def add_benchmark(store, name, text):
     """Keep a benchmark result in the store, then index it. The same name again replaces the earlier result.
 
@@ -316,7 +375,7 @@ def rebuild(store):
             if part.exists():
                 os.replace(part, database.with_name(database.name + ".damaged" + suffix))
     journal = Journal(store / "journal")
-    indexed, benchmarks, checks, skipped = 0, 0, 0, []
+    indexed, benchmarks, checks, recorded, skipped = 0, 0, 0, 0, []
 
     def attempt(conn, path, work):
         conn.execute("SAVEPOINT one_file")
@@ -345,10 +404,14 @@ def rebuild(store):
         for path in sorted((store / CAMERA_CHECKS).glob("*.json")):
             checks += attempt(
                 conn, path, lambda: index_camera_check(conn, path.name, json.loads(path.read_text(encoding="utf-8"))))
+        for path in sorted((store / RECORDINGS).glob("*.json")):
+            recorded += attempt(
+                conn, path, lambda: index_recording(conn, path.name, json.loads(path.read_text(encoding="utf-8"))))
         landmarks = store / LANDMARK_FILE
         if landmarks.exists():
             attempt(conn, landmarks, lambda: index_landmark_file(conn, landmarks))
-    return {"indexed": indexed, "benchmarks": benchmarks, "camera_checks": checks, "skipped": skipped}
+    return {"indexed": indexed, "benchmarks": benchmarks, "camera_checks": checks, "recordings": recorded,
+            "skipped": skipped}
 
 
 def confirmed_detections(conn, label, runs=10):
@@ -380,14 +443,17 @@ def main(argv=None):
     add.add_argument("file", help="the result file, or - to read standard input")
     commands.add_parser("benchmarks", parents=[shared], help="the indexed benchmark results, newest first")
     commands.add_parser("camera-checks", parents=[shared], help="the indexed start checks of the camera, newest first")
+    listing = commands.add_parser("recordings", parents=[shared], help="the indexed MCAP recordings, newest first")
+    listing.add_argument("--mission", help="only the recordings of this mission")
     args = parser.parse_args(argv)
     if not Path(args.store).is_dir():
         print(f"No mission store at {args.store}", file=sys.stderr)
         return 2
     if args.command == "rebuild":
         result = rebuild(args.store)
-        print(f"indexed {result['indexed']} missions, {result['benchmarks']} benchmark results and "
-              f"{result['camera_checks']} camera checks, skipped {len(result['skipped'])} files")
+        print(f"indexed {result['indexed']} missions, {result['benchmarks']} benchmark results, "
+              f"{result['camera_checks']} camera checks and {result['recordings']} recordings, "
+              f"skipped {len(result['skipped'])} files")
         for path, why in result["skipped"]:
             print(f"skipped {path}: {why}")
         return 1 if result["skipped"] else 0
@@ -405,6 +471,8 @@ def main(argv=None):
             found = benchmark_runs(conn)
         elif args.command == "camera-checks":
             found = camera_checks(conn)
+        elif args.command == "recordings":
+            found = recordings(conn, args.mission)
         else:
             found = confirmed_detections(conn, args.label, runs=args.runs)
         print(json.dumps(found, indent=1))

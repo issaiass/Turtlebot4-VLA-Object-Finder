@@ -70,7 +70,12 @@ def main(argv=None):
         executor = MockExecutor(
             [z for z, _ in zones], scene={"central crossing": ["red chair"]}, photo_dir=store / "photos"
         )
-    service = MissionService(store, executor)
+    recording = None
+    if os.environ.get("MISSION_EXECUTOR") == "ros" and os.environ.get("RECORD_RUNS", "1") != "0":
+        from vlm_nav.run_recording import RunRecording
+
+        recording = lambda mission_id: RunRecording(store, mission_id)  # noqa: E731 - one recorder per run
+    service = MissionService(store, executor, recording=recording)
     agent = None
     if os.environ.get("AGENT_URL"):
         from vlm_nav.agent_client import RemoteAgentExecutor

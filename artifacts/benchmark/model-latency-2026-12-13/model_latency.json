@@ -1,0 +1,78 @@
+{
+ "measured_at": "2026-12-13T13:42:55Z",
+ "host": "issaiass",
+ "rounds": 5,
+ "frames": [
+  "f01",
+  "f02",
+  "f09",
+  "f10",
+  "g05",
+  "g06",
+  "f04",
+  "h02"
+ ],
+ "operations": {
+  "detect (whole frame, box back)": {
+   "calls": 40,
+   "median_s": 0.325,
+   "p95_s": 0.399,
+   "max_s": 0.435,
+   "min_s": 0.114
+  },
+  "identity check (crop, description back)": {
+   "calls": 40,
+   "median_s": 0.176,
+   "p95_s": 0.349,
+   "max_s": 0.465,
+   "min_s": 0.13
+  },
+  "similarity (text only, one digit back)": {
+   "calls": 40,
+   "median_s": 0.044,
+   "p95_s": 0.091,
+   "max_s": 0.115,
+   "min_s": 0.027
+  }
+ },
+ "errors": {
+  "detect (whole frame, box back)": {
+   "ObjectNotFound": 10
+  },
+  "identity check (crop, description back)": {
+   "ObjectNotFound": 10
+  },
+  "similarity (text only, one digit back)": {}
+ },
+ "memory": {
+  "gpu": "NVIDIA GeForce RTX 5070, 5771 MiB, 12227 MiB, 595.71.05",
+  "gpu_processes": [
+   "1161587, 816 MiB",
+   "2029041, 4288 MiB"
+  ],
+  "ollama_loaded": [
+   {
+    "name": "vlm:latest",
+    "size_vram_bytes": 3291721235,
+    "context_length": 4096,
+    "quantization": "Q4_K_M",
+    "parameters": "4.0B"
+   }
+  ],
+  "containers": [
+   "turtlebot4_vla_object_finder-gateway-1\t163.3MiB / 768MiB",
+   "turtlebot4_vla_object_finder-application-1\t1016MiB / 1GiB",
+   "turtlebot4_vla_object_finder-simulation-1\t1.076GiB / 1.5GiB",
+   "turtlebot4_vla_object_finder-search-1\t153.2MiB / 2GiB",
+   "turtlebot4_vla_object_finder-audio-1\t22.89MiB / 2GiB",
+   "turtlebot4_vla_object_finder-inference-1\t8.795GiB / 12GiB"
+  ],
+  "host_ram": [
+   "               total        used        free      shared  buff/cache   available",
+   "Mem:           32008       18692        1626         246       11889       13316"
+  ],
+  "cpu": [
+   "Model name:                              Intel(R) Core(TM) i7-9700F CPU @ 3.00GHz"
+  ]
+ }
+}

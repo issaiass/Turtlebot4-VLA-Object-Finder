@@ -27,6 +27,61 @@ when it exists.
 The default demo now uses TurtleBot 4 Standard in the official warehouse.
 The earlier small-room results below are retained as historical evidence.
 
+## Test record (plan 29-V)
+
+What was tested, where, and under which run id. The table is made by `scripts/dev/make_test_record.py` (`--check` says
+whether it is out of date): benchmark rows are read from the result files, so a row's run id is the file that holds its
+numbers. **Every row is simulation or a mock; no run on the physical robot or the real camera exists yet.** A file that says some trials were "not started" is one session of a run that was finished in other files; the
+combined result is the file named `-final` or `-reruns-counted`. Older
+checks that have no result file (navigation, control and search items of sections 20 to 33) are in the dated entries
+below and are not carried into this table yet.
+
+<!-- test-record:start (made by scripts/dev/make_test_record.py) -->
+| Date | Test | Environment | Run id (file or mission) | Result |
+|---|---|---|---|---|
+| 2026-12-01 | Agent benchmark, spec v1, mock warehouse | mock | `artifacts/benchmark/benchmark-20261201T162042Z.json` | 0 of 1 trials passed |
+| 2026-12-01 | Agent benchmark, spec v1, mock warehouse | mock | `artifacts/benchmark/benchmark-smoke.json` | 0 of 1 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/crate-block/benchmark-live-20261202T200542Z.json` | 3 of 3 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/crate-fix/benchmark-live-20261202T192453Z.json` | 2 of 3 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/full-live-3/benchmark-live-20261202T145005Z.json` | 12 of 18 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/full-live-4-final/benchmark-live-final.json` | 16 of 18 trials passed; Combined from two sessions of the same build with a simulation and application restart between them |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/full-live-4/benchmark-live-20261202T203201Z.json` | 7 of 10 trials passed (8 not started) |
+| 2026-12-02 | Benchmark scenarios_green_object.yaml, spec v1, live (gateway path) | simulation | `artifacts/benchmark/green-object/benchmark-live-20261202T201103Z.json` | 2 of 3 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/smoke-live/benchmark-live-20261202T125935Z.json` | 0 of 1 trials passed |
+| 2026-12-02 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/smoke-live/benchmark-live-20261202T134459Z.json` | 1 of 1 trials passed |
+| 2026-12-03 | Agent benchmark, spec v1, live (gateway path) | simulation | `artifacts/benchmark/full-live-4-rest/benchmark-live-20261203T000328Z.json` | 9 of 9 trials passed |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-1/benchmark-live-20261203T103356Z.json` | 17 of 18 trials passed |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2-final/benchmark-live-final.json` | 16 of 18 trials passed; Robot software of commit d44a2f6, three sessions |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2-reruns-counted/benchmark-live-reruns-counted.json` | 17 of 18 trials passed; Not a single-build score |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2/benchmark-live-20261203T233914Z.json` | 4 of 5 trials passed (13 not started) |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/person-sitting/benchmark-live-20261203T041219Z.json` | 2 of 3 trials passed |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/single-sighting-check/benchmark-live-20261203T230201Z.json` | 2 of 2 trials passed |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/two-sighting-short-2/benchmark-live-20261203T214706Z.json` | 1 of 2 trials passed |
+| 2026-12-03 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/two-sighting-short/benchmark-live-20261203T203524Z.json` | 2 of 2 trials passed |
+| 2026-12-04 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-1/benchmark-live-20261204T181309Z.json` | 18 of 18 trials passed |
+| 2026-12-04 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-layer-final/benchmark-live-final.json` | 18 of 18 trials passed; One session, depth obstacle layer on |
+| 2026-12-04 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2-failed-rerun/benchmark-live-20261204T051746Z.json` | 1 of 2 trials passed |
+| 2026-12-04 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2-rest-a/benchmark-live-20261204T020957Z.json` | 1 of 1 trials passed |
+| 2026-12-04 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/full-v2-2-rest-b/benchmark-live-20261204T023534Z.json` | 11 of 12 trials passed |
+| 2026-12-05 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/safety-1/benchmark-live-20261205T023127Z.json` | 18 of 18 trials passed |
+| 2026-12-05 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/safety-final/benchmark-live-final.json` | 18 of 18 trials passed; One session |
+| 2026-12-06 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/decoy-2026-12-06/benchmark-live-20261206T235500Z.json` | 6 of 6 trials passed |
+| 2026-12-07 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/e3-2026-12-07-rerun/benchmark-live-20261207T153554Z.json` | 18 of 18 trials passed |
+| 2026-12-07 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/e3-2026-12-07/benchmark-live-20261207T150818Z.json` | 3 of 3 trials passed |
+| 2026-12-07 | Benchmark scenarios_heldout.yaml, spec v1, live (gateway path) | simulation | `artifacts/benchmark/heldout-2026-12-07/benchmark-live-20261207T122611Z.json` | 16 of 18 trials passed |
+| 2026-12-12 | Camera and mount check, transform perturbed (6 cases) | simulation | `artifacts/benchmark/camera-check-2026-12-12/camera_check.md` | 6 of 6 outcomes as expected (4 refused, 2 passed) |
+| 2026-12-12 | Model confidence against truth (26 frames, 78 answers) | simulation | `artifacts/benchmark/confidence-2026-12-12/confidence.md` | 0.98 right 66%, 0.85 right 0%; threshold 0.75 kept |
+| 2026-12-12 | EKF fusion against AMCL and odometry (normal drive, 3 AMCL freezes) | simulation | `artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.md` | EKF 0.060 m mean on the normal drive, AMCL 0.066 m |
+| 2026-12-12 | Navigation parameter sweep (63 drives, two routes) | simulation | `artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.md` | baseline 8 of 8; inflation 0.3 m 3 of 7 |
+| 2026-12-12 | OWLv2 against the VLM (26 frames) | simulation | `artifacts/benchmark/owl-2026-12-12/owl.json` | 0.14 s against about 0.24 s, AUC 0.73; not adopted |
+| 2026-12-12 | AprilTag pose correction (6 injected drifts) | simulation | `artifacts/benchmark/tag-correction-2026-12-12/tag_correction.md` | 6 of 6 corrected, median 1.24 s, within 0.124 m |
+| 2026-12-13 | Model latency and memory on the development machine (RTX 5070) | simulation | `artifacts/benchmark/model-latency-2026-12-13/model_latency.json` | detect 0.33 s, identity check 0.18 s, similarity 0.04 s (medians); GPU 4.3 GiB for the model |
+| 2026-12-13 | Partly hidden chairs, real and synthetic reported apart | simulation | `artifacts/benchmark/occlusion-2026-12-13/occlusion.md` | real: precision 1.00, recall 0.55; synthetic 110 right, 1 wrong |
+| 2026-12-13 | MCAP recording of one agent run (blue barrel) | simulation | `mission 88cd82561999 (docs/run_recording.md)` | done in 33 s; 17.4 MiB, 2404 messages, hash verified |
+| - | Depth error on real OAK-D frames | hardware | - | not run: needs the camera (plan 10.5) |
+| - | Any benchmark scenario on the physical TurtleBot 4 | hardware | - | not run |
+<!-- test-record:end -->
+
 ## TurtleBot 4 warehouse validation (2026-10-04)
 
 The robot geometry, mass/inertias, collision meshes, wheel separation/radius,
@@ -2494,3 +2549,15 @@ Details in `docs/open_vocabulary.md`. OWLv2 base on the 26 labelled frames: 0.13
 ## 34-SD Synthetic partly hidden chairs (2026-12-13): measured; no rule change
 
 Details in `docs/synthetic_occlusion.md`. 560 simulator frames with measured visible share. Agent look step on the 26 real frames: precision 1.00, recall 0.55 at every partly-hidden threshold from 0.05 to 1.01, so tuning on the synthetic set changes nothing on the real set. On the synthetic frames the current 0.15 gives 1 wrong sighting, the rule off 26. Recall is lost earlier: the identity check does not confirm a 50 to 95% visible chair in 115 of 242 frames. Real and synthetic results are reported apart. Limits: one chair and background, 11 real positives. Follow-up 34-SD.4 (later option).
+
+## 29-M Landmarks that remember and can move (2026-12-13): unit-tested; not wired to missions
+
+Details in `docs/semantic_map.md`. The landmark store counts sightings, keeps `last_seen`, and a sighting of the same label more than 1.0 m from the stored position marks it moved and keeps both positions. Seven unit tests; full suite 1346 passed. Found: no mission uses the landmark store (the gateway and robot agent build the agent loop without one), so nothing was exercised in the simulator; connecting it is plan 29-M.4 (later option) and needs a decision on the benchmark. The 1.0 m limit is chosen, not measured.
+
+## 29-B Recorded runs (2026-12-13): built and run once; not opened in Foxglove
+
+Details in `docs/run_recording.md`. Each agent run through the gateway is recorded to one MCAP file (colour, depth, camera info, odometry, AMCL pose, TF, map, plan); path, size and SHA-256 are in a sidecar file and the `recordings` index table; the event log says `recording.saved`. A real run (blue barrel, 33 s, simulation) gave 17.4 MiB with all topics, and the hash verified. 12 new tests (fake recorder, no ROS): command, hash, index and rebuild, a changed file fails verification, failure of the recorder never fails the mission, old recordings are deleted by retention; full suite 1358 passed. Not done: opening the file in Foxglove (a sample is at `artifacts/mcap-sample/`); frames are not blurred in it; a gateway that dies mid-run leaves an unindexed file.
+
+## 29-E Model latency and memory on this machine (2026-12-13): measured
+
+Details in `docs/model_latency.md`. Qwen3-VL 4B (Q4_K_M, Ollama) on an RTX 5070: medians detect 0.33 s, identity check 0.18 s, text rating 0.04 s (warm, 40 calls each, stack idle). GPU 4.3 GiB for the model runner. The inference container holds 8.5 GiB of RAM and the application container peaked at its 1 GiB limit, so an 8 GB machine is not shown to fit. Not measured: cold start, latency during a drive.

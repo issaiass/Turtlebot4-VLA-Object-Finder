@@ -8,10 +8,11 @@
 """
 
 import json
+import math
 import os
 import time
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -19,9 +20,19 @@ import numpy as np
 from vlm_nav.reasons import RejectedInput, SETTING_INVALID
 
 
+# A sighting this far (m) from the stored position of the same landmark is a different place, not a new measurement
+# of the same one. Chosen, not measured: twice the 0.5 m a sighting may be off and still count (the benchmark limit).
+MOVED_M = 1.0
+
+
 @dataclass(frozen=True)
 class Landmark:
-    """An exact object position found by the robot: name, label, map position, photo path, and the photo SHA-256."""
+    """An exact object position found by the robot: name, label, map position, photo path, and the photo SHA-256.
+
+    `found_at` is when it was first stored and `last_seen` when it was last sighted; `sightings` counts them. When
+    a sighting of the same label lands more than MOVED_M from the stored position, `moved` is set, the new position
+    becomes the current one, and the old one stays in `moves` (position, and when it was last seen there).
+    """
 
     name: str
     label: str
@@ -30,6 +41,10 @@ class Landmark:
     photo: str
     sha256: str
     found_at: float
+    last_seen: float = 0.0  # 0: not set, the time it was found
+    sightings: int = 1
+    moved: bool = False
+    moves: tuple = ()
 
 
 class LandmarkStore:
@@ -40,15 +55,37 @@ class LandmarkStore:
         self._items = {}
         if self.path.exists():
             for item in json.loads(self.path.read_text(encoding="utf-8")):
+                item = {**item, "moves": tuple(item.get("moves", ()))}
+                item.setdefault("last_seen", item["found_at"])  # a file from before sightings were counted
                 self._items[item["name"]] = Landmark(**item)
 
     def add(self, landmark):
         """Store a landmark (its name is normalised to lower case) and write the file atomically."""
         if not landmark.name or not landmark.name.strip():
             raise RejectedInput(SETTING_INVALID, "A landmark needs a name.")
-        self._items[landmark.name.strip().lower()] = landmark
+        key = landmark.name.strip().lower()
+        landmark = self._merged(self._items.get(key), landmark)
+        self._items[key] = landmark
         self._save()
         return landmark
+
+    @staticmethod
+    def _merged(old, new):
+        """The landmark to keep when `new` is stored under a name that may already hold `old`.
+
+        Another label under the same name replaces it. The same label is one landmark seen again: a sighting near the
+        stored position refreshes it; one far from it marks it moved and keeps the old position in `moves`.
+        """
+        seen = new.last_seen or new.found_at
+        if old is None or old.label != new.label:
+            return replace(new, last_seen=seen)
+        moves = old.moves
+        moved = old.moved
+        if math.hypot(new.x - old.x, new.y - old.y) > MOVED_M:
+            moves = old.moves + ({"x": old.x, "y": old.y, "last_seen": old.last_seen or old.found_at},)
+            moved = True
+        return replace(new, found_at=old.found_at, last_seen=seen, sightings=old.sightings + 1, moved=moved,
+                       moves=moves)
 
     def get(self, name):
         """Return the landmark with this name, or None."""

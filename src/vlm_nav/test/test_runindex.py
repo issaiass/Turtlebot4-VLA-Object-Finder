@@ -117,7 +117,8 @@ def test_the_record_file_is_written_even_when_the_index_fails(tmp_path):
     record = json.loads((tmp_path / runindex.RECORDS / f"{mission.id}.json").read_text(encoding="utf-8"))
     assert record["status"] == "done"
     (tmp_path / runindex.DATABASE).rmdir()
-    assert runindex.rebuild(tmp_path) == {"indexed": 1, "benchmarks": 0, "camera_checks": 0, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 1, "benchmarks": 0, "camera_checks": 0,
+                                              "recordings": 0, "skipped": []}
     assert [row["status"] for row in rows(tmp_path, "SELECT * FROM missions")] == ["done"]
 
 
@@ -132,7 +133,8 @@ def test_rebuild_gives_the_same_rows_twice_and_changes_no_mission_file(tmp_path)
         return {str(p): p.read_bytes() for p in kept}
 
     before = files()
-    assert runindex.rebuild(tmp_path) == {"indexed": 2, "benchmarks": 0, "camera_checks": 0, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 2, "benchmarks": 0, "camera_checks": 0,
+                                              "recordings": 0, "skipped": []}
     first = dump(tmp_path)
     runindex.rebuild(tmp_path)
     assert first == dump(tmp_path) == live
@@ -292,7 +294,8 @@ def test_the_same_result_written_again_replaces_its_rows_and_a_rebuild_keeps_the
     runindex.add_benchmark(tmp_path, "b.json", benchmark_result())  # written again after a later trial
     assert len(rows(tmp_path, "SELECT * FROM benchmark_trials")) == 3
     live = dump(tmp_path)
-    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 1, "camera_checks": 0, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 1, "camera_checks": 0,
+                                              "recordings": 0, "skipped": []}
     assert dump(tmp_path) == live
 
 
@@ -378,7 +381,8 @@ def test_something_that_is_not_a_camera_check_is_not_kept(tmp_path):
 def test_the_index_is_made_again_from_the_camera_check_files(tmp_path):
     runindex.add_camera_check(tmp_path, camera_record())
     (tmp_path / runindex.DATABASE).unlink()
-    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 0, "camera_checks": 1, "skipped": []}
+    assert runindex.rebuild(tmp_path) == {"indexed": 0, "benchmarks": 0, "camera_checks": 1,
+                                          "recordings": 0, "skipped": []}
     with runindex.connect(tmp_path / runindex.DATABASE) as conn:
         assert len(runindex.camera_checks(conn)) == 1
 

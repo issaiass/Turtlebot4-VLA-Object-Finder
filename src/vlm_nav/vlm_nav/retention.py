@@ -5,14 +5,16 @@ anything else. Files in the audit log, the settings and the run index are not in
 personal camera data and the index is rebuilt from what is left.
 """
 
+import shutil
 import threading
 import time
 from pathlib import Path
 
 DAY = 86400
 # Folder under the mission store -> file suffixes that may be deleted. The audit log and settings are not listed.
+DIRECTORIES = "directories"  # the entries of this folder are folders (one MCAP recording each), deleted whole
 STORE_FOLDERS = {"photos": (".png", ".json"), "reports": (".pdf",), "journal": (".jsonl",), "records": (".json",),
-                  "traces": (".jsonl",)}
+                  "traces": (".jsonl",), "mcap": DIRECTORIES, "recordings": (".json",)}
 ROBOT_FOLDERS = {".": (".png", ".json"), "diagnostics": (".png", ".json", ".jsonl")}
 
 
@@ -32,6 +34,12 @@ def purge(root, folders, days, now=None, dry_run=False):
             continue
         for path in sorted(folder.iterdir()):
             try:
+                if suffixes == DIRECTORIES:
+                    if path.is_dir() and not path.is_symlink() and path.stat().st_mtime < cutoff:
+                        if not dry_run:
+                            shutil.rmtree(path)
+                        gone.append(str(path))
+                    continue
                 if path.is_file() and not path.is_symlink() and path.suffix in suffixes \
                         and path.stat().st_mtime < cutoff:
                     if not dry_run:

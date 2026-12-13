@@ -26,6 +26,7 @@ artifacts/benchmark/*
 !artifacts/benchmark/confidence-2026-12-12/
 !artifacts/benchmark/owl-2026-12-12/
 !artifacts/benchmark/occlusion-2026-12-13/
+!artifacts/benchmark/model-latency-2026-12-13/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -39,6 +40,7 @@ artifacts/benchmark/camera-check-2026-12-12/*
 artifacts/benchmark/confidence-2026-12-12/*
 artifacts/benchmark/owl-2026-12-12/*
 artifacts/benchmark/occlusion-2026-12-13/*
+artifacts/benchmark/model-latency-2026-12-13/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -71,6 +73,8 @@ artifacts/benchmark/occlusion-2026-12-13/*
 # Partly hidden chairs, real and synthetic reported apart (plan 34-SD)
 !artifacts/benchmark/occlusion-2026-12-13/occlusion.json
 !artifacts/benchmark/occlusion-2026-12-13/occlusion.md
+# Model latency and memory (plan 29-E)
+!artifacts/benchmark/model-latency-2026-12-13/model_latency.json
 .venv/
 certs/
 # Keys and certificates saved anywhere, not only in certs/

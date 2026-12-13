@@ -143,6 +143,7 @@ services:
       AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
       AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
       NAVIGATOR_URL: http://127.0.0.1:${WEB_PORT:-8000}  # the navigator page, reached through the PIN session
+      RECORD_RUNS: ${RECORD_RUNS:-1}  # 0: do not record each agent run to an MCAP file (plan 29-B)
       RETENTION_DAYS: ${RETENTION_DAYS:-30}  # photos, reports, journals and records older than this are deleted (0: keep)
       BLUR_FACES: ${BLUR_FACES:-1}  # 0 shows faces in photos and reports (not recommended)
       AGENT_TOKEN: ${AGENT_TOKEN:-}

@@ -146,12 +146,13 @@ class MissionService:
     The robot is reached only through an executor (MockExecutor in tests, the ROS executor in the container).
     """
 
-    def __init__(self, store, executor, journal=None, clock=None):
+    def __init__(self, store, executor, journal=None, clock=None, recording=None):
         self.store = Path(store)
         self.executor = executor
         self.journal = journal or Journal(self.store / "journal")
         self.tracer = Tracer(self.store / "traces")  # spans, journal first (plan 27-T)
         self.recorder = RunRecorder(self.store, self.journal)
+        self.recording = recording  # mission id -> RunRecording (plan 29-B), or None: runs are not recorded
         self._camera_check_recorded = None  # checked_at of the last start check of the camera kept in the store
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -372,7 +373,7 @@ class MissionService:
             loop.on_log = publish
             held = None
             try:
-                with self._lease(agent_executor) as held:
+                with self._lease(agent_executor) as held, self._run_recorded(mission):
                     report = loop.run(mission.text)
             finally:
                 if held is not None and held.lost:
@@ -415,6 +416,32 @@ class MissionService:
         else:
             mission.move(State.PAUSED)
         return report
+
+    @contextlib.contextmanager
+    def _run_recorded(self, mission):
+        """Record the run to MCAP when a recorder is set. A recorder that fails is noted in the event log; the run goes
+        on."""
+        recording = None
+        try:
+            recording = self.recording(mission.id) if self.recording is not None else None
+            if recording is not None:
+                recording.start()
+        except Exception as error:  # a recorder must never stop a mission
+            mission.log.append("recording.failed", {"reason": f"{type(error).__name__}: {error}"})
+            recording = None
+        try:
+            yield
+        finally:
+            if recording is not None:
+                try:
+                    saved = recording.stop()
+                except Exception as error:
+                    saved, recording.error = None, f"{type(error).__name__}: {error}"
+                if saved is not None:
+                    mission.log.append("recording.saved", {"path": saved["path"], "sha256": saved["sha256"],
+                                                           "bytes": saved["bytes"]})
+                if saved is None or recording.error:
+                    mission.log.append("recording.failed", {"reason": recording.error or "no file"})
 
     @staticmethod
     def _lease(agent_executor):

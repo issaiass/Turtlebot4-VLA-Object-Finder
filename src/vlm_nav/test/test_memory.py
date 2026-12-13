@@ -99,3 +99,68 @@ def test_operator_notes_turn_telemetry_off_and_use_the_factory(tmp_path):
     assert calls["added"] == ("the operator prefers short reports", "operator", False)
     assert os.environ["MEM0_TELEMETRY"] == "False"
     assert notes.recall("reports")["results"][0]["memory"] == "reports"
+
+
+def test_a_new_landmark_counts_one_sighting_and_has_a_last_seen_time(tmp_path):
+    store = LandmarkStore(tmp_path / "l.json")
+    store.add(landmark("red chair", t=10.0))
+    got = store.get("red chair")
+    assert (got.sightings, got.moved, got.moves, got.last_seen, got.found_at) == (1, False, (), 10.0, 10.0)
+
+
+def test_a_sighting_near_the_stored_position_refreshes_the_landmark(tmp_path):
+    store = LandmarkStore(tmp_path / "l.json")
+    store.add(landmark("red chair", x=1.0, y=2.0, t=10.0))
+    store.add(landmark("red chair", x=1.3, y=2.2, t=50.0))
+    got = store.get("red chair")
+    assert (got.sightings, got.moved, got.moves) == (2, False, ())
+    assert (got.found_at, got.last_seen) == (10.0, 50.0)
+    assert (got.x, got.y) == (1.3, 2.2)
+
+
+def test_a_landmark_that_moves_keeps_both_positions_and_is_marked_moved(tmp_path):
+    """Plan 29-M.2 and 29-M.3."""
+    store = LandmarkStore(tmp_path / "l.json")
+    store.add(landmark("red chair", x=1.0, y=2.0, t=10.0))
+    store.add(landmark("red chair", x=4.0, y=-1.0, t=90.0))
+    got = store.get("red chair")
+    assert got.moved is True
+    assert (got.x, got.y) == (4.0, -1.0)
+    assert got.moves == ({"x": 1.0, "y": 2.0, "last_seen": 10.0},)
+    assert (got.found_at, got.last_seen, got.sightings) == (10.0, 90.0, 2)
+    # it was written, and a restart reads it back with both positions
+    again = LandmarkStore(tmp_path / "l.json").get("red chair")
+    assert again.moved is True and again.moves[0]["x"] == 1.0 and (again.x, again.y) == (4.0, -1.0)
+
+
+def test_a_second_move_adds_a_second_record(tmp_path):
+    store = LandmarkStore(tmp_path / "l.json")
+    for x, t in ((0.0, 1.0), (3.0, 2.0), (6.0, 3.0)):
+        store.add(landmark("box", x=x, y=0.0, t=t))
+    got = store.get("box")
+    assert [m["x"] for m in got.moves] == [0.0, 3.0] and got.sightings == 3 and got.x == 6.0
+
+
+def test_the_distance_for_moved_is_a_strict_limit(tmp_path):
+    store = LandmarkStore(tmp_path / "l.json")
+    store.add(landmark("box", x=0.0, y=0.0, t=1.0))
+    store.add(landmark("box", x=1.0, y=0.0, t=2.0))  # exactly MOVED_M: still the same place
+    assert store.get("box").moved is False
+    store.add(landmark("box", x=2.01, y=0.0, t=3.0))  # 1.01 m from the last position
+    assert store.get("box").moved is True
+
+
+def test_the_same_name_with_another_label_replaces_the_landmark(tmp_path):
+    store = LandmarkStore(tmp_path / "l.json")
+    store.add(landmark("spot", x=0.0, y=0.0, t=1.0))
+    store.add(Landmark(name="spot", label="blue barrel", x=9.0, y=9.0, photo="p.png", sha256="cd" * 32, found_at=5.0))
+    got = store.get("spot")
+    assert (got.label, got.moved, got.sightings, got.moves) == ("blue barrel", False, 1, ())
+
+
+def test_a_landmark_file_from_before_sightings_were_counted_still_loads(tmp_path):
+    (tmp_path / "old.json").write_text(
+        '[{"name": "dock", "label": "dock", "x": -3.0, "y": -1.0, "photo": "d.png", "sha256": "ab", "found_at": 7.0}]',
+        encoding="utf-8")
+    got = LandmarkStore(tmp_path / "old.json").get("dock")
+    assert (got.last_seen, got.sightings, got.moved, got.moves) == (7.0, 1, False, ())

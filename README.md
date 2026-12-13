@@ -116,7 +116,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 
 | | |
 |---|---|
-| **What it does** | You type or speak a task. A simulated TurtleBot 4 searches a Gazebo warehouse, a local vision-language model finds the object, and Nav2 drives the robot to it. |
+| **What it does** | You type or speak an instruction. A simulated TurtleBot 4 searches a Gazebo warehouse, a local vision-language model finds the object, and Nav2 drives the robot to it. |
 | **Runs on** | Docker only. Host needs Linux, Docker Compose v2, and an NVIDIA GPU (or the CPU profile). |
 | **Models** | Qwen3-VL instruct (`qwen3-vl:4b-instruct`) served by Ollama. Local only, no cloud keys. |
 | **Interfaces** | One operator page on the mission gateway (PIN login, HTTPS, port 8443 at your LAN address) with four tabs: Mission, Navigator, Reports, Photos. The older navigator page on port 8000 stays on localhost. |
@@ -134,9 +134,9 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Voice input and spoken replies | Whisper model downloaded and the audio service is healthy. Spanish and English end-to-end tests and latency are not yet recorded. | [docs/plan.md](docs/plan.md) section 11 (phase 3) |
 | Agent memory (landmarks, photos, notes) | Landmarks (exact pose, photo and SHA-256, used by `remember` and `goto_landmark` and in the report) and photo memory (CLIP vectors in a local Qdrant, the `search` service) are built and in use. Operator notes through Mem0 are only a configuration check; nothing runs them, because no embedding model is approved. | [docs/spikes.md](docs/spikes.md), `src/vlm_nav/vlm_nav/memory.py` |
 | Run index (SQLite: missions, stops, photos, detections, landmarks) | Built; recording since 2026-12-05 (see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20 |
-| Index rebuild command (regenerates the index from the mission files; never changes a file) | Built (`rebuild`, see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20, task 20.11 |
+| Index rebuild command (regenerates the index from the mission files; never changes a file) | Built (`rebuild`, see [Search past runs](#search-past-runs)) | [docs/plan.md](docs/plan.md) section 20.11 |
 | Photo and mission search (command line, and the **Photos** tab behind the PIN, read-only) | Built; search quality measured on 18 queries over 233 simulator photos | [docs/plan.md](docs/plan.md) section 21, [docs/validation.md](docs/validation.md) |
-| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, read-only map in the Mission tab, navigator through the gateway, detection history, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. The Photos tab shows each result's verdict, reason, mission, report and SHA-256 (checked on the live gateway on 2026-12-07). The mid-run correction card (propose, Approve, Deny) is built; on the live simulator an approved `goto_zone` (2026-12-07) and `return_home` (2026-12-08) ran at the next safe point, after the action in flight. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
+| Single tabbed operator page (Mission, Navigator, Reports, Photos), status bar, read-only map in the Mission tab, navigator through the gateway, past detections, depth overlay, report preview, Space and Escape keys | Built and checked in a browser (mock gateway, and the live gateway for the tabs, the camera, the readiness list and the depth overlay) on 2026-12-07; not tried on a phone or with real detections in the strip. The Photos tab shows each result's verdict, reason, mission, report and SHA-256 (checked on the live gateway on 2026-12-07). The mid-run correction card (propose, Approve, Deny) is built; on the live simulator an approved `goto_zone` (2026-12-07) and `return_home` (2026-12-08) ran at the next safe point, after the action in flight. | [docs/plan.md](docs/plan.md) section 24, [docs/validation.md](docs/validation.md) |
 | Free-form instructions and any object ("find the person sitting", "the box next to the shelf") | Built; 18 of 18 on the benchmark on 2026-12-07, second attempt after a posture fix | [docs/plan.md](docs/plan.md) section 36, [docs/validation.md](docs/validation.md) |
 | Mid-run correction with approval ("go to the dock", "go home", "skip stop 2") | Built. The operator's words become one typed proposal by fixed rules; nothing moves until Approve; an approved change runs at the next safe point (after the action in flight, never by cancelling it) through the same checks as a model action, and expires after 5 minutes. Stop keeps it for Resume. Live on the simulator: `goto_zone` (2026-12-07) and `return_home` (2026-12-08, one earlier run failed in Nav2 and was reported correctly). Not tried on the real robot or a phone; spoken corrections (22-H.7) are optional and not built. | [docs/correction_design.md](docs/correction_design.md), [docs/plan.md](docs/plan.md) section 22, [docs/validation.md](docs/validation.md) |
 | Manual takeover with a deadman ("Drive by hand" card) | Built: *Take over* pauses the mission and stops the robot; a hold-to-drive pad or the arrow keys send a heartbeat every 0.2 s; the robot stops by itself 0.5 s after the heartbeats stop; 0.15 m/s and 0.5 rad/s caps; forward or reverse blocked within 0.35 m on the lidar or the depth layer; operator role only; start and end audited. Tested with mock robots and in a browser (closing the page mid-hold stopped it). Driven on the simulator on 2026-12-08 (0.15 m/s held; speed zero about 1 s after the page was closed mid-hold). **Not driven on the real robot; the lidar block was not triggered live.** | [docs/manual_drive_design.md](docs/manual_drive_design.md) |
@@ -146,6 +146,9 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Safety statement | Written: simulation only, not certified; how Stop, pause, approval, manual drive and the watchdogs compare with ISO 3691-4 and ISO 10218 concepts, and every gap. Not reviewed by a safety engineer. | [docs/safety.md](docs/safety.md) |
 | Foxglove reviewer layout | Built, off by default: read-only bridge on 127.0.0.1 and a saved layout. Opened in Foxglove Studio on 2026-12-12 with live camera, map, costmaps and pose: [screenshot](docs/images/foxglove_reviewer_layout.png). The 90-second demo is not recorded yet. | [docs/foxglove.md](docs/foxglove.md) |
 | Navigation practices (keep-out and slow areas, localization health, moving obstacle, project behaviour tree, parameter sweep) | Done in simulation 2026-12-10 to 2026-12-12; the sweep ran 63 live drives and the Nav2 baseline held (inflation 0.3 m failed on open floor) | [docs/navigation_sweep.md](docs/navigation_sweep.md), [docs/keepout_and_slow_areas.md](docs/keepout_and_slow_areas.md), [docs/moving_obstacle.md](docs/moving_obstacle.md), [docs/behavior_tree.md](docs/behavior_tree.md) |
+| Localization practices (EKF fusion of odometry, IMU and AMCL; AprilTag pose correction) | Done in simulation 2026-12-12. The EKF is scored against the true pose and is not used by Nav2; a tag sighting corrected 6 of 6 injected drifts (median 1.24 s, within 0.124 m), stationary robot only | [docs/ekf_fusion.md](docs/ekf_fusion.md), [docs/tag_localization.md](docs/tag_localization.md) |
+| Perception practices (camera check at start, confidence calibration, open-vocabulary detector comparison, synthetic partly hidden chairs) | Done in simulation 2026-12-12 and 2026-12-13; measured results in [Perception measurements](#perception-measurements) | [docs/camera_check.md](docs/camera_check.md), [docs/confidence_calibration.md](docs/confidence_calibration.md), [docs/open_vocabulary.md](docs/open_vocabulary.md), [docs/synthetic_occlusion.md](docs/synthetic_occlusion.md) |
+| Recorded runs (one MCAP file per agent run: camera colour and depth, odometry, pose, TF, map, plan; its SHA-256 in the run index) | Built and run once in simulation on 2026-12-13 (a 33 s mission gave 17.4 MiB, all topics present, hash verified); not yet opened in Foxglove. Frames are not blurred in it; deleted with the other data after `RETENTION_DAYS`. | [docs/run_recording.md](docs/run_recording.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
@@ -189,7 +192,7 @@ Limits of this run:
 
 ### Run of 2026-12-07 (free-form instructions)
 
-After free-form goals were added (epic 36), the same 18 trials ran again through the gateway. **The first attempt failed
+After free-form goals were added (plan section 36), the same 18 trials ran again through the gateway. **The first attempt failed
 on the seated-person scenario** (two trials stored "nothing"): the model read "find the person sitting" as the label
 "person" plus the word "sitting", and the robot's detection ignored the word, so it stored the standing person. The fix
 adds a posture word (sitting, seated, standing, lying) to the query and to the landmark name. After it, **all 18 trials
@@ -209,6 +212,18 @@ consistent problem, and with 4 drives per route a single failure is not a conclu
 | Speed (m/s) | 0.10 / 0.15 / **0.20** / 0.25 | 7 of 8 / 8 of 8 / **8 of 8** / 7 of 8 | 65.6 / 53.2 / **41.4** / 37.3 |
 | Inflation (m) | 0.3 / **0.5** / 0.7 | 3 of 7 / **8 of 8** / 7 of 8 | 42.3 / **41.4** / 42.7 |
 | Goal tolerance (m) | 0.10 / **0.25** / 0.40 | 7 of 8 / **8 of 8** / 8 of 8 | 49.1 / **41.4** / 39.5 |
+
+### Perception measurements
+
+Simulation only; each result and its limits are in the linked document. None of these changed the agent's behaviour
+except the camera check.
+
+| Measurement | Result | Details |
+|---|---|---|
+| Camera and mount check at start (6 cases, transform perturbed in the simulator) | No fault and 1.5 cm passed; 5 cm up, 5 cm forward, 3 degrees pitch and 3 degrees roll were all refused with `CAMERA_EXTRINSICS_MISMATCH`, the depth layer went off in both costmaps and the agent refused a look. Tolerances are chosen, not measured on a robot. | [docs/camera_check.md](docs/camera_check.md), [report](artifacts/benchmark/camera-check-2026-12-12/camera_check.md) |
+| Model confidence against truth (26 labelled frames, 78 answers) | The confidence takes three values (0, 0.85, 0.98): 0.98 was right 66% of the time, 0.85 never. Every threshold from 0.01 to 0.85 gives the same decisions, so the 0.75 threshold corresponds to no accuracy level; it was left unchanged. | [docs/confidence_calibration.md](docs/confidence_calibration.md), [report](artifacts/benchmark/confidence-2026-12-12/confidence.md) |
+| OWLv2 against the VLM (same 26 frames) | 0.14 s against about 0.24 s per frame, but it passes 11 of 15 empty frames when it keeps every chair (AUC 0.73). Not adopted as a screen: it would make the search slower. | [docs/open_vocabulary.md](docs/open_vocabulary.md) |
+| Partly hidden chairs: 560 synthetic frames, and the 26 real frames, reported apart | Real: precision 1.00, recall 0.55 (6 of 11), unchanged by any depth-rule threshold. Synthetic: the 0.15 rule keeps wrong placements at 1, against 26 with the rule off. Recall is lost at the identity check, not the depth rule. | [docs/synthetic_occlusion.md](docs/synthetic_occlusion.md), [report](artifacts/benchmark/occlusion-2026-12-13/occlusion.md) |
 
 ### Earlier results
 
@@ -311,7 +326,7 @@ sends a goal, which reduces false positives. It does not guarantee accuracy.
 
 ## How the application works
 
-You type or speak a task, such as **"go to the standing person"**. A TurtleBot 4 in a Gazebo
+You type or speak an instruction, such as **"go to the standing person"**. A TurtleBot 4 in a Gazebo
 warehouse looks through its camera. A local vision-language model finds the object in the
 image. The navigator turns that finding into a map position, and Nav2 drives the robot there.
 The browser shows each step as it happens.
@@ -557,6 +572,10 @@ Use one mode at a time. The modes share localhost ports.
 
 The CPU path uses the same images and settings. Its timings are not measured yet.
 
+Model latency and memory were measured again on 2026-12-13 on another host (Intel i7-9700F, 32 GB, RTX 5070): a look
+takes about half a second, the model uses 4.3 GiB of GPU memory, and the inference container holds 8.5 GiB of RAM, so a
+machine with 8 GB of RAM is not shown to fit ([docs/model_latency.md](docs/model_latency.md)).
+
 ## 2. Set up once
 
 All commands in this README run from the repository root. Clone the repository,
@@ -597,7 +616,7 @@ Never commit `.env`.
 
 ### Image signing key (set a passphrase)
 
-The signing key proves that the Docker images you run are the ones you built and signed (plan task 27-U.2, [docs/update_path.md](docs/update_path.md)).
+The signing key proves that the Docker images you run are the ones you built and signed (plan item 27-U.2, [docs/update_path.md](docs/update_path.md)).
 The key is created once, outside the repository, and it should have a **passphrase**: without one, anyone who copies the file can sign images.
 
 ```bash
@@ -865,6 +884,18 @@ python3 scripts/runtime/measure_resources.py --seconds 180 \
   --output artifacts/resources.jsonl
 ```
 
+Perception measurements (run on the host against the running stack, unless noted):
+
+```bash
+python3 scripts/runtime/camera_check_benchmark.py --out artifacts/benchmark/camera-check   # recreates the stack per case
+python3 scripts/runtime/confidence_calibration.py --repeat 3 --out artifacts/benchmark/confidence
+/home/issaiass/venvs/owl/bin/python scripts/runtime/owl_benchmark.py --out artifacts/benchmark/owl   # own venv: torch, transformers
+python3 scripts/runtime/occlusion_eval.py infer --frames artifacts/labelled --out artifacts/benchmark/occlusion/real_infer.json
+```
+
+The synthetic frames come from `scripts/dev/synth_occlusion.py` (run in the simulation container); `occlusion_eval.py`
+then scores them. The frames themselves are git-ignored, as are `artifacts/labelled/`.
+
 The output file has host memory and swap snapshots, per-container usage, and
 peak cgroup memory. Measurements on a development PC include other programs
 running on it. To claim a result for a target PC, measure on that PC with its
@@ -943,7 +974,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1339 (1 skipped) at the last full run, 2026-12-12, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1358 (1 skipped) at the last full run, 2026-12-12, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration

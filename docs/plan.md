@@ -954,30 +954,31 @@ MCAP recording per run, and a record of what was tested in simulation and on har
 
 | Task | Work | Status |
 |---|---|---|
-| 29-M.1 | Store each landmark with `last_seen`, a sighting count, and a moved flag | Pending |
-| 29-M.2 | A sighting far from a stored landmark of the same label adds a "moved" record instead of overwriting | Pending |
-| 29-M.3 | Test: a landmark that moves is kept with both positions and marked moved | Pending |
+| 29-M.1 | Store each landmark with `last_seen`, a sighting count, and a moved flag | Done 2026-12-13: `Landmark` has `last_seen`, `sightings`, `moved` and `moves`; a landmark file from before still loads (`docs/semantic_map.md`). Not yet used by gateway missions |
+| 29-M.2 | A sighting far from a stored landmark of the same label adds a "moved" record instead of overwriting | Done 2026-12-13: a sighting of the same label more than `MOVED_M` = 1.0 m from the stored position sets `moved`, makes the new position current and keeps the old one in `moves` with when it was last seen there; nearer sightings refresh it. 1.0 m is chosen, not measured |
+| 29-M.3 | Test: a landmark that moves is kept with both positions and marked moved | Done 2026-12-13: unit tests: both positions kept and the flag set, survives a restart, a second move adds a second record, the 1.0 m limit, another label replaces, old files load (7 tests in `test_memory.py`). Not run in the simulator: no mission uses the store |
+| 29-M.4 | Connect the landmark store to gateway missions: load it at start, store each sighting, and look again before a stored landmark is trusted (it may have moved). Needs a decision: a stored landmark skips the search, so the benchmark must start with an empty store | Later option |
 
 ### 29.2 Recorded runs in MCAP (item 5)
 
 | Task | Work | Status |
 |---|---|---|
-| 29-B.1 | Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Pending |
-| 29-B.2 | Store the MCAP path and its SHA-256 in the run index | Pending |
-| 29-B.3 | Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Pending |
+| 29-B.1 | Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Done 2026-12-13: each agent run through the gateway is recorded with `ros2 bag record` to one MCAP file (colour, depth, camera info, odometry, AMCL pose, TF, map, Nav2 plan); `RECORD_RUNS=0` turns it off (`docs/run_recording.md`) |
+| 29-B.2 | Store the MCAP path and its SHA-256 in the run index | Done 2026-12-13: path, size, SHA-256, times and topics kept as `recordings/<name>.json` and indexed in `recordings`; rebuilt from the files; `runindex recordings` lists them; the mission event log gets `recording.saved` |
+| 29-B.3 | Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done 2026-12-13, with one part not done by me: a real run (find the blue barrel, 33 s, 17.4 MiB, 2404 messages) holds the camera colour and depth, odometry, AMCL pose, TF, map and plan, and the index hash verified. Not opened in Foxglove by me: the sample is `artifacts/mcap-sample/blue_barrel_run.mcap` for you to open |
 
 ### 29.3 Simulation-to-hardware test record (item 7)
 
 | Task | Work | Status |
 |---|---|---|
-| 29-V.1 | "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Pending |
-| 29-V.2 | Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending |
+| 29-V.1 | "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Done 2026-12-13: the "Test record" table is in `docs/validation.md` (date, test, environment, run id, result), made by `scripts/dev/make_test_record.py`, which reads benchmark results from their files; `--check` says whether it is out of date |
+| 29-V.2 | Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending: the table holds 40 rows from the existing simulation and mock runs (31 benchmark files and the 12-12 and 12-13 measurements), done 2026-12-13; the hardware rows are marked not run and the real-camera row waits for 10.5. Older checks without a result file (sections 20 to 33) are not carried over yet |
 
 ### 29.4 Edge inference (item 4, measurement only)
 
 | Task | Work | Status |
 |---|---|---|
-| 29-E.1 | Record model latency and memory on the project's machine (partly in validation) | Pending |
+| 29-E.1 | Record model latency and memory on the project's machine (partly in validation) | Done 2026-12-13: on this machine (i7-9700F, 32 GB, RTX 5070) the current model (Qwen3-VL 4B, Q4_K_M, Ollama) answers detect in 0.33 s, the identity check in 0.18 s and a text rating in 0.04 s (medians, warm); the model takes 4.3 GiB of GPU memory; the inference container holds 8.5 GiB of RAM (`docs/model_latency.md`). Not measured: a cold start, or during a drive |
 | 29-E.2 | Decide later whether an on-robot computer is worth testing | Later option |
 
 ### Out of scope for now
