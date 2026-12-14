@@ -83,6 +83,25 @@ def test_the_stop_flag_is_cleared_before_driving_home():
     assert gateway.calls[:2] == ["/clear_stop", "/navigate"]
 
 
+def test_the_start_heading_is_turned_to_the_short_way_round_and_left_alone_when_not_asked():
+    class Heading(HomeGateway):
+        yaw = 170.0
+
+        def bridge(self, path, body=None, timeout=400):
+            self.calls.append((path, body))
+            if path == "/rotate":
+                self.yaw = (self.yaw + body["degrees"] + 180.0) % 360.0 - 180.0
+            return {"ok": True, "x": -3.0, "y": -1.0, "yaw_deg": self.yaw}
+
+    gateway = Heading()
+    _ok, pose = gateway.go_home(home=(-3.0, -1.0), heading_deg=-170.0)
+    assert [c for c in gateway.calls if c[0] == "/rotate"] == [("/rotate", {"degrees": 20.0})]  # 20, not -340
+    assert pose["yaw_deg"] == -170.0
+    untouched = Heading()
+    untouched.go_home(home=(-3.0, -1.0))
+    assert all(call[0] != "/rotate" for call in untouched.calls)
+
+
 def test_a_drive_home_that_times_out_is_retried_and_then_reported():
     assert HomeGateway(failures=1).drive_home(home=(-3.0, -1.0))[0]
     stuck = HomeGateway(failures=benchmark_live.HOME_ATTEMPTS)
@@ -105,7 +124,7 @@ def test_a_robot_that_cannot_get_home_gets_one_simulation_reset_which_is_recorde
         def reset_simulation(self):
             self.resets += 1
 
-        def drive_home(self, home):
+        def drive_home(self, home, heading_deg=None):
             return False, {}
 
     gateway = Stuck()

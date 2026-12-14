@@ -1,5 +1,6 @@
 """Agent bridge (epic 2.3): the gateway's client and the bridge talk over real HTTP with a fake robot."""
 
+import json
 import threading
 import urllib.error
 import urllib.request
@@ -41,6 +42,9 @@ class FakeRobot:
     def pose(self):
         return (-3.0, -1.0)
 
+    def heading_deg(self):
+        return 12.5
+
     def zone(self, name):
         return (1.0, 0.0)
 
@@ -80,6 +84,13 @@ def test_client_calls_reach_the_robot_and_return_agent_shapes(bridge):
     assert client.zone("home dock") == (-3.0, -1.0)  # the bridge's zone table, not the robot's
     assert client.zone("nowhere") is None
     assert client.world.zones == {"home dock": (-3.0, -1.0)}
+
+
+def test_pose_reply_carries_the_heading_when_the_robot_has_one(bridge):
+    _robot, client = bridge
+    request = urllib.request.Request(client.base_url + "/pose", headers={"X-Agent-Token": TOKEN})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert json.loads(response.read()) == {"x": -3.0, "y": -1.0, "yaw_deg": 12.5}
 
 
 def test_stop_reaches_the_robot_and_is_visible_to_the_loop(bridge):

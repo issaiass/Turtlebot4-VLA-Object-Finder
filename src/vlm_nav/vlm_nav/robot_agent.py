@@ -422,6 +422,10 @@ class RobotExecutor(Node):
         except Exception:  # noqa: BLE001 - a diagnostic must never change the look
             return
 
+    def heading_deg(self):
+        """Robot heading in the map frame, in degrees from -180 to 180."""
+        return round(math.degrees(self._yaw()), 1)
+
     def _yaw(self):
         """Robot heading in the map frame (0 when the transform is not available)."""
         try:

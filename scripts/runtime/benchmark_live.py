@@ -44,6 +44,7 @@ TRIAL_TIMEOUT_S = 2700
 POLL_S = 15
 HOME_TOLERANCE_M = 0.5
 HOME_ATTEMPTS = 3
+START_HEADING_TOLERANCE_DEG = 5.0
 COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.gpu.yaml", "--profile", "simulation"]
 INDEX_TIMEOUT_S = 120
 # $0 is the file name, $1 the store; an empty store means the gateway's own (MISSION_STORE).
@@ -170,17 +171,23 @@ class Gateway:
                 return
         raise OSError("the robot did not become ready after a simulation restart")
 
-    def go_home(self, home):
+    def go_home(self, home, heading_deg=None):
         ok = self.bridge(path="/navigate", body={"x": home[0], "y": home[1]})["ok"]
-        return ok, self.bridge(path="/pose", timeout=30)
+        pose = self.bridge(path="/pose", timeout=30)
+        if ok and heading_deg is not None and "yaw_deg" in pose:
+            turn = (heading_deg - pose["yaw_deg"] + 180.0) % 360.0 - 180.0  # the short way round
+            if abs(turn) > START_HEADING_TOLERANCE_DEG:
+                self.bridge(path="/rotate", body={"degrees": turn}, timeout=120)
+                pose = self.bridge(path="/pose", timeout=30)
+        return ok, pose
 
-    def drive_home(self, home):
+    def drive_home(self, home, heading_deg=None):
         """Drive home, with two retries (a back-out runs inside navigate). Returns (at home, pose)."""
         pose = {}
         for _attempt in range(HOME_ATTEMPTS):
             try:
                 self.bridge(path="/clear_stop", body={}, timeout=30)  # a paused mission leaves the stop flag set
-                _ok, pose = self.go_home(home)
+                _ok, pose = self.go_home(home, heading_deg=heading_deg)
             except (OSError, ValueError):
                 continue  # a stuck robot can also time out the call itself
             if math.dist((pose["x"], pose["y"]), home) <= HOME_TOLERANCE_M:
@@ -188,13 +195,13 @@ class Gateway:
         return False, pose
 
 
-def run_trial(gateway, scenario, home, debug_dir):
+def run_trial(gateway, scenario, home, debug_dir, heading_deg=None):
     truth = scenario["truth"]
     gateway.restart()
     gateway.login()
     started = time.time()
     model_before = gateway.model_stats()
-    at_home, pose = gateway.drive_home(home)
+    at_home, pose = gateway.drive_home(home, heading_deg=heading_deg)
     sim_reset = False
     if not at_home:
         gateway.reset_simulation()
@@ -203,7 +210,7 @@ def run_trial(gateway, scenario, home, debug_dir):
         gateway.login()
         started = time.time()  # the trial's time does not include the recovery
         model_before = gateway.model_stats()
-        at_home, pose = gateway.drive_home(home)
+        at_home, pose = gateway.drive_home(home, heading_deg=heading_deg)
     mission = {"id": None}
     events_log, journal = [], []
     state = None
@@ -286,6 +293,8 @@ def main(argv=None):
     parser.add_argument("--env-file", default=str(ROOT / ".env"))
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--only", action="append", default=[])
+    parser.add_argument("--start-heading", type=float, default=None,
+                        help="turn to this heading (degrees, map frame) after going home; default: leave it as it is")
     parser.add_argument("--out", default=str(ROOT / "artifacts" / "benchmark"))
     args = parser.parse_args(argv)
 
@@ -311,7 +320,7 @@ def main(argv=None):
         trials = []
         for number in range(args.trials):
             try:
-                trial = run_trial(gateway, scenario, home, out / "debug")
+                trial = run_trial(gateway, scenario, home, out / "debug", heading_deg=args.start_heading)
             except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
                 # One broken trial must not lose a run of several hours.
                 trial = {"status": "runner_error", "category": "infrastructure", "mission": None,
@@ -320,7 +329,8 @@ def main(argv=None):
             trials.append(trial)
             print("BENCHMARK_LIVE trial", number + 1, json.dumps(trial), flush=True)
         results.append(summarize(scenario, trials) | {
-            "missions": [t["mission"] for t in trials], "vlm_mean_s": scenario_latency(trials),
+            "missions": [t["mission"] for t in trials],
+            "start_yaw_deg": [t["start_pose"].get("yaw_deg") for t in trials], "vlm_mean_s": scenario_latency(trials),
         })
         write_report(path, args, spec, started, results)  # after every scenario, so a stopped run keeps its results
         publish_to_index(compose=str(ROOT), path=path)

@@ -259,7 +259,10 @@ def create_bridge(executor, token, zones=None):
     @app.get("/pose")
     def pose():
         x, y = executor.pose
-        return jsonify({"x": float(x), "y": float(y)})
+        reply = {"x": float(x), "y": float(y)}
+        if hasattr(executor, "heading_deg"):  # the heading is part of what a trial starts from (plan 10.4 follow-up)
+            reply["yaw_deg"] = float(executor.heading_deg())
+        return jsonify(reply)
 
     @app.get("/zones")
     def zones():
