@@ -63,6 +63,21 @@ steps are what the app documents, to be confirmed by you the first time (plan 29
 
 The file holds camera frames with faces in them, not blurred: keep it on your PC.
 
+![Foxglove Studio playing back a recorded mission (GIF, 90 s)](media/foxglove_mission_demo.gif)
+
+The GIF (1.2 MB) is the owner's screen recording of this playback, cropped to the window and sped up from 133 s to 90 s
+(`scripts/dev/video_to_gif.py`; the raw MP4 is `artifacts/demo/real_mission_4775d27ec355.mp4`, git-ignored). It shows Foxglove
+only: the owner left the tabbed page out of the demo for now.
+
+**Checked by the owner, 2026-12-14:** `artifacts/mcap-sample/real_mission_4775d27ec355.mcap` (213 MB, 385 s, 28,128 messages,
+nine topics, SHA-256 matching its sidecar; read by me with `ros2 bag info -s mcap`) was opened in Foxglove Studio and, after
+panels were added and playback started, **it plays**. The owner later reported that everything worked in Foxglove (no list of
+panels was given, and no screenshot).
+
+Two things that looked like a broken file but were not: an opened file starts with an **empty layout** (nothing shows until you add
+panels), and nothing moves until you press **play** in the bar at the bottom. The camera ran at about 2 frames a second, so
+the picture changes slowly.
+
 ## Checked
 
 ![Foxglove Studio with the reviewer layout connected to the simulation](images/foxglove_reviewer_layout.png)
@@ -75,6 +90,6 @@ Foxglove Studio (desktop app) on the robot PC, 2026-12-12 (picture retaken after
 
 ## Not checked
 
-- The layout file was **not opened in Foxglove Studio** (no Studio on the robot PC for me to use): the JSON is valid and its topics match, but panel settings may need small fixes when first imported. Please import it once and tell me what looks wrong.
+- The layout file was imported in Foxglove Studio by the owner on 2026-12-12 and connected to the live bridge (plan 26-F.2 and 26-F.4; screenshot `docs/images/foxglove_reviewer_layout.png`). I did not open Studio myself; what the owner saw beyond that screenshot was not recorded.
 - Receiving image or costmap data through the bridge was not read; only the advertised topics and capabilities.
-- The 90-second demo (26-F.5) needs you to record the screen.
+- The 90-second demo (26-F.5) is the GIF above; a clip of the tabbed page is left out for now.

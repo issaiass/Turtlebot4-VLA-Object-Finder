@@ -97,7 +97,7 @@ E(
         W,
         ("Reason codes and rejected-inputs panel", D),
         ("Second-PC test on the LAN", D),
-        ("Phone test on the LAN", P),
+        ("Phone test on the LAN (owner: everything worked; no details recorded)", D),
     ),
 )
 E(
@@ -206,7 +206,7 @@ E(
     "12",
     "Showcase",
     "an employer, I want to see the result quickly",
-    t("Demo recording in the README", D) + t("README with benchmark", D) + t("Showcase post (needs your approval)", P),
+    t("Demo recording in the README", D) + t("README with benchmark", D) + t("Showcase post (text, both places, link and public repository confirmed by the owner 2026-12-14; not posted; owner plans 29 January 2027)", P),
     into=LAST,
 )
 E(

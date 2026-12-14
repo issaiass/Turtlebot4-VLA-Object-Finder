@@ -46,12 +46,18 @@ letters, digits, `-` or `_`. The 30-day retention (`RETENTION_DAYS`) covers the 
 - `scripts/dev/a11y_audit.py` (contrast, names, targets, duplicates, sideways scroll; light and dark, phone and desktop):
   no finding on the Mission, Navigator and Photos tabs.
 
+## Checked on a real simulator mission (2026-12-14)
+
+`blue-barrel-near` through the gateway (`done`, 393 s, 0.25 m; `artifacts/benchmark/replay-real-2026-12-14/`). The gateway
+saved `events/4775d27ec355.ndjson` (23 events); `GET /api/replay/<id>/events` returned the same 23 lines as the live
+`/events` of the finished mission, byte for byte; the page listed it among the 21 stored missions and replayed it: 23 of 23
+events, graph at the end Intake to Report done and Email current. The last event is `agent.idle`, which the live timeline
+hides and the replay shows (now as "The agent is idle."). Checked with a fresh Chromium logged in over HTTPS (no phone).
+
 ## Not done
 
-- **A mission on the real simulator was not replayed in the page**: the page checks ran on the mock robot, and the gateway
-  tests cover the stored file. The first stored event lists on the running stack appear with the next mission.
 - Missions saved before 2026-12-14 have no event list and are not in the replay list.
 - The replay is for finished missions; a running one is shown by the live view.
 - The 200 ms event latency and a reconnect without gaps (section 12's acceptance) were not measured here; the feed itself
   is unchanged.
-- Not tried on a phone's browser (plan epic 9).
+- **Phone:** the owner reported on 2026-12-14 that the page, the replay and the handoff worked on a phone. No phone model, browser, screenshot or timing was recorded.

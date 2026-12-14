@@ -19,7 +19,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **Done** | 4 | 0 | 0 |
 | 7 | Reports and email | an operator, I want a PDF report I can email | **Done** | 1 | 0 | 0 |
 | 8 | Containers and docs | a new user, I want it to run from a clean checkout with Docker | **Done** | 1 | 0 | 0 |
-| 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 2 | 1 | 0 |
+| 9 | Observability | an operator, I want to see why an input was rejected | **Done** | 3 | 0 | 0 |
 | 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **Done** | 18 | 0 | 1 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **Done** | 10 | 0 | 0 |
@@ -29,7 +29,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 23 | Journal and position view | an operator, I want to see what the robot did and where | **Later / optional** | 0 | 0 | 9 |
 | 24 | Single tabbed operator page | an operator, I want one screen for everything | **Done** | 15 | 0 | 1 |
 | 25 | Map view in the Mission tab | an operator, I want to watch the robot on the map | **Done** | 6 | 0 | 0 |
-| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 5 | 1 | 0 |
+| 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **Done** | 6 | 0 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Done** | 10 | 0 | 2 |
@@ -41,7 +41,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **220** | **3** | **44** |
+| | **Total (lowest-level items)** | | | **222** | **1** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -117,7 +117,7 @@ As a new user, I want it to run from a clean checkout with Docker.
 |---|---|---|
 | Clean-checkout test and lint tools | - | Done |
 
-## Epic 9: Observability (In progress)
+## Epic 9: Observability (Done)
 
 As an operator, I want to see why an input was rejected.
 
@@ -125,7 +125,7 @@ As an operator, I want to see why an input was rejected.
 |---|---|---|
 | 9 Observability | Reason codes and rejected-inputs panel | Done |
 | 9 Observability | Second-PC test on the LAN | Done |
-| 9 Observability | Phone test on the LAN | Pending |
+| 9 Observability | Phone test on the LAN (owner: everything worked; no details recorded) | Done |
 
 ## Epic 10: Depth camera upgrade (Done)
 
@@ -293,7 +293,7 @@ As an operator, I want to watch the robot on the map.
 | Tasks | 25-V.5 Phone width: the view fits the screen, no horizontal scroll | Done |
 | Tasks | 25-V.6 Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Done |
 
-## Epic 26: Foxglove reviewer layout (In progress)
+## Epic 26: Foxglove reviewer layout (Done)
 
 As a reviewer, I want to inspect the robot in a standard tool.
 
@@ -303,7 +303,7 @@ As a reviewer, I want to inspect the robot in a standard tool.
 | Tasks | 26-F.2 Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Done |
 | Tasks | 26-F.3 Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done |
 | Tasks | 26-F.4 Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Done |
-| Tasks | 26-F.5 Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
+| Tasks | 26-F.5 Record a 90-second demo of the Foxglove view (the tabbed page was left out by the owner on 2026-12-14) | Done |
 | Tasks | 26-F.6 README: link the layout file and explain how to open it | Done |
 
 ## Epic 27: Web-for-robotics practices (Done)
@@ -360,7 +360,7 @@ As a developer, I want runs recorded and moved objects remembered.
 | 29.2 Recorded runs in MCAP | 29-B.2 Store the MCAP path and its SHA-256 in the run index | Done |
 | 29.2 Recorded runs in MCAP | 29-B.3 Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done |
 | 29.3 Simulation-to-hardware test record | 29-V.1 "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Done |
-| 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Done |
+| 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done (optional) | Done |
 | 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Done |
 | 29.4 Edge inference | 29-E.2 Decide later whether an on-robot computer is worth testing | Later / optional |
 | 29.4 Edge inference | 29-E.3 Decide the memory limit of the application container: with 1 GiB the agent bridge was killed (signal 9) in 7 of 7 missions on 2026-12-13, with the container at 890 to 950 MiB; with 2 GiB, 18 of 18 missions ran (peak 1.03 GiB). | Done |
@@ -507,7 +507,7 @@ As an employer, I want to see the result quickly.
 |---|---|---|
 | Demo recording in the README | - | Done |
 | README with benchmark | - | Done |
-| Showcase post (needs your approval) | - | Pending |
+| Showcase post (text, both places, link and public repository confirmed by the owner 2026-12-14; not posted; owner plans 29 January 2027) | - | Pending |
 
 ## Epic 19: Undecided candidates (Later / optional)
 

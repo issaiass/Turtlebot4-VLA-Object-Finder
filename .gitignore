@@ -36,6 +36,8 @@ artifacts/benchmark/*
 !artifacts/benchmark/control-yellow-box-2026-12-14/
 !artifacts/benchmark/recording-2gib-2026-12-14/
 !artifacts/benchmark/depth-bag-2026-12-14/
+!artifacts/benchmark/replay-real-2026-12-14/
+!artifacts/benchmark/first-look-probe-2026-12-14/
 !artifacts/benchmark/relation-accuracy-2026-12-14/
 !artifacts/benchmark/second-look-2026-12-14/
 !artifacts/benchmark/voice-e2e-2026-12-14/
@@ -62,6 +64,8 @@ artifacts/benchmark/control-2026-12-13/*
 artifacts/benchmark/control-yellow-box-2026-12-14/*
 artifacts/benchmark/recording-2gib-2026-12-14/*
 artifacts/benchmark/depth-bag-2026-12-14/*
+artifacts/benchmark/replay-real-2026-12-14/*
+artifacts/benchmark/first-look-probe-2026-12-14/*
 artifacts/benchmark/relation-accuracy-2026-12-14/*
 artifacts/benchmark/second-look-2026-12-14/*
 artifacts/benchmark/voice-e2e-2026-12-14/*
@@ -112,6 +116,8 @@ artifacts/benchmark/depth-tools-onoff-on-2026-12-14/*
 !artifacts/benchmark/control-yellow-box-2026-12-14/*.json
 !artifacts/benchmark/recording-2gib-2026-12-14/*.json
 !artifacts/benchmark/depth-bag-2026-12-14/*.json
+!artifacts/benchmark/replay-real-2026-12-14/*.json
+!artifacts/benchmark/first-look-probe-2026-12-14/*.json
 !artifacts/benchmark/relation-accuracy-2026-12-14/*.json
 !artifacts/benchmark/second-look-2026-12-14/*.json
 !artifacts/benchmark/voice-e2e-2026-12-14/*.json

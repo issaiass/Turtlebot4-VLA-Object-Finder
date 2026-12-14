@@ -58,6 +58,6 @@ A voice command is therefore transcribed in well under a second even while the m
 - The speech engine was on the CPU on 2026-11-28 and on the GPU now; the GPU run is the one measured here.
 - WebRTC in the sense of a peer connection is not used: the page records with `MediaRecorder` and uploads the clip over
   HTTPS. What was checked is that capture and upload.
-- Not tested on a phone's browser; the phone test stays open (plan epic 9).
+- **Phone:** the owner tried the voice steps on a phone on 2026-12-14 and reported that they worked, in English and Spanish. No transcript, word error or time was recorded, so this is not a measurement.
 
 Rerun: `./.venv/bin/python scripts/dev/voice_e2e.py --out DIR [--gateway https://HOST:8443 --pin PIN]`.

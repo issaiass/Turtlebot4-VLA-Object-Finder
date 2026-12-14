@@ -347,10 +347,10 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 4 Waypoint validation | Done | Section 4 |
 | 4.2 Perception accuracy | Done in simulation (2026-12-14). Precision 1.00, recall 0.55 on the real labelled frames (0.64 before the complete-box rule). Relation accuracy measured ([relation_accuracy.md](relation_accuracy.md)): left or right 84%, nearer or farther 77%, so relations come from depth and boxes, not the model. Partly hidden chairs: a second look at refused candidates was tried and **not adopted** (recall unchanged, one decoy accepted); recall stays 0.55 ([synthetic_occlusion.md](synthetic_occlusion.md)) | Log 2026-12-14 |
 | 5 Security | Done: PIN, HttpOnly cookie, rate limit, HTTPS on the LAN, plain-HTTP refusal tested (2026-11-29) | Log 2026-11-29 |
-| 6 Web UI | Done in simulation (2026-12-14, [flow_view.md](flow_view.md)): phone-width layout, agent step cards, rejected-inputs panel, settings panel (2026-11-29); flow graph with node shapes as well as colour, handoff strip with Approve and Deny, replay of stored missions that matches the live list. Checked on a mock robot; not on a phone | Log 2026-12-14 |
+| 6 Web UI | Done in simulation (2026-12-14, [flow_view.md](flow_view.md)): phone-width layout, agent step cards, rejected-inputs panel, settings panel (2026-11-29); flow graph with node shapes as well as colour, handoff strip with Approve and Deny, replay of stored missions that matches the live list. Checked on a mock robot and on a real simulator mission; the owner reported on 2026-12-14 that it worked on a phone (details not recorded) | Log 2026-12-14 |
 | 7 Reports and email | Done: PDF built per stop with summary; sent once after approval | Log 2026-11-26 and 2026-11-28 |
 | 8 Containers and docs | Done: clean-checkout test passed and lint tools added (2026-11-29) | Log 2026-11-29 |
-| 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Second-PC LAN check passed (2026-12-08, `lan_check.py`). Open: phone test on the LAN | Log 2026-11-28 |
+| 9 Observability | Done for reason codes and the rejected-inputs panel. All five reason codes are wired and tested (2026-11-28). Second-PC LAN check passed (2026-12-08, `lan_check.py`). Phone test on the LAN done 2026-12-14: the owner reported that everything worked (no device, browser or timings recorded) | Log 2026-11-28 |
 | SLAM in simulation (the log calls it "epic 5.3"; it is not a security task) | Fixed 2026-12-06: `scan_queue_size: 20` in `slam.yaml`. With the default queue (1) the map had 0 known cells after a 1.7 m move; with 20 it had 9176 | Log 2026-11-29 and 2026-12-06 |
 | AMCL stall with `base_footprint` (2026-12-10) | Fixed 2026-12-10: AMCL's base frame was `base_footprint`, which this robot's TF tree does not have, so AMCL stopped publishing while the robot moved. Now `base_link`. A stall now shows as a localization fault ([localization_health.md](localization_health.md)) | Log 2026-12-10 |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 (first layout 4 of 5) | Log 2026-12-01 |
@@ -775,7 +775,7 @@ the default tab.
 
 | Task | Work | Status |
 |---|---|---|
-| 24-K.1 | Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done 2026-12-07 (mock gateway in a browser; not on a phone) |
+| 24-K.1 | Space for push-to-talk and Escape for STOP, with the rules of section 5 | Done 2026-12-07 (mock gateway in a browser; the owner's phone test of 2026-12-14 reported that the page worked, voice included; details not recorded) |
 
 ### Done when
 Stage 1 is done when every feature of the two current pages works on the single tabbed page at
@@ -805,7 +805,7 @@ stays a developer tool in the GUI container. Foxglove is an optional later task.
 | 25-V.2 | Read-only routes `GET /api/map/pose` and `GET /api/map/path`, behind the PIN and rate limit | Done 2026-12-08 (pose, path and trail are in `GET /api/navigator/telemetry`; read only, behind the session) |
 | 25-V.3 | Canvas view in the Mission tab: map, path, pose, stops, landmarks, with pan and zoom | Done 2026-12-08 (new Map card and `mapview.js`: map, costmap, path, trail, robot, stops, landmarks; zoom buttons, wheel and drag) |
 | 25-V.4 | Layer toggles: path, stops, landmarks, costmap | Done 2026-12-08 (Path, Stops, Landmarks, Costmap) |
-| 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Done 2026-12-08 (390 px wide, 0 px sideways scroll, mock and live; not tried on a real phone) |
+| 25-V.5 | Phone width: the view fits the screen, no horizontal scroll | Done 2026-12-08 (390 px wide, 0 px sideways scroll, mock and live; the owner's phone test of 2026-12-14 reported that everything worked, details not recorded) |
 | 25-V.6 | Tests: pose moves during a simulated mission; path disappears when the goal ends; stops match the mission record | Done 2026-12-08 (watched live on the simulator: the robot marker and trail moved while a mission drove 3.4 m, the pose line followed, no path was drawn for a look's drive, and after the mission it said no active goal and 1 landmark, which matches the record; phone not tried) |
 | 25-V.7 | Foxglove bridge for reviewers: moved to section 26 | Moved |
 
@@ -837,7 +837,7 @@ Mission motion still goes through the approval rule (section 5) and section 22.
 | 26-F.2 | Save one layout file: camera, 3D view, Nav2 costmap and path, pose | Done 2026-12-12 (`foxglove/reviewer_layout.json`, imported in Foxglove Studio by the operator; screenshot `docs/images/foxglove_reviewer_layout.png`) |
 | 26-F.3 | Teleop panel present in the layout but disabled by default; enabling it needs a flag in the launch file | Done 2026-12-08 (panel present; the bridge accepts no publishing unless `FOXGLOVE_TELEOP=true`, and then only `/cmd_vel_teleop`, which drives nothing) |
 | 26-F.4 | Test: the bridge does not answer from the LAN; the layout loads and shows live topics in a simulation run | Done 2026-12-12 (LAN address refused 2026-12-08; on 2026-12-12 Studio connected to `ws://localhost:8765` with `reviewer_layout`: camera image, 3D view with map and costmaps, `/amcl_pose` message; screenshot in `docs/images/`) |
-| 26-F.5 | Record a 90-second demo: the tabbed page and the Foxglove layout on the same run | Pending |
+| 26-F.5 | Record a 90-second demo of the Foxglove view (the tabbed page was left out by the owner on 2026-12-14) | Done 2026-12-14: the owner screen-recorded Foxglove Studio playing back a recorded real mission (133 s); it is `docs/media/foxglove_mission_demo.gif` (90 s, 1.2 MB, cropped to the window). Foxglove only, from the recorded file rather than the live bridge; a clip of the tabbed page is not planned for now |
 | 26-F.6 | README: link the layout file and explain how to open it | Done 2026-12-08 (README and foxglove.md) |
 
 ### Done when
@@ -965,14 +965,14 @@ MCAP recording per run, and a record of what was tested in simulation and on har
 |---|---|---|
 | 29-B.1 | Record the selected topics (camera colour and depth, odometry, TF, map, Nav2 plan) to one MCAP file per run | Done 2026-12-13: each agent run through the gateway is recorded with `ros2 bag record` to one MCAP file (colour, depth, camera info, odometry, AMCL pose, TF, map, Nav2 plan); `RECORD_RUNS=0` turns it off (`docs/run_recording.md`) |
 | 29-B.2 | Store the MCAP path and its SHA-256 in the run index | Done 2026-12-13: path, size, SHA-256, times and topics kept as `recordings/<name>.json` and indexed in `recordings`; rebuilt from the files; `runindex recordings` lists them; the mission event log gets `recording.saved` |
-| 29-B.3 | Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done 2026-12-13, with one part not done by me: a real run (find the blue barrel, 33 s, 17.4 MiB, 2404 messages) holds the camera colour and depth, odometry, AMCL pose, TF, map and plan, and the index hash verified. Not opened in Foxglove by me: the sample is `artifacts/mcap-sample/blue_barrel_run.mcap` for you to open |
+| 29-B.3 | Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done 2026-12-13, with one part not done by me: a real run (find the blue barrel, 33 s, 17.4 MiB, 2404 messages) holds the camera colour and depth, odometry, AMCL pose, TF, map and plan, and the index hash verified. Not opened in Foxglove by me: the sample is `artifacts/mcap-sample/blue_barrel_run.mcap` for you to open. **Opened in Foxglove by the owner 2026-12-14: a 385 s real mission plays and, per the owner, everything worked** (no panel list or screenshot given; a 90 s GIF of the playback is in the README) |
 
 ### 29.3 Simulation-to-hardware test record (item 7)
 
 | Task | Work | Status |
 |---|---|---|
 | 29-V.1 | "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Done 2026-12-13: the "Test record" table is in `docs/validation.md` (date, test, environment, run id, result), made by `scripts/dev/make_test_record.py`, which reads benchmark results from their files; `--check` says whether it is out of date |
-| 29-V.2 | Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Done 2026-12-14 for the runs: the table holds 52 rows from the simulation and mock runs (benchmark files and the measurements of 12-12 to 12-14, including the rosbag replay, relation accuracy, voice and recording runs); the hardware rows are marked not run, and the real-camera row is optional (needs the camera). Older checks without a result file (sections 20 to 33) are not carried over |
+| 29-V.2 | Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done (optional) | Done 2026-12-14 for the runs: the table holds 52 rows from the simulation and mock runs (benchmark files and the measurements of 12-12 to 12-14, including the rosbag replay, relation accuracy, voice and recording runs); the hardware rows are marked not run, and the real-camera row is optional (needs the camera). Older checks without a result file (sections 20 to 33) are not carried over |
 
 ### 29.4 Edge inference (item 4, measurement only)
 
@@ -1342,6 +1342,10 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-14: epic 3 closed in simulation: Spanish and English voice end to end (40 clips), gateway route, browser capture, GPU memory and latency with the vision model loaded (voice_e2e.md). Real Spanish speech, a real microphone and a phone were not tested.
 - 2026-12-14: epic 4.2 closed in simulation: relation accuracy measured (84% left or right, 77% nearer or farther; depth and boxes are used for relations); a second look at refused partly hidden chairs tried and not adopted (recall 0.55 unchanged, one decoy accepted).
 - 2026-12-14: epic 6 and section 12 done in simulation: flow graph, handoff strip and replay of stored missions (event lists are saved with each mission), checked in the real page on a mock robot (flow_view.md).
+- 2026-12-14: 10.4 follow-up, no mission: false "yellow box" sightings come from the detector on warehouse pictures (12 of 15 sweeps from the start pose; one heading gave 10 of 10) and the start heading is not fixed or recorded by the benchmark; the on/off gap itself is still unexplained (docs/depth_tools.md).
+- 2026-12-14: 26-F.5 closed with the Foxglove GIF only (docs/media/foxglove_mission_demo.gif); the owner left the tabbed page out for now.
+- 2026-12-14: phone test closed: the owner reported that everything worked on the phone (page, replay, handoff, voice) and in Foxglove (a recorded mission); details not recorded.
+- 2026-12-14: 29-B.3 closed: the owner opened a recorded real mission (213 MB, 385 s) in Foxglove Studio and it plays.
 - 2026-12-14: 10.4 comparison, 10 trials each on `yellow-box-far`: tools off 9 of 10, tools on 3 of 10; no depth tool was called, 7 of 8 failures are a false first sighting 2 m from the start; cause not found, tools stay off (depth_tools.md).
 - 2026-12-14: 10.5 and 29-V.2 done for the simulated OAK-D: rosbag recorded and replayed in the ROS container, depth error from the file alone; real-camera recording is optional (rosbag.md).
 

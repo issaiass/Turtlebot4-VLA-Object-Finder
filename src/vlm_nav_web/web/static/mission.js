@@ -450,6 +450,7 @@
         return p.outcome === 'done' ? 'Your change was done.' : 'Your change did not run (' + p.outcome + ').';
       case 'handoff.request':
         return 'Waiting for your approval of the ' + (p.kind === 'approve_goal' ? 'goal.' : 'route.');
+      case 'agent.idle': return 'The agent is idle.';  // kept out of the live timeline, but part of a replay
       case 'tool.call': return 'Calling ' + p.tool + '.';
       case 'tool.result':
         if (p.tool === 'classify') return 'Stop ' + p.stop_id + ' classified: ' + (p.findings || []).length + ' finding(s).';

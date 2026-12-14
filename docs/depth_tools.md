@@ -113,7 +113,30 @@ Consequence: the tools stay **off** (they are not in the approved envelope, and 
 list them in `envelope.yaml` until the cause is found. The next step is a run with the tools on, the prompt lines off, and
 the other way round, and a look at what the first picture holds at (-1.7, -1.7) (a floor stripe is yellow and black).
 
+## Where the false first sighting comes from (2026-12-14, no mission)
+
+Two probes on the idle simulator with the tools off, the size check off and the approved envelope
+(`scripts/dev/first_look_probe.py`, `scripts/dev/scan_offset_probe.py`; results in `artifacts/benchmark/first-look-probe-2026-12-14/`):
+- **One look from the start pose, 10 looks at each of eight headings 45 degrees apart:** seven headings never saw a yellow
+  box (0 of 10); one heading saw one **every time** (10 of 10). So the detector's answer to a given picture is steady; what
+  changes is which picture it gets. That picture holds a tan cardboard carton on the floor and a yellow-and-black stripe.
+- **The agent's own first look is a sweep of eight headings (`/scan`).** From the start pose, with the robot first turned
+  by 0, 10, 20, 30 and 40 degrees, **12 of 15 sweeps** placed at least one "yellow box", at places that move with the offset
+  (for example (-4.7, -1.0) and (-7.9, -5.5)). The real box is at (6, -1).
+- **The benchmark sends the robot home by position only.** The heading at the start of a trial is not set and not recorded
+  (`/pose` returns x and y only).
+
+What this does and does not show: the false sightings come from the detector on pictures of the warehouse (carton, yellow
+uprights, floor stripe), they are frequent, and which headings the sweep covers depends on the start heading. It does **not**
+explain the 9 of 10 against 3 of 10: these raw sightings are 12 of 15 in a sweep, yet only 1 of 10 missions with the tools
+off stored one, so the agent's later checks (range, a second view) reject most of them, and I did not re-run those. I did
+not test the prompt lines or the size check separately. The cause of the on/off gap is still open.
+
+Next step (not run, hours of simulator time): record the start heading in each trial (the bridge's `/pose` would need to
+return the yaw), fix it, and repeat the 10 and 10 trials; then separate the prompt lines from the size check.
+
 ## Not done
-- Why the false first sighting is more frequent with the tools on (see above).
+- Why the false first sighting is more frequent with the tools on (see above; the source of false sightings is found, the
+  difference between the settings is not).
 - No live run of the side view (a partly hidden chair met by the robot); only the offline check above.
 - Real camera noise: needs 10.5. A real depth image has holes and noise that this simulation does not.

@@ -1,7 +1,8 @@
 # Phone and second-PC tests on the LAN (plan epics 3 and 9)
 
 Gateway: `https://192.168.1.185:8443`. Second PC: 192.168.1.200 (reachable by ping, 2 ms; no SSH, so nothing can be run on it from here).
-**Status 2026-12-08:** `lan_check.py` passed on the second PC (see `docs/validation.md`). The browser steps on that PC, the CA install and the whole phone test are still open.
+**Status 2026-12-08:** `lan_check.py` passed on the second PC (see `docs/validation.md`). The browser steps on that PC, the CA install and the whole phone test were still open.
+**Update 2026-12-14:** the owner ran the phone steps below with the stack up and reported that everything worked, including the replay and handoff of the Mission tab and the English and Spanish voice steps. **Not recorded**: the phone model, the browser, whether the certificate warned, the transcripts and the time they took. A second-PC browser check and the second PC's CA install were not part of that report.
 
 ## Second PC (about 5 minutes)
 

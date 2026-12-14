@@ -17,7 +17,7 @@ This summary points to the dated entries below and to `docs/plan.md` section 17,
 | Attribute accuracy on labelled frames | Precision 1.00, recall 0.64; relation accuracy not measured | 2026-11-29 entry |
 | Second chair layout (-1, 4.5) | Fixed in the sim: 5 of 5 pass after the far-sighting fix (first layout: 4 of 5) | 2026-12-01 entries |
 | Plain-HTTP refusal, settings panel, clean-checkout test | Done (2026-11-29) | 2026-11-29 entries |
-| Speech output in the web page | Done (2026-11-29); end-to-end Spanish and English tests not yet recorded | Whisper and speech entries |
+| Speech output in the web page | Done (2026-11-29); end-to-end Spanish and English tests recorded 2026-12-14 (docs/voice_e2e.md) | Whisper and speech entries |
 | Reason codes | All five wired and tested (2026-11-28) | 2026-11-28 entries |
 | Planned, not started | Depth upgrade (plan epic 10), benchmark and CI (epic 11), run index (section 20), photo and mission search (section 21), mid-run correction (section 22) | `docs/plan.md` |
 
@@ -88,6 +88,7 @@ below and are not carried into this table yet.
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-onoff-on-2026-12-14/benchmark-live-20261214T151419Z.json` | 3 of 10 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/recording-2gib-2026-12-14/benchmark-live-20261214T124036Z.json` | 1 of 1 trials passed |
 | 2026-12-14 | Relation accuracy of the vision model (60 scenes, 4 questions) | simulation | `artifacts/benchmark/relation-accuracy-2026-12-14/relation_accuracy.json` | left or right 101 of 120, nearer or farther 92 of 120; geometry 57 and 59 of 60 |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/replay-real-2026-12-14/benchmark-live-20261214T182430Z.json` | 1 of 1 trials passed |
 | 2026-12-14 | Second look at a refused partly hidden chair (26 real frames) | simulation | `artifacts/benchmark/second-look-2026-12-14/real_infer.json` | recall unchanged 0.55, one decoy accepted (precision 0.86); not adopted |
 | 2026-12-14 | Voice end to end, Spanish and English (40 clips, gateway route, browser capture) | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_e2e.json` | language right 40 of 40; word error 0 to 5.4%; browser capture exact |
 | 2026-12-14 | GPU memory and latency, vision model and speech engine loaded together | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_vram.json` | 5.5 GiB of 12 in use; vision 0.22 to 0.37 s, speech 0.12 to 0.20 s when both run |
@@ -2615,3 +2616,23 @@ All in simulation, on the development machine. Details and limits are in the lin
 ## 2026-12-14 depth tools on and off, 10 trials each (10.4)
 
 `artifacts/benchmark/depth-tools-onoff-off-2026-12-14/` and `depth-tools-onoff-on-2026-12-14/`: `yellow-box-far` through the gateway, 10 trials per setting, 2 GiB, recording off. Off 9 of 10 (635 s median; one wrong detection 7.7 m off). On (three tools in the envelope, `DEPTH_SIZE_CHECK=1`) 3 of 10 (6 wrong detections 6.9 to 15.2 m off, 1 paused after navigation failures). From the event lists and journals of the 20 missions: no depth tool call, no `DEPTH_SIZE_IMPLAUSIBLE`; 7 of the 8 failures begin with a first `look` that reports a yellow box at about (-1.7, -1.7), 2 m from the start (1 of 10 off, 6 of 10 on). Cause not found; the application and gateway were restarted between the two runs, so setting and restart changed together. The stack was put back to defaults (tools off, size check off, original envelope) by the run script. Details: `docs/depth_tools.md`.
+
+## 2026-12-14 replay of a real simulator mission
+
+`artifacts/benchmark/replay-real-2026-12-14/`: `blue-barrel-near` through the gateway finished `done` (393 s, 0.25 m). Its saved event list (23 events) equals the live list; the page listed and replayed it with the right graph. `agent.idle` now has a readable line. Details in `docs/flow_view.md`.
+
+## 2026-12-14 recorded mission opened in Foxglove
+
+`artifacts/mcap-sample/real_mission_4775d27ec355.mcap` (mission 4775d27ec355, 385 s, 213 MB, 28,128 messages, nine topics, SHA-256 equal to the sidecar) was opened in Foxglove Studio by the owner and plays once panels are added and playback is started. The 3D view and the depth colour map were not reported. `docs/foxglove.md`.
+
+## 2026-12-14 phone test and Foxglove, reported by the owner
+
+The owner ran the phone steps of `docs/lan_tests.md` (sign-in, tabs and map, replay of a stored mission, handoff, English and Spanish voice) and opened the recorded mission in Foxglove, and reported that everything worked. **Not recorded**: phone model, browser, certificate warning, transcripts and their times, Foxglove panels or screenshots. The second PC's browser check and CA install were not part of this report.
+
+## 2026-12-14 demo GIF
+
+The owner's screen recording of Foxglove Studio playing a recorded mission (133 s, 1280 x 720, 60 fps; `artifacts/demo/real_mission_4775d27ec355.mp4`, git-ignored) became `docs/media/foxglove_mission_demo.gif`: cropped to the Foxglove window (dock and clock left out), 180 frames at 2 fps, 480 x 259, 32 colours, 90 s, 1.2 MB (a first version with 450 frames at 5 fps, 560 x 303, 64 colours was 4.2 MB and was made smaller on request), made by `scripts/dev/video_to_gif.py`. It shows Foxglove only; the owner decided on 2026-12-14 to leave the tabbed page out for now, so 26-F.5 is closed with this GIF.
+
+## 2026-12-14 first-look probes (depth tools follow-up)
+
+`artifacts/benchmark/first-look-probe-2026-12-14/`: 80 single looks at eight headings from the start pose (one heading saw a yellow box 10 of 10, the others 0 of 10) and 15 eight-heading sweeps at five start offsets (12 of 15 placed a yellow box). Tools off, size check off, no mission. The cause of the on/off gap (9 of 10 against 3 of 10) is not found. `docs/depth_tools.md`.

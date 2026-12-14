@@ -65,8 +65,7 @@ about 1.3 GB.
 ## Not done
 
 - **How to open it:** docs/foxglove.md, "Open a recorded run".
-- **Not opened in Foxglove by me** (no desktop app here). `ros2 bag info` reads the file and shows the topics above; open
-  the sample in Foxglove Studio to finish plan 29-B.3. The 3D view needs the camera and TF topics, which are in it.
+- **Opened in Foxglove by the owner on 2026-12-14** and the owner reported that everything worked (docs/foxglove.md); no panel list or screenshot was given.
 - The index and the sidecar are written when the run ends. A gateway that dies during a run leaves the MCAP file without a
   sidecar (and a cut-short file); nothing indexes it until it is done by hand.
 - Only agent runs through the gateway are recorded: a run started with the robot agent's own command line is not.
