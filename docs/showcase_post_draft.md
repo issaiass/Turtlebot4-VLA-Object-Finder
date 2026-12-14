@@ -32,7 +32,7 @@ Code, docs and the safety statement: https://github.com/issaiass/Turtlebot4-VLA-
 
 ## Needed before posting
 Ready: a 90-second GIF of a recorded mission played in Foxglove (`docs/media/foxglove_mission_demo.gif`, 1.2 MB) and the rosbag replay GIF (`docs/media/rosbag_replay.gif`).
-Still yours: a clip of the tabbed page if you want one (left out for now), the repository link, and the go-ahead.
+Still yours: a clip of the tabbed page if you want one (left out for now), and posting it on 29 January 2027.
 
 
 ## LinkedIn version (about 120 words, less technical)

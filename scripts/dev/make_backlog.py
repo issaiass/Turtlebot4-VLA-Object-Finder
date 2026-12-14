@@ -126,7 +126,6 @@ E(
         ("Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool", D),
         ("Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute)", D),
         ("10-trial on and off comparison of yellow-box-far: tools off 9 of 10, on 3 of 10; the model used no tool", D),
-        ("10-trial on and off comparison of yellow-box-far: off 9 of 10, on 3 of 10; no tool used", D),
     )
     + t("10.5 Record and replay a bag with the simulated OAK-D", D)
     + t("10.5 Real OAK-D recording and replay (optional, needs the camera)", L),
@@ -206,7 +205,9 @@ E(
     "12",
     "Showcase",
     "an employer, I want to see the result quickly",
-    t("Demo recording in the README", D) + t("README with benchmark", D) + t("Showcase post (text, both places, link and public repository confirmed by the owner 2026-12-14; not posted; owner plans 29 January 2027)", P),
+    t("Demo recording in the README", D)
+    + t("README with benchmark", D)
+    + t("Showcase post (owner confirmed text, places, link, public repository; plans 29 Jan 2027)", P),
     into=LAST,
 )
 E(

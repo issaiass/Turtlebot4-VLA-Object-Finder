@@ -1,6 +1,6 @@
 # Updating the stack and undoing an update (plan task 27-U.1)
 
-Status: written and exercised on 2026-12-08 on this machine (gateway rolled back and forward). Image signing (27-U.2) is not done.
+Status: written and exercised on 2026-12-08 on this machine (gateway rolled back and forward). Image signing (27-U.2) was added the same day: see the signing section below.
 
 ## What there is to update
 

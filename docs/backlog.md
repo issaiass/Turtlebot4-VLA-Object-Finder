@@ -20,7 +20,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 7 | Reports and email | an operator, I want a PDF report I can email | **Done** | 1 | 0 | 0 |
 | 8 | Containers and docs | a new user, I want it to run from a clean checkout with Docker | **Done** | 1 | 0 | 0 |
 | 9 | Observability | an operator, I want to see why an input was rejected | **Done** | 3 | 0 | 0 |
-| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **Done** | 18 | 0 | 1 |
+| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **Done** | 17 | 0 | 1 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **Done** | 10 | 0 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
@@ -41,7 +41,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **222** | **1** | **44** |
+| | **Total (lowest-level items)** | | | **221** | **1** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -149,7 +149,6 @@ As an operator, I want the robot to avoid and measure what the lidar cannot see.
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool | Done |
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute) | Done |
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | 10-trial on and off comparison of yellow-box-far: tools off 9 of 10, on 3 of 10; the model used no tool | Done |
-| 10.4 Depth as agent tools, next-best-view, depth check before "found" | 10-trial on and off comparison of yellow-box-far: off 9 of 10, on 3 of 10; no tool used | Done |
 | 10.5 Record and replay a bag with the simulated OAK-D | - | Done |
 | 10.5 Real OAK-D recording and replay (optional, needs the camera) | - | Later / optional |
 
@@ -507,7 +506,7 @@ As an employer, I want to see the result quickly.
 |---|---|---|
 | Demo recording in the README | - | Done |
 | README with benchmark | - | Done |
-| Showcase post (text, both places, link and public repository confirmed by the owner 2026-12-14; not posted; owner plans 29 January 2027) | - | Pending |
+| Showcase post (owner confirmed text, places, link, public repository; plans 29 Jan 2027) | - | Pending |
 
 ## Epic 19: Undecided candidates (Later / optional)
 

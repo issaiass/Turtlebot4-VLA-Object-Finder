@@ -1,6 +1,6 @@
 # One-page summary: VLA object finder for TurtleBot 4
 
-**Author:** [your name] · **Repository:** https://github.com/issaiass/Turtlebot4-VLA-Object-Finder · **Status:** simulation only, as of 2026-12-12
+**Author:** [your name] · **Repository:** https://github.com/issaiass/Turtlebot4-VLA-Object-Finder · **Status:** simulation only, as of 2026-12-14
 
 ## What it is
 
@@ -19,8 +19,8 @@ before anything moves. Nothing was trained or fine-tuned for this project.
 | Benchmark, 2026-12-05 | **18 of 18** trials passed: 6 scenarios, 3 trials each. A trial passes when the stored position is within 0.5 m of the truth. Errors 0.00 to 0.47 m. |
 | Free-form instructions, 2026-12-07 | **18 of 18** again, on the second attempt. The first run failed on the seated-person scenario; one posture-word fix followed. |
 | Depth tools offered and size check on, 2026-12-13 | **16 of 18** trials passed; both failures in one scenario (`yellow-box-far`, 1 of 3), which passed 3 of 3 in a control with both off. The model used no depth tool. Too few trials to attribute the failures. |
-| Depth tools on and off, 2026-12-14 | `yellow-box-far`, 10 trials each: **tools off 9 of 10, tools on 3 of 10**. The model used no tool; 7 of 8 failures are a false first sighting of a yellow box 2 m from the start (1 of 10 off, 6 of 10 on). Cause not found; the tools stay off. | [depth_tools.md](depth_tools.md) |
-| Voice, relations, rosbag, 2026-12-14 | Spanish and English voice: language right 40 of 40, word error 0 to 5.4%, browser capture exact. Model relations right 84% (left or right) and 77% (nearer or farther), against 95 to 98% from depth and boxes, so relations come from geometry. A second look at refused partly hidden chairs did not help (recall 0.55, one decoy accepted). Depth error replayed from a rosbag equals the live result. | [voice_e2e.md](voice_e2e.md), [relation_accuracy.md](relation_accuracy.md), [rosbag.md](rosbag.md) |
+| Depth tools on and off, 2026-12-14 | `yellow-box-far`, 10 trials each: **tools off 9 of 10, tools on 3 of 10**. The model used no tool; 7 of 8 failures are a false first sighting of a yellow box 2 m from the start (1 of 10 off, 6 of 10 on). Cause not found; the tools stay off. See [depth_tools.md](depth_tools.md). |
+| Voice, relations, rosbag, 2026-12-14 | Spanish and English voice: language right 40 of 40, word error 0 to 5.4%, browser capture exact. Model relations right 84% (left or right) and 77% (nearer or farther), against 95 to 98% from depth and boxes, so relations come from geometry. A second look at refused partly hidden chairs did not help (recall 0.55, one decoy accepted). Depth error replayed from a rosbag equals the live result. See [voice_e2e.md](voice_e2e.md), [relation_accuracy.md](relation_accuracy.md), [rosbag.md](rosbag.md). |
 | Earlier, 2026-12-03 | 16 of 18, both failures from the robot getting stuck near an obstacle. Later builds (depth obstacle layer and other changes) passed 18 of 18. |
 | Model reply time | 0.30 to 0.34 s mean on the test GPU |
 | Stop (drive at 0.2 m/s, 8 trials) | Stop latency 0.43 to 0.54 s; distance covered 0.05 to 0.07 m (simulation) |
@@ -55,11 +55,11 @@ Ollama · Qwen3-VL 4B instruct · CLIP · Qdrant · Whisper (speech input) · Do
 - **Variable times.** Across trials, mission times ranged from about 1 to 17 minutes. Within one scenario they varied
   widely (blue barrel: 61 to 392 s). Time depends on how soon the model sees the object.
 - **Model errors.** The model can misidentify an object. The checks reduce false detections; they do not remove them.
-- **Not yet tested.** Spoken input end to end, manual drive on the real robot, and the depth-based obstacle stop on the
-  real robot.
+- **Not yet tested.** Real Spanish speech with recorded transcripts and timings (the owner reported that voice worked on a
+  phone), manual drive on the real robot, and the depth-based obstacle stop on the real robot.
 
 ## Next steps
 
 1. A recorded run on a physical TurtleBot 4, or a written test plan for one.
 2. Confidence intervals and more trials for the benchmark.
-3. Finish one pending item, for example the persistent semantic map (epic 29), which remembers moved objects.
+3. Finish one pending item, for example using the stored landmarks in missions (task 29-M.4), so that moved objects are remembered.
