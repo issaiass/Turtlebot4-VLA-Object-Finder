@@ -34,6 +34,13 @@ artifacts/benchmark/*
 !artifacts/benchmark/depth-tools-live-2026-12-13/
 !artifacts/benchmark/control-2026-12-13/
 !artifacts/benchmark/control-yellow-box-2026-12-14/
+!artifacts/benchmark/recording-2gib-2026-12-14/
+!artifacts/benchmark/depth-bag-2026-12-14/
+!artifacts/benchmark/relation-accuracy-2026-12-14/
+!artifacts/benchmark/second-look-2026-12-14/
+!artifacts/benchmark/voice-e2e-2026-12-14/
+!artifacts/benchmark/depth-tools-onoff-off-2026-12-14/
+!artifacts/benchmark/depth-tools-onoff-on-2026-12-14/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -53,6 +60,13 @@ artifacts/benchmark/depth-tools-2026-12-13/*
 artifacts/benchmark/depth-tools-live-2026-12-13/*
 artifacts/benchmark/control-2026-12-13/*
 artifacts/benchmark/control-yellow-box-2026-12-14/*
+artifacts/benchmark/recording-2gib-2026-12-14/*
+artifacts/benchmark/depth-bag-2026-12-14/*
+artifacts/benchmark/relation-accuracy-2026-12-14/*
+artifacts/benchmark/second-look-2026-12-14/*
+artifacts/benchmark/voice-e2e-2026-12-14/*
+artifacts/benchmark/depth-tools-onoff-off-2026-12-14/*
+artifacts/benchmark/depth-tools-onoff-on-2026-12-14/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -96,6 +110,13 @@ artifacts/benchmark/control-yellow-box-2026-12-14/*
 !artifacts/benchmark/depth-tools-live-2026-12-13/*.json
 !artifacts/benchmark/control-2026-12-13/*.json
 !artifacts/benchmark/control-yellow-box-2026-12-14/*.json
+!artifacts/benchmark/recording-2gib-2026-12-14/*.json
+!artifacts/benchmark/depth-bag-2026-12-14/*.json
+!artifacts/benchmark/relation-accuracy-2026-12-14/*.json
+!artifacts/benchmark/second-look-2026-12-14/*.json
+!artifacts/benchmark/voice-e2e-2026-12-14/*.json
+!artifacts/benchmark/depth-tools-onoff-off-2026-12-14/*.json
+!artifacts/benchmark/depth-tools-onoff-on-2026-12-14/*.json
 .venv/
 # OWLv2 comparison only (plan 34-OV): torch and CUDA, about 6 GB
 .venv-owl/

@@ -54,8 +54,17 @@ The gateway recorded "find the blue barrel" (33 s, finished `done`): 17.4 MiB (2
 The sidecar, the `recordings` row and the `recording.saved` event all carry the same SHA-256, and the file still verifies
 against it. A copy is in `artifacts/mcap-sample/blue_barrel_run.mcap` (git-ignored).
 
+
+## Memory with recording on (2026-12-14)
+
+The application container is limited to 2 GiB (plan 29-E.3). A mission of 443 s (`blue-barrel-near`, finished `done`)
+with recording on, run through the gateway: **peak 1.116 GiB**, no out-of-memory event, the recording written
+(238.7 MB, about 32 MB a minute, SHA-256 in the sidecar). The same mission at 1 GiB had its bridge killed earlier.
+Result: `artifacts/benchmark/recording-2gib-2026-12-14/`. One mission only; the 40-minute limit run would make a file of
+about 1.3 GB.
 ## Not done
 
+- **How to open it:** docs/foxglove.md, "Open a recorded run".
 - **Not opened in Foxglove by me** (no desktop app here). `ros2 bag info` reads the file and shows the topics above; open
   the sample in Foxglove Studio to finish plan 29-B.3. The 3D view needs the camera and TF topics, which are in it.
 - The index and the sidecar are written when the run ends. A gateway that dies during a run leaves the MCAP file without a

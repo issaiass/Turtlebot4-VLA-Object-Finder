@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-14T12:40:36+00:00",
+    "trials_per_scenario": 1,
+    "pass_error_m": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "blue-barrel-near",
+      "instruction": "find the blue barrel and come home",
+      "trials_run": 1,
+      "successes": 1,
+      "success_rate": 1.0,
+      "median_seconds": 443,
+      "median_steps": 13,
+      "position_error_m": [
+        0.32
+      ],
+      "statuses": [
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "983858746e7b"
+      ],
+      "vlm_mean_s": 0.564
+    }
+  ]
+}

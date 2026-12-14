@@ -1,14 +1,7 @@
 // Mission assistant page. Text from the robot or the model is always set with textContent.
 (() => {
   'use strict';
-  const NODES = [
-    { id: 'intake', label: 'Intake', glyph: 'I' },
-    { id: 'plan', label: 'Plan', glyph: 'P' },
-    { id: 'approve', label: 'Approve', glyph: 'A' },
-    { id: 'checks', label: 'Checks', glyph: 'C' },
-    { id: 'report', label: 'Report', glyph: 'R' },
-    { id: 'email', label: 'Email', glyph: '@' },
-  ];
+  const NODES = window.flowLogic.NODES;  // static/flow.js: the logic is shared with the replay and the tests
   const $ = (id) => document.getElementById(id);
   const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false,
     positionTimer: null, statusTimer: null };
@@ -157,27 +150,32 @@
 
   // ---- flow graph -------------------------------------------------------
   function nodeStatus(m) {
-    const s = m ? m.state : 'none';
-    const checksDone = m && m.stops.length && m.stops.every((x) => x.status === 'done' || x.status === 'unreachable');
-    const emailed = state.sent;
-    const map = {
-      none: ['', '', '', '', '', ''],
-      pending: ['done', 'current', '', '', '', ''],
-      planning: ['done', 'current', '', '', '', ''],
-      approving: ['done', 'done', 'wait', '', '', ''],
-      running: ['done', 'done', 'done', 'current', '', ''],
-      paused: ['done', 'done', 'done', 'wait', '', ''],
-      reporting: ['done', 'done', 'done', checksDone ? 'done' : 'current', 'current', ''],
-      done: ['done', 'done', 'done', 'done', 'done', emailed ? 'done' : 'current'],
-      failed: ['done', 'bad', '', '', '', ''],
-      cancelled: ['done', 'bad', '', '', '', ''],
-    };
-    return map[s] || map.none;
+    const checksDone = !!(m && m.stops.length && m.stops.every((x) => x.status === 'done' || x.status === 'unreachable'));
+    return window.flowLogic.statuses(m ? m.state : 'none', { checksDone, emailed: state.sent });
   }
 
-  function drawFlow() {
-    const svg = $('flow');
-    const statuses = nodeStatus(state.mission);
+  // A status is shown by shape and glyph as well as colour: a circle works or is done, a diamond waits for the
+  // operator, a square failed.
+  function shapeFor(ns, cx, status) {
+    if (status === 'wait') {
+      const diamond = document.createElementNS(ns, 'rect');
+      diamond.setAttribute('x', cx - 17); diamond.setAttribute('y', 33);
+      diamond.setAttribute('width', 34); diamond.setAttribute('height', 34);
+      diamond.setAttribute('transform', 'rotate(45 ' + cx + ' 50)');
+      return diamond;
+    }
+    if (status === 'bad') {
+      const square = document.createElementNS(ns, 'rect');
+      square.setAttribute('x', cx - 20); square.setAttribute('y', 30);
+      square.setAttribute('width', 40); square.setAttribute('height', 40);
+      return square;
+    }
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', cx); circle.setAttribute('cy', 50); circle.setAttribute('r', 22);
+    return circle;
+  }
+
+  function drawFlowInto(svg, list, statuses) {
     svg.querySelectorAll('g, line').forEach((n) => n.remove());
     const step = 720 / NODES.length;
     const ns = 'http://www.w3.org/2000/svg';
@@ -191,25 +189,55 @@
         svg.appendChild(line);
       }
       const g = document.createElementNS(ns, 'g');
-      const circle = document.createElementNS(ns, 'circle');
-      circle.setAttribute('cx', cx); circle.setAttribute('cy', 50); circle.setAttribute('r', 22);
-      circle.setAttribute('class', 'node ' + statuses[i]);
+      const shape = shapeFor(ns, cx, statuses[i]);
+      shape.setAttribute('class', 'node ' + statuses[i]);
       const glyph = document.createElementNS(ns, 'text');
-      glyph.setAttribute('x', cx); glyph.setAttribute('y', 56); glyph.setAttribute('class', 'glyph');
-      glyph.textContent = statuses[i] === 'done' ? '✓' : node.glyph;
+      glyph.setAttribute('x', cx); glyph.setAttribute('y', 56);
+      glyph.setAttribute('class', statuses[i] === 'wait' || !statuses[i] ? 'glyph dark' : 'glyph');
+      glyph.textContent = statuses[i] === 'done' ? '✓' : statuses[i] === 'bad' ? '×' : statuses[i] === 'wait' ? '…' : node.glyph;
       const label = document.createElementNS(ns, 'text');
       label.setAttribute('x', cx); label.setAttribute('y', 98);
       label.textContent = node.label;
-      g.append(circle, glyph, label);
+      g.append(shape, glyph, label);
+      if (statuses[i] === 'wait') {
+        const note = document.createElementNS(ns, 'text');
+        note.setAttribute('x', cx); note.setAttribute('y', 114); note.setAttribute('class', 'note');
+        note.textContent = 'waiting for you';
+        g.append(note);
+      }
       svg.appendChild(g);
     });
-    const list = $('flow-text');
-    list.replaceChildren();
-    NODES.forEach((node, i) => {
+    list.replaceChildren(...window.flowLogic.textFor(statuses).map((text) => {
       const li = document.createElement('li');
-      li.textContent = node.label + ': ' + (statuses[i] || 'waiting');
-      list.appendChild(li);
-    });
+      li.textContent = text;
+      return li;
+    }));
+  }
+
+  function drawFlow() {
+    drawFlowInto($('flow'), $('flow-text'), nodeStatus(state.mission));
+  }
+
+  // Handoff: when the agent waits for the operator, the same Approve and Deny as in the cards below, here beside the
+  // graph so a thumb can reach them. They press those buttons, so there is one code path for an answer.
+  function renderHandoff(m) {
+    const strip = $('handoff');
+    let text = '';
+    let approve = null;
+    let deny = null;
+    if (m && m.state === 'approving') {
+      text = m.kind === 'agent' ? 'Waiting for you: approve the goal.' : 'Waiting for you: approve the route.';
+      approve = () => $('approve').click();
+      deny = () => $('deny').click();
+    } else if (m && m.state === 'running' && m.pending_action) {
+      text = 'Waiting for you: ' + m.pending_action.text;
+      approve = () => $('action-approve').click();
+      deny = () => $('action-deny').click();
+    }
+    strip.hidden = !text;
+    $('handoff-text').textContent = text;
+    $('handoff-approve').onclick = approve;
+    $('handoff-deny').onclick = deny;
   }
 
   // ---- rendering ---------------------------------------------------------
@@ -432,7 +460,7 @@
     }
   }
 
-  function addTimeline(event) {
+  function timelineItem(event) {
     const li = document.createElement('li');
     const time = document.createElement('time');
     time.textContent = new Date(event.ts * 1000).toLocaleTimeString();
@@ -446,9 +474,83 @@
       li.appendChild(kind);
     }
     li.appendChild(document.createTextNode(describe(event)));
+    return li;
+  }
+
+  function addTimeline(event) {
+    const li = timelineItem(event);
     $('timeline').appendChild(li);
     if ($('action-card').hidden) li.scrollIntoView({ block: 'nearest' });  // keep a waiting action on screen
   }
+
+  // ---- replay (plan section 12): a stored mission, event by event, with the same graph and the same wording ----
+  const replay = { events: [], at: 0, timer: null };
+
+  function showReplayStep() {
+    const shown = replay.events.slice(0, replay.at);
+    drawFlowInto($('replay-flow'), $('replay-flow-text'), window.flowLogic.statusesAt(replay.events, replay.at));
+    $('replay-timeline').replaceChildren(...shown.map(timelineItem));
+    $('replay-slider').value = String(replay.at);
+    const last = shown[shown.length - 1];
+    $('replay-step').textContent = 'Event ' + replay.at + ' of ' + replay.events.length
+      + (last ? ': ' + describe(last) : ': nothing has happened yet.');
+    $('replay-prev').disabled = replay.at <= 0;
+    $('replay-next').disabled = replay.at >= replay.events.length;
+  }
+
+  function stopReplayPlay() {
+    if (replay.timer) clearInterval(replay.timer);
+    replay.timer = null;
+    $('replay-play').textContent = 'Play';
+  }
+
+  function moveReplay(to) {
+    replay.at = Math.max(0, Math.min(to, replay.events.length));
+    if (replay.at >= replay.events.length) stopReplayPlay();
+    showReplayStep();
+  }
+
+  async function loadReplayList() {
+    const body = await api('GET', '/api/replay');
+    const select = $('replay-select');
+    select.replaceChildren(...body.missions.map((m) => {
+      const option = document.createElement('option');
+      option.value = m.id;
+      option.textContent = (m.created_at ? m.created_at.slice(0, 16).replace('T', ' ') + ' ' : '') + (m.status || '?')
+        + ' (' + m.events + ' events): ' + (m.text || m.id).slice(0, 50);
+      return option;
+    }));
+    $('replay-pick').hidden = false;
+    if (!body.missions.length) toast('No stored mission has events yet.');
+    $('replay-open').disabled = !body.missions.length;
+  }
+
+  async function openReplay() {
+    const id = $('replay-select').value;
+    if (!id) return;
+    const response = await fetch('/api/replay/' + encodeURIComponent(id) + '/events', { credentials: 'same-origin' });
+    if (!response.ok) { toast('That mission has no stored events.', true); return; }
+    replay.events = (await response.text()).split('\n').filter(Boolean).map((line) => JSON.parse(line));
+    $('replay-slider').max = String(replay.events.length);
+    $('replay-view').hidden = false;
+    stopReplayPlay();
+    moveReplay(0);
+  }
+
+  function playReplay() {
+    if (replay.timer) { stopReplayPlay(); return; }
+    if (replay.at >= replay.events.length) moveReplay(0);
+    $('replay-play').textContent = 'Pause';
+    replay.timer = setInterval(() => moveReplay(replay.at + 1), 700);
+  }
+
+  $('replay-load').addEventListener('click', () => loadReplayList().catch((e) => toast(e.message || 'error', true)));
+  $('replay-open').addEventListener('click', () => openReplay().catch((e) => toast(e.message || 'error', true)));
+  $('replay-prev').addEventListener('click', () => { stopReplayPlay(); moveReplay(replay.at - 1); });
+  $('replay-next').addEventListener('click', () => { stopReplayPlay(); moveReplay(replay.at + 1); });
+  $('replay-play').addEventListener('click', playReplay);
+  $('replay-slider').addEventListener('input', (e) => { stopReplayPlay(); moveReplay(Number(e.target.value)); });
+  window.missionView.replay = () => ({ at: replay.at, events: replay.events.length });  // read by tests
 
   function refresh() {
     renderState(state.mission);
@@ -456,6 +558,7 @@
     renderAction(state.mission);
     renderCorrection(state.mission);
     renderFound(state.mission);
+    renderHandoff(state.mission);
     drawFlow();
   }
 

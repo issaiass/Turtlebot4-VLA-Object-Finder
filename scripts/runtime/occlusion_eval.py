@@ -35,6 +35,18 @@ CHAIR = (-1.0, 4.5)  # objects.yaml
 WITHIN_M = 0.5
 
 
+def confirm_with_second_look(client, bgr, box, row, second_look):
+    """The identity check; after a refusal, with `second_look`, once more with the partly-hidden question (34-SD.4)."""
+    try:
+        return client.confirm(bgr, box, INSTRUCTION)
+    except ObjectNotFound:
+        if not second_look:
+            raise
+        label = client.confirm(bgr, box, INSTRUCTION, partly_hidden=True)  # still refused: raises again
+        row["second_look"] = True
+        return label
+
+
 def infer(args):
     client = InferenceClient(args.url, box_convention="normalized")
     frames = Path(args.frames)
@@ -47,7 +59,7 @@ def infer(args):
             box, _ = client.detect(bgr, INSTRUCTION)
             row["box"] = [round(float(v), ndigits=1) for v in box]
             require_complete_box(box, bgr.shape[1], bgr.shape[0], sides_only=True)
-            row["label"] = client.confirm(bgr, box, INSTRUCTION)
+            row["label"] = confirm_with_second_look(client, bgr, box, row, args.second_look)
             row["outcome"] = "confirmed"
         except ObjectNotFound as exc:
             row["outcome"] = "not_confirmed" if row["box"] else "not_found"
@@ -168,6 +180,8 @@ def main():
     one.add_argument("--out", required=True)
     one.add_argument("--url", default="http://127.0.0.1:8081")
     one.add_argument("--prefix", default="fghs", help="first letters of the frame names to use")
+    one.add_argument("--second-look", action="store_true",
+                     help="after a refused identity check, ask once more with the partly-hidden question (34-SD.4)")
     two = sub.add_parser("score")
     two.add_argument("--out", required=True)
     two.add_argument("--shares", default="0.05,0.10,0.15,0.20,0.30,0.40,0.60,1.01",

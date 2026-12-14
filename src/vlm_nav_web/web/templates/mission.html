@@ -84,10 +84,46 @@
           <h2 id="flow-title">Agent flow</h2>
           <span id="mission-state" class="pill">no mission</span>
         </div>
-        <svg id="flow" role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 720 120">
+        <svg id="flow" class="flow" role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 720 120">
           <desc id="flow-desc">Steps of the mission: intake, plan, approve, checks, report, email.</desc>
         </svg>
         <ol id="flow-text" class="sr-only"></ol>
+        <div id="handoff" class="handoff" role="status" aria-live="polite" hidden>
+          <p id="handoff-text"></p>
+          <div class="row">
+            <button type="button" id="handoff-approve" class="primary">Approve</button>
+            <button type="button" id="handoff-deny" class="ghost">Deny</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="replay-card" class="card" aria-labelledby="replay-title">
+        <div class="head">
+          <h2 id="replay-title">Replay a stored mission</h2>
+          <button type="button" id="replay-load" class="ghost">Show stored missions</button>
+        </div>
+        <p class="hint">Read only. Steps through the events that were saved with a finished mission, with the same graph.
+          Nothing here moves the robot.</p>
+        <div id="replay-pick" class="row" hidden>
+          <label class="sr-only" for="replay-select">Stored mission</label>
+          <select id="replay-select"></select>
+          <button type="button" id="replay-open" class="primary">Open</button>
+        </div>
+        <div id="replay-view" hidden>
+          <svg id="replay-flow" class="flow" role="img" aria-labelledby="replay-title replay-desc" viewBox="0 0 720 120">
+            <desc id="replay-desc">The steps of the stored mission at the event shown.</desc>
+          </svg>
+          <ol id="replay-flow-text" class="sr-only"></ol>
+          <div class="row">
+            <button type="button" id="replay-prev" class="ghost" aria-label="Previous event">&larr;</button>
+            <button type="button" id="replay-play" class="ghost">Play</button>
+            <button type="button" id="replay-next" class="ghost" aria-label="Next event">&rarr;</button>
+          </div>
+          <label class="sr-only" for="replay-slider">Event</label>
+          <input id="replay-slider" type="range" min="0" max="0" value="0">
+          <p id="replay-step" role="status" aria-live="polite" class="hint"></p>
+          <ol id="replay-timeline" class="timeline"></ol>
+        </div>
       </section>
 
       <section id="route-card" class="card" hidden aria-labelledby="route-title">
@@ -350,6 +386,7 @@
   </main>
 
   <div id="toasts" class="toasts" role="alert" aria-live="assertive"></div>
+  <script src="/static/flow.js" defer></script>
   <script src="/static/mission.js" defer></script>
   <script src="/static/photos.js" defer></script>
   <script src="/static/navigator.js" defer></script>

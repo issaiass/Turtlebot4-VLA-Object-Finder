@@ -24,6 +24,8 @@ Routes (all JSON; errors carry a reason code):
   GET  /api/missions/<id>/events?since=N   NDJSON, one event per line
   GET  /api/journal/<id>
   GET  /api/missions/<id>/debug   zip: mission, events, journal, photo hashes
+  GET  /api/replay                 stored missions that can be replayed, newest first
+  GET  /api/replay/<id>/events     the stored event list of one mission, NDJSON, as the live feed gave it (plan 12)
   GET  /api/position   POST /api/position/confirm {confirmed}   (the robot's assumed start position)
   GET  /api/settings   PUT /api/settings   {report_recipient, sender_address}
   GET  /api/config/changes            every setting and watched .env change, old and new value (27-U.3)
@@ -34,6 +36,7 @@ The app is created by a factory, so tests drive it with Flask's test client and 
 """
 
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -567,6 +570,36 @@ def create_app(
             mimetype="application/zip",
             headers={"Content-Disposition": f'attachment; filename="{mission_id}-debug.zip"'},
         )
+
+    replay_id = re.compile(r"[A-Za-z0-9_-]{1,64}")
+    replay_listed = 30
+
+    @app.get("/api/replay")
+    @require_session
+    def api_replay_list():
+        """The stored missions that have an event list, newest first (read only)."""
+        folder = service.store / "events"
+        files = sorted(folder.glob("*.ndjson"), key=lambda path: path.stat().st_mtime, reverse=True)
+        rows = []
+        for path in files[:replay_listed]:
+            row = {"id": path.stem, "text": "", "status": "", "created_at": None, "mode": None}
+            try:
+                record = json.loads((service.store / "records" / f"{path.stem}.json").read_text(encoding="utf-8"))
+                row.update({key: record.get(key) for key in ("text", "status", "created_at", "mode")})
+            except (OSError, ValueError):
+                pass  # an event list without its record is still replayable
+            row["events"] = sum(1 for _ in path.open(encoding="utf-8"))
+            rows.append(row)
+        return jsonify({"missions": rows})
+
+    @app.get("/api/replay/<mission_id>/events")
+    @require_session
+    def api_replay_events(mission_id):
+        """The event list exactly as it was written when the mission was saved (a mission still running is not here)."""
+        path = service.store / "events" / f"{mission_id}.ndjson"
+        if not replay_id.fullmatch(mission_id) or not path.is_file():
+            return jsonify({"error": {"code": "NOT_FOUND", "message": "No stored events for that mission."}}), 404
+        return Response(path.read_text(encoding="utf-8"), mimetype="application/x-ndjson")
 
     @app.get("/api/journal/<mission_id>")
     @require_session

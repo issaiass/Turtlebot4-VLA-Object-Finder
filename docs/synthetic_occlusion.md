@@ -66,3 +66,26 @@ has to be checked on the decoy frames too, so it is not made here.
 
 Limits: one chair, one background, two box shapes; the real set has only 11 positives, so recall 0.55 is 6 of 11 and moves
 by 0.09 per frame.
+
+## A second look at a refused chair (34-SD.4, tried 2026-12-14): not adopted
+
+Idea: when the identity check refuses a candidate, ask once more with a question that says something in front may hide
+part of the object ("Say what the whole object is, judging from the parts you can see... Do not name the thing that hides
+it"). `InferenceClient.confirm(..., partly_hidden=True)`; `occlusion_eval.py infer --second-look` runs it after a refusal.
+The default is unchanged: the second look is **off** and nothing in the agent calls it.
+
+Result on the 26 real labelled frames (`artifacts/benchmark/second-look-2026-12-14/real_infer.json`, threshold 0.15):
+
+| | TP | FP | FN | TN | Precision | Recall |
+|---|---|---|---|---|---|---|
+| Identity check as it is | 6 | 0 | 5 | 15 | 1.00 | 0.55 |
+| With the second look | 6 | **1** | 5 | 14 | **0.86** | 0.55 |
+
+- **No chair was recovered** (recall stays 6 of 11) and **one decoy was accepted**: frame h09, which holds no red chair, was
+  described as "red chair" in the second look. That is the failure this check exists to prevent, so the idea is dropped.
+- Only 1 of the 26 real frames reached the second look at all. The refused chairs are mostly refused earlier (not found, or
+  the box is cut by the frame edge), not at the identity check, so more work on this step would reach few frames.
+- The run on the 560 synthetic frames was started and stopped after 35 frames: the real result already decided it, and
+  a result that could only add synthetic recall would not outweigh a decoy accepted on real frames.
+- 34-SD.4 stays a later option; the remaining ideas (a detection prompt for partly hidden objects, more real frames of
+  hidden chairs) need real frames first: 11 positives are too few to tell small gains apart.

@@ -83,7 +83,37 @@ With the tools on it was 1 of 3. Three trials against three cannot separate a ca
 model answer (`stop`), which the added prompt line could plausibly change; the other is a navigation failure with the step limit, which the
 tools do not touch. The tools stay off by default, which is the safe state. To tell, run this scenario 10 or more times with each setting.
 
+## On and off, 10 trials each (2026-12-14)
+
+`yellow-box-far`, 10 trials per setting through the gateway, same machine and session, 2 GiB, recording off. Off: tools not
+in the envelope, size check off. On: the three tools listed in the envelope of the running container, `DEPTH_SIZE_CHECK=1`.
+Results: `artifacts/benchmark/depth-tools-onoff-off-2026-12-14/` and `depth-tools-onoff-on-2026-12-14/`.
+
+| | Passed | Failed | Median time |
+|---|---|---|---|
+| Tools off | **9 of 10** | 1 wrong detection (7.7 m off) | 635 s |
+| Tools on, size check on | **3 of 10** | 6 wrong detections (6.9 to 15.2 m off), 1 mission ended paused (navigation failures) | 513 s |
+
+Together with the 1 of 3 on and 3 of 3 off of the earlier runs: on 4 of 13, off 12 of 13.
+
+What the logs show (event lists and journals of all 20 missions):
+- **The model called no depth tool in any of the 20 missions**, and the size check refused nothing (no
+  `DEPTH_SIZE_IMPLAUSIBLE`). So no tool answer and no refusal explains the difference.
+- **Seven of the eight failures have the same cause: the very first `look` reports a "yellow box" about 2 m from the start**
+  (at (-0.9 to -1.8, -1.7)), the robot goes there, stores it and finishes. The real box is about 7.7 m away. That false
+  first sighting happened in 1 of 10 trials with the tools off and 6 of 10 with them on. The passing trials all start with
+  "no target in view" and search.
+- The first `look` is the detector's answer on the first picture; the tools are not involved in it. What differs
+  between the settings is the added prompt lines and the size check, and (an uncontrolled difference) the application and
+  the gateway were restarted between the two runs. I did not find out why the false sighting is more frequent with the
+  tools on, and I do not claim the tools cause it: Fisher's exact test on 9 of 10 against 3 of 10 gives p of about 0.02,
+  but the setting and the restarts changed together.
+
+Consequence: the tools stay **off** (they are not in the approved envelope, and the stack was put back to that state). Do not
+list them in `envelope.yaml` until the cause is found. The next step is a run with the tools on, the prompt lines off, and
+the other way round, and a look at what the first picture holds at (-1.7, -1.7) (a floor stripe is yellow and black).
+
 ## Not done
-- A larger comparison of the tools on and off (see the control run).
+- Why the false first sighting is more frequent with the tools on (see above).
 - No live run of the side view (a partly hidden chair met by the robot); only the offline check above.
 - Real camera noise: needs 10.5. A real depth image has holes and noise that this simulation does not.

@@ -34,6 +34,35 @@ Only these topics are offered: `/camera/color/image_raw /scan /tf /tf_static /ma
 **Differs from the plan text:** section 26 said the bridge would be reached "through the gateway with the PIN". It is not: the gateway has no WebSocket proxy, so access is
 by being on the robot PC (or an SSH tunnel), not by the PIN. A reviewer's PIN role does not apply to Foxglove. Anyone who can reach port 8765 on the robot PC while the flag is on sees the camera.
 
+## Open a recorded run (MCAP) in Foxglove Studio
+
+A run recorded through the gateway (docs/run_recording.md) or a bag from docs/rosbag.md is one `.mcap` file. Foxglove
+opens it from disk; no robot, simulator or bridge is needed. **I could not open it myself (no desktop app here): the
+steps are what the app documents, to be confirmed by you the first time (plan 29-B.3).**
+
+1. **Get the file.** The sample: `artifacts/mcap-sample/blue_barrel_run.mcap` (18 MB, 33 s). Any other run:
+   `docker compose cp gateway:/data/mcap/<name>/<name>_0.mcap ./run.mcap` (the names are in the `recordings` rows and
+   in the `recording.saved` event; `ls` the folder to see them).
+2. **Open it.** Foxglove Studio (desktop), *Open local file(s)* (or drag the file into the window), choose the `.mcap`.
+   The timeline at the bottom is the recording: play, pause and drag it.
+3. **Add panels** (*+* in the layout):
+   - **Image**, topic `/camera/color/image_raw`. For depth, a second Image panel on `/camera/aligned_depth/image_raw`:
+     set *Color mode* to *Colormap* and a range of 0 to 8 m, or it looks black.
+   - **3D**: turn on `/map`, `/plan` and the TF tree; set the *Frame* to `map` and follow `base_link`. `/odom` and
+     `/amcl_pose` show as arrows or axes.
+   - **Raw Messages** on `/amcl_pose` or `/odom` to read the numbers; **Plot** on `/odom.twist.twist.linear.x` for speed.
+4. **Layout.** `foxglove/reviewer_layout.json` (*Layout* menu, *Import from file*) is made for the live bridge, so panels
+   that name topics a recording does not have (lidar, costmaps, collision state) stay empty. A recording holds only
+   `/camera/color/image_raw`, `/camera/aligned_depth/image_raw`, `/camera/color/camera_info`, `/odom`, `/tf`,
+   `/tf_static`, `/map`, `/plan`, `/amcl_pose`.
+5. **What to look for.** The image moves with the robot, the 3D view shows the map, the robot driving and the plan line,
+   and the timeline length equals the mission time. If the 3D view is empty, check that `/tf` and `/tf_static` are in
+   the topic list of the opened file.
+6. **If the file will not open**, `ros2 bag info <folder>` in the ROS container lists its topics and counts, and
+   `sha256sum` against the `recordings` row says whether it is intact.
+
+The file holds camera frames with faces in them, not blurred: keep it on your PC.
+
 ## Checked
 
 ![Foxglove Studio with the reviewer layout connected to the simulation](images/foxglove_reviewer_layout.png)

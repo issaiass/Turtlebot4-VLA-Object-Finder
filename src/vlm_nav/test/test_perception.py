@@ -395,3 +395,22 @@ def test_the_description_has_to_name_an_object_outside_the_known_classes(label, 
     from vlm_nav.perception import names_the_object
 
     assert names_the_object(label, description) is named
+
+
+def test_partly_hidden_question_is_only_asked_when_requested_and_names_no_blocker(monkeypatch):
+    prompts = []
+    client = InferenceClient(url="http://x", box_convention="normalized")
+    monkeypatch.setattr(client, "complete",
+                        lambda jpeg, prompt, tokens, **kw: prompts.append(prompt) or '{"label": "red chair"}')
+    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+    client.confirm(bgr=frame, box=(100, 50, 140, 150), instruction="the red chair")
+    client.confirm(bgr=frame, box=(100, 50, 140, 150), instruction="the red chair", partly_hidden=True)
+    assert "hide" not in prompts[0] and "may hide part" in prompts[1]
+    assert "Do not name the thing that hides it" in prompts[1]
+
+
+def test_a_decoy_described_in_the_second_look_is_still_refused(monkeypatch):
+    client = _answers(monkeypatch=monkeypatch, label="red rectangular box", rating=None)
+    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+    with pytest.raises(ObjectNotFound):
+        client.confirm(bgr=frame, box=(100, 50, 140, 150), instruction="the red chair", partly_hidden=True)

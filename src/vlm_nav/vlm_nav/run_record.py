@@ -16,6 +16,7 @@ from vlm_nav.mission import TERMINAL, State
 from vlm_nav.photos import describe_photo
 
 FORMAT = 1
+EVENTS_FOLDER = "events"  # `events/<id>.ndjson`: the mission's event list, one JSON event per line, for replay
 LOG = logging.getLogger(__name__)
 
 
@@ -100,6 +101,8 @@ class RunRecorder:
                 temp = path.with_suffix(".tmp")
                 temp.write_text(json.dumps(record, indent=1), encoding="utf-8")
                 os.replace(temp, path)
+                step = "the event list could not be written"
+                self._write_events(mission)
                 step = "the run index could not be updated"
                 with runindex.connect(self.database) as conn, runindex.transaction(conn):
                     runindex.index_mission(conn, record, self.journal.read(mission.id))
@@ -111,6 +114,14 @@ class RunRecorder:
                 self._warn(mission, f"Warning: {step} ({error}). The mission continues.")
                 return False
             return True
+
+    def _write_events(self, mission):
+        """The whole event list of the mission, beside its record; a replay reads it back event for event."""
+        path = self.store / EVENTS_FOLDER / f"{mission.id}.ndjson"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_text("".join(json.dumps(event.to_dict()) + "\n" for event in mission.log.since()), encoding="utf-8")
+        os.replace(temp, path)
 
     def _warn(self, mission, text):
         if mission.id not in self._warned:  # once per mission: a full disk must not flood the timeline

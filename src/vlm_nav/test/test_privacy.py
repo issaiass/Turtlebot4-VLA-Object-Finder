@@ -159,3 +159,14 @@ def test_the_report_embeds_the_blurred_photo_and_says_so(tmp_path, monkeypatch):
     path = tmp_path / "r.pdf"
     report.build_report(path, "find a chair", [stop], "summary")
     assert path.stat().st_size > 0
+
+
+def test_retention_also_removes_old_event_lists(tmp_path):
+    now = 1_000_000_000.0
+    (tmp_path / "events").mkdir()
+    for name, days in (("old.ndjson", 40), ("new.ndjson", 1)):
+        path = tmp_path / "events" / name
+        path.write_text("{}\n")
+        age(path, days=days, now=now)
+    removed = retention.purge(tmp_path, retention.STORE_FOLDERS, days=30, now=now)
+    assert [Path(item).name for item in removed] == ["old.ndjson"]

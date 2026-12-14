@@ -1,0 +1,149 @@
+{
+ "pose": [
+  -3.0,
+  -1.0,
+  0.0
+ ],
+ "mount_forward_m": -0.06,
+ "topics": [
+  "/camera/color/image_raw",
+  "/camera/aligned_depth/image_raw",
+  "/camera/color/camera_info",
+  "/tf",
+  "/tf_static"
+ ],
+ "reference": {
+  "t0_ns": 242502000000,
+  "t1_ns": 245001000000,
+  "frames": 5
+ },
+ "cases": [
+  {
+   "distance_m": 0.5,
+   "angle_deg": 0,
+   "t0_ns": 247002000000,
+   "t1_ns": 249000000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 1.0,
+   "angle_deg": 0,
+   "t0_ns": 251001000000,
+   "t1_ns": 253002000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 1.5,
+   "angle_deg": 0,
+   "t0_ns": 255000000000,
+   "t1_ns": 257001000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 2.0,
+   "angle_deg": 0,
+   "t0_ns": 259002000000,
+   "t1_ns": 261000000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 3.0,
+   "angle_deg": 0,
+   "t0_ns": 263001000000,
+   "t1_ns": 265002000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 4.0,
+   "angle_deg": 0,
+   "t0_ns": 267501000000,
+   "t1_ns": 269001000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 5.0,
+   "angle_deg": 0,
+   "t0_ns": 271500000000,
+   "t1_ns": 273000000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 6.0,
+   "angle_deg": 0,
+   "t0_ns": 275502000000,
+   "t1_ns": 277002000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 7.0,
+   "angle_deg": 0,
+   "t0_ns": 279501000000,
+   "t1_ns": 281502000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 0.5,
+   "angle_deg": 30,
+   "t0_ns": 283500000000,
+   "t1_ns": 285501000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 1.0,
+   "angle_deg": 30,
+   "t0_ns": 287502000000,
+   "t1_ns": 289500000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 1.5,
+   "angle_deg": 30,
+   "t0_ns": 291501000000,
+   "t1_ns": 293502000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 2.0,
+   "angle_deg": 30,
+   "t0_ns": 295500000000,
+   "t1_ns": 297501000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 3.0,
+   "angle_deg": 30,
+   "t0_ns": 300000000000,
+   "t1_ns": 301500000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 4.0,
+   "angle_deg": 30,
+   "t0_ns": 304002000000,
+   "t1_ns": 306000000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 5.0,
+   "angle_deg": 30,
+   "t0_ns": 308001000000,
+   "t1_ns": 309501000000,
+   "frames": 4
+  },
+  {
+   "distance_m": 6.0,
+   "angle_deg": 30,
+   "t0_ns": 311502000000,
+   "t1_ns": 313500000000,
+   "frames": 5
+  },
+  {
+   "distance_m": 7.0,
+   "angle_deg": 30,
+   "t0_ns": 316002000000,
+   "t1_ns": 318000000000,
+   "frames": 5
+  }
+ ],
+ "note": "simulation: distance is from the camera origin to the panel's front face"
+}

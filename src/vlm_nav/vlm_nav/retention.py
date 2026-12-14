@@ -14,7 +14,7 @@ DAY = 86400
 # Folder under the mission store -> file suffixes that may be deleted. The audit log and settings are not listed.
 DIRECTORIES = "directories"  # the entries of this folder are folders (one MCAP recording each), deleted whole
 STORE_FOLDERS = {"photos": (".png", ".json"), "reports": (".pdf",), "journal": (".jsonl",), "records": (".json",),
-                  "traces": (".jsonl",), "mcap": DIRECTORIES, "recordings": (".json",)}
+                 "events": (".ndjson",), "traces": (".jsonl",), "mcap": DIRECTORIES, "recordings": (".json",)}
 ROBOT_FOLDERS = {".": (".png", ".json"), "diagnostics": (".png", ".json", ".jsonl")}
 
 

@@ -82,7 +82,15 @@ below and are not carried into this table yet.
 | 2026-12-13 | MCAP recording of one agent run (blue barrel) | simulation | `mission 88cd82561999 (docs/run_recording.md)` | done in 33 s; 17.4 MiB, 2404 messages, hash verified |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-2026-12-13/benchmark-live-20261214T001731Z.json` | 1 of 1 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-yellow-box-2026-12-14/benchmark-live-20261214T041732Z.json` | 3 of 3 trials passed |
+| 2026-12-14 | Depth error from a recorded rosbag alone (9 distances, 2 angles), and camera check | simulation | `artifacts/benchmark/depth-bag-2026-12-14/depth_bag.json` | square-on within 2 mm to 7 m, the same as live; camera check passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-live-2026-12-13/benchmark-live-20261214T003752Z.json` | 16 of 18 trials passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-onoff-off-2026-12-14/benchmark-live-20261214T132347Z.json` | 9 of 10 trials passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-onoff-on-2026-12-14/benchmark-live-20261214T151419Z.json` | 3 of 10 trials passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/recording-2gib-2026-12-14/benchmark-live-20261214T124036Z.json` | 1 of 1 trials passed |
+| 2026-12-14 | Relation accuracy of the vision model (60 scenes, 4 questions) | simulation | `artifacts/benchmark/relation-accuracy-2026-12-14/relation_accuracy.json` | left or right 101 of 120, nearer or farther 92 of 120; geometry 57 and 59 of 60 |
+| 2026-12-14 | Second look at a refused partly hidden chair (26 real frames) | simulation | `artifacts/benchmark/second-look-2026-12-14/real_infer.json` | recall unchanged 0.55, one decoy accepted (precision 0.86); not adopted |
+| 2026-12-14 | Voice end to end, Spanish and English (40 clips, gateway route, browser capture) | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_e2e.json` | language right 40 of 40; word error 0 to 5.4%; browser capture exact |
+| 2026-12-14 | GPU memory and latency, vision model and speech engine loaded together | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_vram.json` | 5.5 GiB of 12 in use; vision 0.22 to 0.37 s, speech 0.12 to 0.20 s when both run |
 | - | Depth error on real OAK-D frames | hardware | - | not run: needs the camera (plan 10.5) |
 | - | Any benchmark scenario on the physical TurtleBot 4 | hardware | - | not run |
 <!-- test-record:end -->
@@ -2590,3 +2598,20 @@ Design, limits and what is not done: `docs/depth_tools.md`; result `artifacts/be
 ## 2026-12-14 control run of yellow-box-far with the depth tools off, and the application memory limit
 
 `artifacts/benchmark/control-yellow-box-2026-12-14/`: 3 of 3 passed (574, 634, 483 s; 0.32, 0.40, 0.41 m), against 1 of 3 with the tools offered and the size check on on 2026-12-13. Too few trials to attribute the two failures to 10.4 (docs/depth_tools.md). The application memory default was raised from 1 GiB to 2 GiB (plan 29-E.3; `compose.yaml`, `.env.example`, `.env`) because the agent bridge was killed in 7 of 7 missions at 1 GiB; the benchmark and control runs used 2 GiB and recording off (`RECORD_RUNS=0`), and recording with 2 GiB is not yet measured.
+
+## 2026-12-14 recording on at the 2 GiB limit, rosbag record and replay, relation accuracy, second look, voice, flow view
+
+All in simulation, on the development machine. Details and limits are in the linked documents.
+
+- **Recording at 2 GiB** (`artifacts/benchmark/recording-2gib-2026-12-14/`): `blue-barrel-near` through the gateway with recording on, finished `done` in 443 s, 0.32 m; application memory peaked at 1.116 GiB; recording 238.7 MB with its sidecar and SHA-256. (`docs/run_recording.md`)
+- **Rosbag** (`artifacts/benchmark/depth-bag-2026-12-14/`, `docs/rosbag.md`): the simulated OAK-D recorded at 9 distances and 2 angles; depth error and the camera check measured from the bag alone in the ROS container: square-on within 2 mm to 7 m (as live), 30 degrees up to 155 mm at 7 m, camera check passed. First run: every case beyond 2.2 m read 2.25 m because an AprilTag board stood in front of the panel; the record script now moves it away. Real OAK-D recording not run (no camera).
+- **Relation accuracy** (`artifacts/benchmark/relation-accuracy-2026-12-14/`, `docs/relation_accuracy.md`): 60 scenes, 4 questions each: left or right 101 of 120, nearer or farther 92 of 120; mask centroids and depth 57 and 59 of 60.
+- **Second look at a refused partly hidden chair** (`artifacts/benchmark/second-look-2026-12-14/`, `docs/synthetic_occlusion.md`): real frames recall 0.55 unchanged, one decoy accepted (h09), precision 1.00 to 0.86. Not adopted. The synthetic run was stopped after 35 frames.
+- **Voice** (`artifacts/benchmark/voice-e2e-2026-12-14/`, `docs/voice_e2e.md`): 40 synthetic clips, language right 40 of 40, word error 0 to 5.4%; gateway route 20 of 20, identical transcripts; browser capture with a fake microphone exact in both languages; "silla" heard as "sitia". GPU 5.5 GiB of 12 with the vision model and speech; vision 0.22 to 0.37 s and speech 0.12 to 0.20 s when both run. The first browser run repeated the Spanish sentence because the fake microphone loops its file; fixed by holding for the clip length.
+- **Flow graph, handoff, replay** (`docs/flow_view.md`): `scripts/dev/flow_view_check.py` on a mock robot at phone width: handoff strip and diamond node shown and cleared; replay of 20 events equals the live 20 and the graph at the end equals the live graph; `a11y_audit.py` clean on 12 combinations. Tests: 2 in `test_gateway.py`, 1 in `test_privacy.py` (retention), 1 node test in `test_flow_logic.py`, 2 in `test_perception.py`.
+- **Test suites**: `.venv` 1399 passed, 1 skipped; container 1392 passed, 8 skipped (the ROS image has no `node` as well as the earlier 7 skips). Test record: 52 rows.
+- **Not done**: the replay was not run against the real simulator's missions (none finished since the gateway was rebuilt); nothing was tried on a phone, with real Spanish speech or a real microphone.
+
+## 2026-12-14 depth tools on and off, 10 trials each (10.4)
+
+`artifacts/benchmark/depth-tools-onoff-off-2026-12-14/` and `depth-tools-onoff-on-2026-12-14/`: `yellow-box-far` through the gateway, 10 trials per setting, 2 GiB, recording off. Off 9 of 10 (635 s median; one wrong detection 7.7 m off). On (three tools in the envelope, `DEPTH_SIZE_CHECK=1`) 3 of 10 (6 wrong detections 6.9 to 15.2 m off, 1 paused after navigation failures). From the event lists and journals of the 20 missions: no depth tool call, no `DEPTH_SIZE_IMPLAUSIBLE`; 7 of the 8 failures begin with a first `look` that reports a yellow box at about (-1.7, -1.7), 2 m from the start (1 of 10 off, 6 of 10 on). Cause not found; the application and gateway were restarted between the two runs, so setting and restart changed together. The stack was put back to defaults (tools off, size check off, original envelope) by the run script. Details: `docs/depth_tools.md`.

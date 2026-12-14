@@ -44,9 +44,9 @@ E(
         "3 Audio",
         W,
         ("Speech model, audio service, push-to-talk, spoken output", D),
-        ("Spanish and English end-to-end tests", P),
-        ("VRAM and latency with the reasoning model loaded", P),
-        ("Confirm WebRTC capture", P),
+        ("Spanish and English end-to-end tests", D),
+        ("VRAM and latency with the vision model and speech loaded", D),
+        ("Confirm browser microphone capture", D),
     ),
 )
 E(
@@ -58,8 +58,8 @@ E(
         "4.2 Perception accuracy",
         W,
         ("Attribute accuracy measured (precision 1.00, recall 0.64)", D),
-        ("Relation accuracy", P),
-        ("Partly hidden chairs", P),
+        ("Relation accuracy", D),
+        ("Partly hidden chairs (second look tried, not adopted)", D),
     ),
 )
 E(
@@ -76,9 +76,9 @@ E(
         "6 Web UI",
         W,
         ("Phone layout, agent step cards, rejected inputs, settings", D),
-        ("Flow graph", P),
-        ("Replay", P),
-        ("Handoff", P),
+        ("Flow graph", D),
+        ("Replay", D),
+        ("Handoff", D),
     ),
 )
 E("7", "Reports and email", "an operator, I want a PDF report I can email", t("PDF per stop, send after approval", D))
@@ -125,9 +125,11 @@ E(
         ("Depth-based side view for a partly hidden candidate", D),
         ("Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool", D),
         ("Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute)", D),
-        ("A larger on and off comparison, and a run where the model uses the tools", P),
+        ("10-trial on and off comparison of yellow-box-far: tools off 9 of 10, on 3 of 10; the model used no tool", D),
+        ("10-trial on and off comparison of yellow-box-far: off 9 of 10, on 3 of 10; no tool used", D),
     )
-    + t("10.5 Real OAK-D recording and replay", P),
+    + t("10.5 Record and replay a bag with the simulated OAK-D", D)
+    + t("10.5 Real OAK-D recording and replay (optional, needs the camera)", L),
 )
 E(
     "11",

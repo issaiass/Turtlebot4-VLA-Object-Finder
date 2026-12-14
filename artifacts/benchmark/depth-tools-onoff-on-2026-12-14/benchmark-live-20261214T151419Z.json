@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-14T15:14:19+00:00",
+    "trials_per_scenario": 10,
+    "pass_error_m": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 10,
+      "successes": 3,
+      "success_rate": 0.3,
+      "median_seconds": 513,
+      "median_steps": 17,
+      "position_error_m": [
+        0.283,
+        0.412,
+        0.412
+      ],
+      "statuses": [
+        "wrong_position",
+        "wrong_position",
+        "done",
+        "done",
+        "wrong_position",
+        "paused",
+        "wrong_position",
+        "wrong_position",
+        "wrong_position",
+        "done"
+      ],
+      "reasons": [
+        "stored position 7.831 m from the truth",
+        "stored position 6.935 m from the truth",
+        "stored position 7.732 m from the truth",
+        "mission ended as paused",
+        "stored position 7.741 m from the truth",
+        "stored position 7.831 m from the truth",
+        "stored position 15.157 m from the truth"
+      ],
+      "failures": {
+        "wrong_detection": 6,
+        "out_of_time": 1
+      },
+      "missions": [
+        "614e2b184328",
+        "46bcbddca427",
+        "9b25c85767fb",
+        "95493e364d55",
+        "64c7eedb4770",
+        "eda79c844dbd",
+        "afd7d0e93c36",
+        "48cb2d95fe46",
+        "57c5fdbda44b",
+        "81d186083dc9"
+      ],
+      "vlm_mean_s": 0.325
+    }
+  ]
+}

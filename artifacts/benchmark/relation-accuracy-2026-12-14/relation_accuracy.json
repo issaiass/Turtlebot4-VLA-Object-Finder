@@ -1,0 +1,2655 @@
+{
+ "summary": {
+  "left": {
+   "asked": 60,
+   "answered": 60,
+   "right": 53,
+   "accuracy": 0.883,
+   "gap_under_1m": [
+    27,
+    32
+   ],
+   "gap_1m_or_more": [
+    26,
+    28
+   ]
+  },
+  "right": {
+   "asked": 60,
+   "answered": 60,
+   "right": 48,
+   "accuracy": 0.8,
+   "gap_under_1m": [
+    24,
+    32
+   ],
+   "gap_1m_or_more": [
+    24,
+    28
+   ]
+  },
+  "closer": {
+   "asked": 60,
+   "answered": 60,
+   "right": 49,
+   "accuracy": 0.817,
+   "gap_under_1m": [
+    16,
+    22
+   ],
+   "gap_1m_or_more": [
+    33,
+    38
+   ]
+  },
+  "farther": {
+   "asked": 60,
+   "answered": 60,
+   "right": 43,
+   "accuracy": 0.717,
+   "gap_under_1m": [
+    14,
+    22
+   ],
+   "gap_1m_or_more": [
+    29,
+    38
+   ]
+  },
+  "left_right_mirrors_agree": [
+   41,
+   60
+  ],
+  "nearer_mirrors_agree": [
+   50,
+   60
+  ],
+  "geometry": {
+   "left_right": 57,
+   "nearer": 59
+  },
+  "scenes": 60
+ },
+ "rows": [
+  {
+   "frame": "r001",
+   "gap_lateral_m": 1.07,
+   "gap_forward_m": 1.33,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r002",
+   "gap_lateral_m": 1.69,
+   "gap_forward_m": 1.5,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r003",
+   "gap_lateral_m": 0.77,
+   "gap_forward_m": 0.83,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r004",
+   "gap_lateral_m": 1.4,
+   "gap_forward_m": 2.4,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r005",
+   "gap_lateral_m": 0.79,
+   "gap_forward_m": 1.77,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r006",
+   "gap_lateral_m": 0.94,
+   "gap_forward_m": 2.19,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r007",
+   "gap_lateral_m": 0.59,
+   "gap_forward_m": 0.59,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r008",
+   "gap_lateral_m": 0.54,
+   "gap_forward_m": 1.61,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r009",
+   "gap_lateral_m": 0.56,
+   "gap_forward_m": 1.19,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r010",
+   "gap_lateral_m": 1.57,
+   "gap_forward_m": 0.98,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r011",
+   "gap_lateral_m": 1.38,
+   "gap_forward_m": 1.65,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r012",
+   "gap_lateral_m": 1.1,
+   "gap_forward_m": 1.16,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r013",
+   "gap_lateral_m": 1.16,
+   "gap_forward_m": 0.85,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r014",
+   "gap_lateral_m": 0.68,
+   "gap_forward_m": 0.67,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r015",
+   "gap_lateral_m": 1.67,
+   "gap_forward_m": 0.52,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r016",
+   "gap_lateral_m": 0.78,
+   "gap_forward_m": 1.65,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": false,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r017",
+   "gap_lateral_m": 0.53,
+   "gap_forward_m": 2.28,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": false,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r018",
+   "gap_lateral_m": 0.81,
+   "gap_forward_m": 1.13,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r019",
+   "gap_lateral_m": 1.08,
+   "gap_forward_m": 1.75,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r020",
+   "gap_lateral_m": 1.06,
+   "gap_forward_m": 1.51,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r021",
+   "gap_lateral_m": 0.78,
+   "gap_forward_m": 1.75,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r022",
+   "gap_lateral_m": 1.72,
+   "gap_forward_m": 1.09,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r023",
+   "gap_lateral_m": 0.76,
+   "gap_forward_m": 0.77,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r024",
+   "gap_lateral_m": 0.93,
+   "gap_forward_m": 2.27,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r025",
+   "gap_lateral_m": 1.44,
+   "gap_forward_m": 0.72,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r026",
+   "gap_lateral_m": 0.65,
+   "gap_forward_m": 1.76,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r027",
+   "gap_lateral_m": 1.0,
+   "gap_forward_m": 1.24,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r028",
+   "gap_lateral_m": 0.5,
+   "gap_forward_m": 1.26,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": false,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r029",
+   "gap_lateral_m": 0.57,
+   "gap_forward_m": 0.73,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r030",
+   "gap_lateral_m": 1.14,
+   "gap_forward_m": 1.33,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r031",
+   "gap_lateral_m": 0.72,
+   "gap_forward_m": 1.9,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r032",
+   "gap_lateral_m": 0.99,
+   "gap_forward_m": 1.72,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r033",
+   "gap_lateral_m": 1.03,
+   "gap_forward_m": 1.72,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r034",
+   "gap_lateral_m": 0.66,
+   "gap_forward_m": 0.71,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r035",
+   "gap_lateral_m": 1.04,
+   "gap_forward_m": 0.81,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r036",
+   "gap_lateral_m": 1.34,
+   "gap_forward_m": 1.47,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r037",
+   "gap_lateral_m": 1.91,
+   "gap_forward_m": 1.67,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r038",
+   "gap_lateral_m": 1.07,
+   "gap_forward_m": 0.97,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r039",
+   "gap_lateral_m": 1.76,
+   "gap_forward_m": 0.71,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": false
+   }
+  },
+  {
+   "frame": "r040",
+   "gap_lateral_m": 1.73,
+   "gap_forward_m": 1.64,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r041",
+   "gap_lateral_m": 1.88,
+   "gap_forward_m": 2.17,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r042",
+   "gap_lateral_m": 0.86,
+   "gap_forward_m": 1.3,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r043",
+   "gap_lateral_m": 0.53,
+   "gap_forward_m": 1.36,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r044",
+   "gap_lateral_m": 0.66,
+   "gap_forward_m": 0.96,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r045",
+   "gap_lateral_m": 0.59,
+   "gap_forward_m": 1.57,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r046",
+   "gap_lateral_m": 1.34,
+   "gap_forward_m": 1.09,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r047",
+   "gap_lateral_m": 0.94,
+   "gap_forward_m": 0.89,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r048",
+   "gap_lateral_m": 1.52,
+   "gap_forward_m": 1.12,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r049",
+   "gap_lateral_m": 0.77,
+   "gap_forward_m": 0.64,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r050",
+   "gap_lateral_m": 1.58,
+   "gap_forward_m": 0.65,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r051",
+   "gap_lateral_m": 0.59,
+   "gap_forward_m": 1.68,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r052",
+   "gap_lateral_m": 0.64,
+   "gap_forward_m": 0.81,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r053",
+   "gap_lateral_m": 0.81,
+   "gap_forward_m": 0.58,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r054",
+   "gap_lateral_m": 1.58,
+   "gap_forward_m": 1.67,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r055",
+   "gap_lateral_m": 0.97,
+   "gap_forward_m": 0.82,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r056",
+   "gap_lateral_m": 1.22,
+   "gap_forward_m": 0.8,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r057",
+   "gap_lateral_m": 0.86,
+   "gap_forward_m": 1.61,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r058",
+   "gap_lateral_m": 0.99,
+   "gap_forward_m": 0.85,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r059",
+   "gap_lateral_m": 1.17,
+   "gap_forward_m": 1.72,
+   "answers": {
+    "left": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "right": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": false
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  },
+  {
+   "frame": "r060",
+   "gap_lateral_m": 0.51,
+   "gap_forward_m": 2.14,
+   "answers": {
+    "left": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "red box",
+     "right": false
+    },
+    "right": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    },
+    "closer": {
+     "order": [
+      "blue cylinder",
+      "red box"
+     ],
+     "answer": "blue cylinder",
+     "right": true
+    },
+    "farther": {
+     "order": [
+      "red box",
+      "blue cylinder"
+     ],
+     "answer": "red box",
+     "right": true
+    }
+   },
+   "geometry": {
+    "left_right": true,
+    "nearer": true
+   }
+  }
+ ]
+}

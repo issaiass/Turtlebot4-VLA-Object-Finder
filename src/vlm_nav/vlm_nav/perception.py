@@ -608,8 +608,13 @@ class InferenceClient:
         )
         return self.complete(jpeg, prompt, tokens)
 
-    def confirm(self, bgr, box, instruction):
-        """Independently check identity using the candidate crop, before depth/motion."""
+    def confirm(self, bgr, box, instruction, partly_hidden=False):
+        """Independently check identity using the candidate crop, before depth/motion.
+
+        `partly_hidden` is the second look at a candidate that was refused (plan 34-SD.4): the question says that
+        something in front may hide part of the object and asks for the whole object. The answer is judged by the
+        same class and colour rules, so a hidden part cannot make a decoy pass.
+        """
         h, w = bgr.shape[:2]
         x1, y1, x2, y2 = box
         # Preserve a narrow target's horizontal isolation. A single margin based
@@ -636,6 +641,15 @@ class InferenceClient:
             'If there is no identifiable object, use "background". '
             "Floor markings, shelving, and walls should be named as such."
         )
+        if partly_hidden:
+            prompt = (
+                "Something in front of the main object in this cropped image may hide part of it. "
+                "Say what the whole object is, judging from the parts you can see, using a short phrase. "
+                'Include its visible color if useful. Return only JSON {"label":"object description"}. '
+                "Do not name the thing that hides it. "
+                'If there is no identifiable object, use "background". '
+                "Floor markings, shelving, and walls should be named as such."
+            )
         text = self.complete(jpeg, prompt, 64)
         try:
             clean = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())

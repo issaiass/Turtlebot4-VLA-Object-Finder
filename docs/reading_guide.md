@@ -14,6 +14,8 @@ minute, do step 1.
 Then, if you want the limits in writing, open [docs/safety.md](safety.md) and read its **Statement** section. It says the
 project is simulation-only and not certified.
 
+To find a measurement, its script, its result file and its document, use the table "Measurements: script, result and document" in the README (section Repository layout).
+
 ## After reading, you should be able to answer
 
 1. What does the vision-language model decide, and what does code decide?

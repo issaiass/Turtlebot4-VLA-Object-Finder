@@ -65,19 +65,23 @@ button.wide { width: 100%; }
 .toast { background: var(--ink); color: var(--bg); padding: 12px 14px; border-radius: 10px; }
 .toast.bad { background: var(--danger); color: #fff; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-#flow { width: 100%; height: auto; }
-#flow .link { stroke: var(--line); stroke-width: 3; fill: none; }
-#flow .node { fill: var(--card); stroke: var(--pending); stroke-width: 3; }
-#flow .node.done { fill: var(--done); stroke: var(--done); }
-#flow .node.current { fill: var(--current); stroke: var(--current); }
-#flow .node.bad { fill: var(--danger); stroke: var(--danger); }
-#flow .node.wait { stroke: var(--warn); stroke-dasharray: 6 4; }
-#flow text { fill: var(--ink); font-size: 13px; text-anchor: middle; }
-#flow .glyph { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.flow { width: 100%; height: auto; }
+.flow .link { stroke: var(--line); stroke-width: 3; fill: none; }
+.flow .node { fill: var(--card); stroke: var(--pending); stroke-width: 3; }
+.flow .node.done { fill: var(--done); stroke: var(--done); }
+.flow .node.current { fill: var(--current); stroke: var(--current); }
+.flow .node.bad { fill: var(--danger); stroke: var(--danger); }
+.flow .node.wait { stroke: var(--warn); stroke-dasharray: 6 4; fill: var(--card); }
+.flow text.note { font-size: 11px; fill: var(--warn); }
+.handoff { margin-top: 8px; padding: 10px; border: 2px dashed var(--warn); border-radius: 10px; }
+.handoff .row button { min-height: 44px; }
+.flow text { fill: var(--ink); font-size: 13px; text-anchor: middle; }
+.flow .glyph { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.flow .glyph.dark { fill: var(--ink); }
 @keyframes pulse { 0%, 100% { r: 22; opacity: 1; } 50% { r: 27; opacity: .7; } }
-#flow .node.current { animation: pulse 1.6s ease-in-out infinite; }
+.flow .node.current { animation: pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  #flow .node.current { animation: none; }
+  .flow .node.current { animation: none; }
   * { transition: none !important; }
 }
 @media (min-width: 720px) {

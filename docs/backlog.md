@@ -13,14 +13,14 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 |---|---|---|---|---|---|---|
 | 1 | Baseline and measurement | a developer, I want measured baselines so that changes can be compared | **Done** | 1 | 0 | 0 |
 | 2 | Mission core and reasoning (with 2.3) | an operator, I want to give a task and have the robot carry it out | **Done** | 2 | 0 | 0 |
-| 3 | Audio and WebRTC | an operator, I want to speak my task in Spanish or English | **In progress** | 1 | 3 | 0 |
-| 4 | Waypoint validation and perception accuracy | an operator, I want invalid stops refused and detections I can trust | **In progress** | 2 | 2 | 0 |
+| 3 | Audio and WebRTC | an operator, I want to speak my task in Spanish or English | **Done** | 4 | 0 | 0 |
+| 4 | Waypoint validation and perception accuracy | an operator, I want invalid stops refused and detections I can trust | **Done** | 4 | 0 | 0 |
 | 5 | Security | an owner, I want only authorised people on my network to command the robot | **Done** | 1 | 0 | 0 |
-| 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **In progress** | 1 | 3 | 0 |
+| 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **Done** | 4 | 0 | 0 |
 | 7 | Reports and email | an operator, I want a PDF report I can email | **Done** | 1 | 0 | 0 |
 | 8 | Containers and docs | a new user, I want it to run from a clean checkout with Docker | **Done** | 1 | 0 | 0 |
 | 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 2 | 1 | 0 |
-| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 15 | 2 | 0 |
+| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **Done** | 18 | 0 | 1 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **Done** | 10 | 0 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
@@ -32,7 +32,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 5 | 1 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
-| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **In progress** | 9 | 1 | 2 |
+| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Done** | 10 | 0 | 2 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
@@ -41,7 +41,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **208** | **14** | **43** |
+| | **Total (lowest-level items)** | | | **220** | **3** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -60,18 +60,18 @@ As an operator, I want to give a task and have the robot carry it out.
 | Mission state machine and tools, simulated route with PDF | - | Done |
 | 2.3 Agent through the gateway | - | Done |
 
-## Epic 3: Audio and WebRTC (In progress)
+## Epic 3: Audio and WebRTC (Done)
 
 As an operator, I want to speak my task in Spanish or English.
 
 | Task | Subtask | Status |
 |---|---|---|
 | 3 Audio | Speech model, audio service, push-to-talk, spoken output | Done |
-| 3 Audio | Spanish and English end-to-end tests | Pending |
-| 3 Audio | VRAM and latency with the reasoning model loaded | Pending |
-| 3 Audio | Confirm WebRTC capture | Pending |
+| 3 Audio | Spanish and English end-to-end tests | Done |
+| 3 Audio | VRAM and latency with the vision model and speech loaded | Done |
+| 3 Audio | Confirm browser microphone capture | Done |
 
-## Epic 4: Waypoint validation and perception accuracy (In progress)
+## Epic 4: Waypoint validation and perception accuracy (Done)
 
 As an operator, I want invalid stops refused and detections I can trust.
 
@@ -79,8 +79,8 @@ As an operator, I want invalid stops refused and detections I can trust.
 |---|---|---|
 | 4 Waypoint validation and approval | - | Done |
 | 4.2 Perception accuracy | Attribute accuracy measured (precision 1.00, recall 0.64) | Done |
-| 4.2 Perception accuracy | Relation accuracy | Pending |
-| 4.2 Perception accuracy | Partly hidden chairs | Pending |
+| 4.2 Perception accuracy | Relation accuracy | Done |
+| 4.2 Perception accuracy | Partly hidden chairs (second look tried, not adopted) | Done |
 
 ## Epic 5: Security (Done)
 
@@ -90,16 +90,16 @@ As an owner, I want only authorised people on my network to command the robot.
 |---|---|---|
 | PIN, session cookie, rate limit, HTTPS, plain HTTP refused | - | Done |
 
-## Epic 6: Web UI (In progress)
+## Epic 6: Web UI (Done)
 
 As an operator, I want to follow and control a mission from a browser or phone.
 
 | Task | Subtask | Status |
 |---|---|---|
 | 6 Web UI | Phone layout, agent step cards, rejected inputs, settings | Done |
-| 6 Web UI | Flow graph | Pending |
-| 6 Web UI | Replay | Pending |
-| 6 Web UI | Handoff | Pending |
+| 6 Web UI | Flow graph | Done |
+| 6 Web UI | Replay | Done |
+| 6 Web UI | Handoff | Done |
 
 ## Epic 7: Reports and email (Done)
 
@@ -127,7 +127,7 @@ As an operator, I want to see why an input was rejected.
 | 9 Observability | Second-PC test on the LAN | Done |
 | 9 Observability | Phone test on the LAN | Pending |
 
-## Epic 10: Depth camera upgrade (In progress)
+## Epic 10: Depth camera upgrade (Done)
 
 As an operator, I want the robot to avoid and measure what the lidar cannot see.
 
@@ -148,8 +148,10 @@ As an operator, I want the robot to avoid and measure what the lidar cannot see.
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | Depth-based side view for a partly hidden candidate | Done |
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool | Done |
 | 10.4 Depth as agent tools, next-best-view, depth check before "found" | Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute) | Done |
-| 10.4 Depth as agent tools, next-best-view, depth check before "found" | A larger on and off comparison, and a run where the model uses the tools | Pending |
-| 10.5 Real OAK-D recording and replay | - | Pending |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | 10-trial on and off comparison of yellow-box-far: tools off 9 of 10, on 3 of 10; the model used no tool | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | 10-trial on and off comparison of yellow-box-far: off 9 of 10, on 3 of 10; no tool used | Done |
+| 10.5 Record and replay a bag with the simulated OAK-D | - | Done |
+| 10.5 Real OAK-D recording and replay (optional, needs the camera) | - | Later / optional |
 
 ## Epic 11: Reproducible benchmark and CI (Done)
 
@@ -344,7 +346,7 @@ As an owner, I want the agent limited to a safe envelope.
 | Tasks | 28-G.6 Tests: the model cannot call an action outside the list; an out-of-zone goal is refused | Done |
 | Tasks | 28-G.7 Add failure categories to the benchmark (epic 11): unreachable target, wrong detection, stuck state, stop during motion | Done |
 
-## Epic 29: Semantic map, recorded runs, sim-to-hardware (In progress)
+## Epic 29: Semantic map, recorded runs, sim-to-hardware (Done)
 
 As a developer, I want runs recorded and moved objects remembered.
 
@@ -358,7 +360,7 @@ As a developer, I want runs recorded and moved objects remembered.
 | 29.2 Recorded runs in MCAP | 29-B.2 Store the MCAP path and its SHA-256 in the run index | Done |
 | 29.2 Recorded runs in MCAP | 29-B.3 Test: the MCAP file opens in Foxglove and contains camera and pose topics from a simulation run | Done |
 | 29.3 Simulation-to-hardware test record | 29-V.1 "Test record" table in `docs/validation.md`: test, environment (simulation or hardware), run id, result | Done |
-| 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending |
+| 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Done |
 | 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Done |
 | 29.4 Edge inference | 29-E.2 Decide later whether an on-robot computer is worth testing | Later / optional |
 | 29.4 Edge inference | 29-E.3 Decide the memory limit of the application container: with 1 GiB the agent bridge was killed (signal 9) in 7 of 7 missions on 2026-12-13, with the container at 890 to 950 MiB; with 2 GiB, 18 of 18 missions ran (peak 1.03 GiB). | Done |

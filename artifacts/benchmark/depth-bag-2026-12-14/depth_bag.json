@@ -1,0 +1,164 @@
+{
+ "bag": "/ws/artifacts/bag/depth-sim-2026-12-14/bag",
+ "depth_frames": 156,
+ "rows": [
+  {
+   "distance_m": 0.5,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.784205436706543,
+   "agent_error_mm": -1.7297863960266113,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 1.0,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.685023307800293,
+   "agent_error_mm": -1.5760064125061035,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 1.5,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.5851259231567383,
+   "agent_error_mm": -1.4214515686035156,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 2.0,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.4863014221191406,
+   "agent_error_mm": -1.2679100036621094,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 3.0,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.2879371643066406,
+   "agent_error_mm": -0.9603500366210938,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 4.0,
+   "angle_deg": 0,
+   "frames": 4,
+   "patch_error_mm": -1.5614032745361328,
+   "agent_error_mm": -0.7822513580322266,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 5.0,
+   "angle_deg": 0,
+   "frames": 4,
+   "patch_error_mm": -1.483917236328125,
+   "agent_error_mm": -0.3104209899902344,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 6.0,
+   "angle_deg": 0,
+   "frames": 4,
+   "patch_error_mm": -1.4119148254394531,
+   "agent_error_mm": 0.004291534423828125,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 7.0,
+   "angle_deg": 0,
+   "frames": 5,
+   "patch_error_mm": -1.4591217041015625,
+   "agent_error_mm": 0.324249267578125,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 0.5,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -5.011647939682007,
+   "agent_error_mm": -5.6015849113464355,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 1.0,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -4.267275333404541,
+   "agent_error_mm": -17.148256301879883,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 1.5,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -3.5228729248046875,
+   "agent_error_mm": -45.272111892700195,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 2.0,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -2.7791261672973633,
+   "agent_error_mm": -75.32739639282227,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 3.0,
+   "angle_deg": 30,
+   "frames": 4,
+   "patch_error_mm": -1.2907981872558594,
+   "agent_error_mm": -113.8467788696289,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 4.0,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -47.75381088256836,
+   "agent_error_mm": -140.2266025543213,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 5.0,
+   "angle_deg": 30,
+   "frames": 4,
+   "patch_error_mm": -87.7690315246582,
+   "agent_error_mm": -227.95772552490234,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 6.0,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -104.19225692749023,
+   "agent_error_mm": null,
+   "frame_spread_mm": 0.0
+  },
+  {
+   "distance_m": 7.0,
+   "angle_deg": 30,
+   "frames": 5,
+   "patch_error_mm": -155.00164031982422,
+   "agent_error_mm": null,
+   "frame_spread_mm": 0.0
+  }
+ ],
+ "camera_check": {
+  "checked_at": "replay",
+  "passed": true,
+  "code": "",
+  "problems": [],
+  "floor_verified": true,
+  "floor": {
+   "height_m": 0.0045,
+   "pitch_deg": -0.102,
+   "roll_deg": -0.031,
+   "inliers": 6683,
+   "points": 10663
+  }
+ }
+}

@@ -547,3 +547,32 @@ def test_the_status_shows_the_start_check_of_the_camera(client):
     status = client.get("/api/status").get_json()
     assert status["camera_check"]["passed"] is False and status["camera_check"]["code"] == "CAMERA_EXTRINSICS_MISMATCH"
     assert status["robot"]["ready"] is True  # the robot still drives on the lidar; only the depth pipeline is refused
+
+
+def _events(response):
+    return [json.loads(line) for line in response.get_data(as_text=True).splitlines()]
+
+
+def test_replay_gives_back_the_live_event_list_exactly(client, tmp_path):
+    login(client)
+    mission_id = client.post("/api/missions", json={"text": "check aisle A and the dock"}).get_json()["id"]
+    client.post(f"/api/missions/{mission_id}/plan")
+    client.post(f"/api/missions/{mission_id}/approve")
+    client.post(f"/api/missions/{mission_id}/run")
+    live = _events(client.get(f"/api/missions/{mission_id}/events?since=0"))
+    replay = client.get(f"/api/replay/{mission_id}/events")
+    assert replay.status_code == 200 and replay.mimetype == "application/x-ndjson"
+    assert _events(replay) == live  # the same events, the same order, the same numbers
+    listed = client.get("/api/replay").get_json()["missions"]
+    assert [m["id"] for m in listed] == [mission_id]
+    assert listed[0]["status"] == "done" and listed[0]["text"] == "check aisle A and the dock"
+    assert listed[0]["events"] == len(live)
+
+
+def test_replay_needs_a_session_and_refuses_odd_ids(client):
+    assert client.get("/api/replay").status_code == 401
+    assert client.get("/api/replay/abc/events").status_code == 401
+    login(client)
+    assert client.get("/api/replay").get_json() == {"missions": []}
+    assert client.get("/api/replay/unknown/events").status_code == 404
+    assert client.get("/api/replay/..%2Frecords%2Fx/events").status_code == 404

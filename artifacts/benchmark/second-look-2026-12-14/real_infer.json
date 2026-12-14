@@ -1,0 +1,209 @@
+[
+ {
+  "frame": "f01",
+  "box": [
+   117.1,
+   74.4,
+   160.0,
+   134.4
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with black legs"
+ },
+ {
+  "frame": "f02",
+  "box": [
+   32.3,
+   56.6,
+   90.6,
+   139.9
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with four legs"
+ },
+ {
+  "frame": "f03",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "f04",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "f05",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "f06",
+  "box": [
+   287.7,
+   38.2,
+   320.0,
+   143.3
+  ],
+  "outcome": "edge",
+  "label": "Detection touches the image boundary; another view is needed."
+ },
+ {
+  "frame": "f07",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "f08",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "f09",
+  "box": [
+   103.7,
+   77.0,
+   142.1,
+   132.7
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with four legs"
+ },
+ {
+  "frame": "f10",
+  "box": [
+   139.2,
+   8.9,
+   243.2,
+   158.4
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with three legs"
+ },
+ {
+  "frame": "g01",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "g02",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "g03",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "g04",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "g05",
+  "box": [
+   137.0,
+   78.7,
+   176.0,
+   132.5
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with black legs"
+ },
+ {
+  "frame": "g06",
+  "box": [
+   126.7,
+   72.7,
+   171.5,
+   134.9
+  ],
+  "outcome": "confirmed",
+  "label": "red chair with black legs"
+ },
+ {
+  "frame": "h01",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h02",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h03",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h04",
+  "box": [
+   207.4,
+   103.0,
+   229.8,
+   133.4
+  ],
+  "outcome": "not_confirmed",
+  "label": "Candidate identity was not confirmed: red and blue object"
+ },
+ {
+  "frame": "h05",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h06",
+  "box": [
+   224.6,
+   105.6,
+   236.2,
+   126.0
+  ],
+  "outcome": "not_confirmed",
+  "label": "Candidate identity was not confirmed: blue chair"
+ },
+ {
+  "frame": "h07",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h08",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ },
+ {
+  "frame": "h09",
+  "box": [
+   300.2,
+   78.7,
+   318.7,
+   131.3
+  ],
+  "outcome": "confirmed",
+  "label": "red chair",
+  "second_look": true
+ },
+ {
+  "frame": "h10",
+  "box": null,
+  "outcome": "not_found",
+  "label": "Requested object was not found."
+ }
+]

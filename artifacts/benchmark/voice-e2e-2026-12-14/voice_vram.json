@@ -1,0 +1,46 @@
+{
+ "memory_both_loaded": {
+  "used_mib": 5467,
+  "total_mib": 12227,
+  "processes": [
+   "1161587, python, 816",
+   "2029041, /usr/lib/ollama/llama-server, 4290"
+  ]
+ },
+ "audio_health": {
+  "device": "cuda",
+  "fallback_reason": null,
+  "ok": true,
+  "requested_device": "cuda",
+  "stt": true,
+  "tts": true
+ },
+ "vision_alone": {
+  "median_s": 0.224,
+  "max_s": 0.232,
+  "n": 8
+ },
+ "speech_alone": {
+  "median_s": 0.122,
+  "max_s": 0.143,
+  "n": 8
+ },
+ "vision_while_speech_runs": {
+  "median_s": 0.365,
+  "max_s": 0.417,
+  "n": 8
+ },
+ "speech_while_vision_runs": {
+  "median_s": 0.202,
+  "max_s": 0.229,
+  "n": 15
+ },
+ "memory_after": {
+  "used_mib": 5467,
+  "total_mib": 12227,
+  "processes": [
+   "1161587, python, 816",
+   "2029041, /usr/lib/ollama/llama-server, 4290"
+  ]
+ }
+}

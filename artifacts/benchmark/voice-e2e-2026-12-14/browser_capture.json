@@ -1,0 +1,18 @@
+[
+ {
+  "language": "en",
+  "sentence": "Find the blue barrel and take a photo.",
+  "recording_supported": true,
+  "transcript": "Find the blue barrel and take a photo.",
+  "wer": 0.0,
+  "button_after": "Hold to talk"
+ },
+ {
+  "language": "es",
+  "sentence": "Encuentra el barril azul y toma una foto.",
+  "recording_supported": true,
+  "transcript": "encuentra el barril azul y toma una foto.",
+  "wer": 0.0,
+  "button_after": "Hold to talk"
+ }
+]
