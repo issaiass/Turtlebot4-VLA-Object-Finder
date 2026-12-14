@@ -563,9 +563,12 @@ Status: implemented and unit-tested on the mock world. Robot runs: see the trial
 |---|---|---|
 | Action contract | `vlm_nav/agent_actions.py` | The model answers one JSON action; unknown or invalid actions are rejected with a reason code. |
 | Goal | `vlm_nav/agent_goal.py` | Targets with optional attributes and a relation (`on`, `near`) to an earlier target; final actions after the search. Relations are checked by distance. |
-| Loop | `vlm_nav/agent_loop.py` | Decide, validate, act, observe, correct, stop. Budgets: 40 steps, 20 minutes, 3 identical repeats, 2 corrections per step. `finish` is refused until every target and final action is done. |
+| Loop | `vlm_nav/agent_loop.py` | Decide, validate, act, observe, correct, stop. Budgets: 40 steps, 40 minutes, 3 identical repeats, 2 corrections per step. `finish` is refused until every target and final action is done. |
 | Memory | `vlm_nav/memory.py` | Landmarks in a JSON store (exact, used by the agent and the report). Photo memory in Qdrant is designed and tested with a fake embedder, but no run writes to it yet. Operator notes through Mem0 with `infer=False` are configured and not run. Planned: a SQLite run index (plan section 20) and photo and mission search (section 21). |
 | Exploration | `vlm_nav/explore.py` | Frontiers first; when none remain on a known map, coverage of the free floor. Greedy and random strategies. |
+| Depth tools | `vlm_nav/depth_tools.py` | Distance ahead, clearance of the strip ahead, nearest 3D objects, a size check before "found", and which side to look from when a nearer surface hides part of a candidate. The three tools are offered only when the envelope lists them (off by default). |
+| 3D objects | `vlm_nav/objects3d.py` | Each confirmed sighting kept in the map frame with height and size; repeated sightings within 0.5 m are averaged. `GET /objects` on the agent bridge. |
+| Run recording | `vlm_nav/run_recording.py` | One MCAP file per agent run with its SHA-256, written by `ros2 bag record`; indexed in the run index. |
 | Robot executor | `vlm_nav/robot_agent.py` | Nav2 goals, four-heading scan at each viewpoint, depth back-projection and TF to the map frame. |
 | Metrics | `vlm_nav/metrics.py` | Per-mission and per-batch figures from the loop's log. |
 | Fault tests | `test/test_fault_injection.py` | Model down, garbage answers, timeouts, camera and map failures, blocked navigation, stop, budgets. |

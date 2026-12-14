@@ -202,6 +202,8 @@ def test_every_listed_tag_has_a_board_model_at_the_listed_height():
 
 def test_the_board_textures_decode_as_the_tag_they_are_named_for():
     cv2 = pytest.importorskip("cv2")
+    if not hasattr(cv2.aruco, "ArucoDetector"):
+        pytest.skip("this OpenCV is older than 4.7 and has no ArucoDetector (the ROS image's is)")
     detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11))
     for entry in tag_entries():
         texture = SIM / "worlds" / "tags" / "textures" / f"tag36h11_{entry['id']}.png"

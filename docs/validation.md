@@ -75,9 +75,14 @@ below and are not carried into this table yet.
 | 2026-12-12 | Navigation parameter sweep (63 drives, two routes) | simulation | `artifacts/benchmark/nav-sweep-2026-12-12/nav_sweep.md` | baseline 8 of 8; inflation 0.3 m 3 of 7 |
 | 2026-12-12 | OWLv2 against the VLM (26 frames) | simulation | `artifacts/benchmark/owl-2026-12-12/owl.json` | 0.14 s against about 0.24 s, AUC 0.73; not adopted |
 | 2026-12-12 | AprilTag pose correction (6 injected drifts) | simulation | `artifacts/benchmark/tag-correction-2026-12-12/tag_correction.md` | 6 of 6 corrected, median 1.24 s, within 0.124 m |
+| 2026-12-13 | Depth error against known distances (panel, 10 distances, 3 angles) | simulation | `artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.md` | square-on within 2 mm to 7 m; no frame noise; slanted surfaces read short |
+| 2026-12-13 | Depth tools against known distances (2 objects, 7 distances, 4 lengths) | simulation | `artifacts/benchmark/depth-tools-2026-12-13/depth_tools.md` | 56 of 56 clearance answers right; distance within 2 mm |
 | 2026-12-13 | Model latency and memory on the development machine (RTX 5070) | simulation | `artifacts/benchmark/model-latency-2026-12-13/model_latency.json` | detect 0.33 s, identity check 0.18 s, similarity 0.04 s (medians); GPU 4.3 GiB for the model |
 | 2026-12-13 | Partly hidden chairs, real and synthetic reported apart | simulation | `artifacts/benchmark/occlusion-2026-12-13/occlusion.md` | real: precision 1.00, recall 0.55; synthetic 110 right, 1 wrong |
 | 2026-12-13 | MCAP recording of one agent run (blue barrel) | simulation | `mission 88cd82561999 (docs/run_recording.md)` | done in 33 s; 17.4 MiB, 2404 messages, hash verified |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-2026-12-13/benchmark-live-20261214T001731Z.json` | 1 of 1 trials passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-yellow-box-2026-12-14/benchmark-live-20261214T041732Z.json` | 3 of 3 trials passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-live-2026-12-13/benchmark-live-20261214T003752Z.json` | 16 of 18 trials passed |
 | - | Depth error on real OAK-D frames | hardware | - | not run: needs the camera (plan 10.5) |
 | - | Any benchmark scenario on the physical TurtleBot 4 | hardware | - | not run |
 <!-- test-record:end -->
@@ -2561,3 +2566,27 @@ Details in `docs/run_recording.md`. Each agent run through the gateway is record
 ## 29-E Model latency and memory on this machine (2026-12-13): measured
 
 Details in `docs/model_latency.md`. Qwen3-VL 4B (Q4_K_M, Ollama) on an RTX 5070: medians detect 0.33 s, identity check 0.18 s, text rating 0.04 s (warm, 40 calls each, stack idle). GPU 4.3 GiB for the model runner. The inference container holds 8.5 GiB of RAM and the application container peaked at its 1 GiB limit, so an 8 GB machine is not shown to fit. Not measured: cold start, latency during a drive.
+
+## 2026-12-13 full suite in the container: 1352 passed, 7 failed (image gaps, not code)
+
+The suite was run in a throwaway container of `vlm-workshop-ros:local` with the repository mounted read-only over `/ws` (no network). Without the mount the image has no `scripts/`, `audio/` or the benchmark modules, and 9 test files fail to import: the command `docker run ... pytest /ws/src/vlm_nav/test` that the README used to give does not work on the image as built (README corrected). With the mount: 1352 passed, 7 failed: six tests need `qdrant_client` (it is in the search image, not the ROS image) and one needs `cv2.aruco.ArucoDetector` (the image's OpenCV is older). In the project `.venv` the same suite gives 1358 passed, 1 skipped. Open: make those tests skip when the library is missing, or put the libraries in the image.
+
+## 2026-12-13 detections as 3D objects (10.2)
+
+Design and limits: `docs/objects3d.md`. Unit tests: `test_objects3d.py` (10): box size, merging and the 0.5 m rule, restart, damaged line, `/objects` with and without the token. Live (simulation, rebuilt image): from (-0.86, 1.89) facing the red chair at (-1.0, 4.5), one `look` stored (-1.07, 4.46, z 0.43), 0.08 m from the truth, box 0.76 x 1.13 m at 2.57 m. A second look from (1.0, 2.5) returned no sighting; merging was not seen live. Full suite in the container after the skips: 1352 passed, 7 skipped.
+
+## 2026-12-13 depth error against known distances (10.3)
+
+Method, table and limits: `docs/depth_accuracy.md`; result `artifacts/benchmark/depth-accuracy-2026-12-13/`. Simulation, flat panel at 0.3 to 7 m and 0, 30, 60 degrees, five frames each. Square-on: within 2 mm to 7 m by the sensor and by the agent's rule, no difference between frames (the simulated depth has no noise). Slanted: the agent's nearest-20% rule reads short (-17 mm at 1 m and -258 mm at 7 m at 30 degrees) and refuses at 60 degrees from 3 m. A first run with a centred box failed from 4 m because the floor in the box is nearer than the panel; the box was moved above the horizon. Not measured: real sensor noise (10.5). Unit tests: `test_depth_accuracy_report.py` (3).
+
+## 2026-12-13 depth as agent tools, size check, depth-based side view (10.4)
+
+Design, limits and what is not done: `docs/depth_tools.md`; result `artifacts/benchmark/depth-tools-2026-12-13/`. Simulation, rebuilt image: a panel and a 0.25 m high box at 0.6 to 6 m; `measure_distance` within 2 mm at every distance (the low box at 6 m is not seen above the floor line, as designed); `check_clearance` at 0.5, 1, 2 and 3 m right in all 56 cases. Offline on 414 synthetic frames with a partly hidden chair: the occluded side right in 230, undecided in 184, wrong in 0. Unit tests: `test_depth_tools.py` (22). Not measured: the model choosing the tools, the size check inside a benchmark run, the side view on the robot, real sensor noise (10.5). The tools are off until `envelope.yaml` lists them (an approved-limits decision for the owner); the size check is off unless `DEPTH_SIZE_CHECK=1`.
+
+## 2026-12-13 benchmark with the depth tools offered and the size check on (10.4)
+
+`artifacts/benchmark/depth-tools-live-2026-12-13/`: 16 of 18 trials passed through the gateway (blue-barrel-near 3 of 3, woman-sitting-on-chair 3 of 3, orange-cone-mid 3 of 3, yellow-box-far 1 of 3, green-crate-remote 3 of 3, red-chair-second-layout 3 of 3); errors 0.10 to 0.42 m. The model used no depth tool in 18 missions and the size check refused nothing. Failures: yellow-box-far trial 1, the model chose `stop` after seeing the box; trial 3, navigation failures and the step limit. No control for that scenario. One control trial with everything off (`artifacts/benchmark/control-2026-12-13/`): blue-barrel-near passed, 0.27 m. Before this, three attempts failed because the agent bridge was killed (signal 9) in a container limited to 1 GiB (plan 29-E.3); the run used 2 GiB and recording off. Details: `docs/depth_tools.md`.
+
+## 2026-12-14 control run of yellow-box-far with the depth tools off, and the application memory limit
+
+`artifacts/benchmark/control-yellow-box-2026-12-14/`: 3 of 3 passed (574, 634, 483 s; 0.32, 0.40, 0.41 m), against 1 of 3 with the tools offered and the size check on on 2026-12-13. Too few trials to attribute the two failures to 10.4 (docs/depth_tools.md). The application memory default was raised from 1 GiB to 2 GiB (plan 29-E.3; `compose.yaml`, `.env.example`, `.env`) because the agent bridge was killed in 7 of 7 missions at 1 GiB; the benchmark and control runs used 2 GiB and recording off (`RECORD_RUNS=0`), and recording with 2 GiB is not yet measured.

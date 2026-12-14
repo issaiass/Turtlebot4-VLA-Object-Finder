@@ -462,9 +462,9 @@ These two epics are committed. They appear in section 11 as phases 10 and 11.
 | Task | Work | Status |
 |---|---|---|
 | 10.1 | Depth-based Nav2 obstacle layer as a C++ costmap plugin, with gtest unit tests | Done in simulation ([depth_layer_design.md](depth_layer_design.md)): `vlm_nav_costmap` core and plugin, 19 gtests, in both costmaps, checked in simulation without motion (2026-12-04). Driven near the cone 2026-12-04. Marks kept through recoveries. Benchmark with the layer on: 18 of 18 (2026-12-04). Back-out checks the depth marks; driving test passed (2026-12-04). Real camera: task 10.5 |
-| 10.2 | Store VLM detections as 3D objects in the map frame, using the depth point and TF | Pending |
-| 10.3 | Measure depth error against known distances in simulation and publish the table | Pending |
-| 10.4 | Depth as an agent tool (`measure_distance`, `check_clearance`, `query_3d_map`), next-best-view from depth, and depth-based check before "found" | Pending |
+| 10.2 | Store VLM detections as 3D objects in the map frame, using the depth point and TF | Done in simulation ([objects3d.md](objects3d.md)): `objects3d.py`, `GET /objects`, 10 tests; one live look put the red chair 0.08 m from the truth (2026-12-13). Merging of repeated sightings checked by tests only. |
+| 10.3 | Measure depth error against known distances in simulation and publish the table | Done in simulation ([depth_accuracy.md](depth_accuracy.md)): flat panel at 10 distances and 3 angles; 0 degrees within 2 mm to 7 m, no frame-to-frame noise (the simulated sensor is exact); the nearest-20% rule reads short on slanted surfaces (2026-12-13). Real error waits for 10.5. |
+| 10.4 | Depth as an agent tool (`measure_distance`, `check_clearance`, `query_3d_map`), next-best-view from depth, and depth-based check before "found" | Done in simulation ([depth_tools.md](depth_tools.md)): the three tools (off until the envelope lists them), a size check (off unless `DEPTH_SIZE_CHECK=1`) and a depth-based side view; tools matched the true distances (56 of 56 clearance answers, distance within 2 mm); 22 tests (2026-12-13). Benchmark with the tools offered and the check on: 16 of 18 passed; the model used no tool; 2 failures in yellow-box-far; the control with the tools off passed 3 of 3, too few trials to attribute them. |
 | 10.5 | Record a real-camera bag from the OAK-D (depth and RGB, the camera already used in the project), replay it through the pipeline, measure depth error on real frames | Pending |
 
 The earlier proposal for a separate C++ costmap epic (Epic 12) is merged into task 10.1, so it is not tracked as its own epic.
@@ -980,6 +980,7 @@ MCAP recording per run, and a record of what was tested in simulation and on har
 |---|---|---|
 | 29-E.1 | Record model latency and memory on the project's machine (partly in validation) | Done 2026-12-13: on this machine (i7-9700F, 32 GB, RTX 5070) the current model (Qwen3-VL 4B, Q4_K_M, Ollama) answers detect in 0.33 s, the identity check in 0.18 s and a text rating in 0.04 s (medians, warm); the model takes 4.3 GiB of GPU memory; the inference container holds 8.5 GiB of RAM (`docs/model_latency.md`). Not measured: a cold start, or during a drive |
 | 29-E.2 | Decide later whether an on-robot computer is worth testing | Later option |
+| 29-E.3 | Decide the memory limit of the application container: with 1 GiB the agent bridge was killed (signal 9) in 7 of 7 missions on 2026-12-13, with the container at 890 to 950 MiB; with 2 GiB, 18 of 18 missions ran (peak 1.03 GiB). | Done 2026-12-14: default raised to 2 GiB in `compose.yaml`, `.env.example` and `.env`. Only 2 GiB was tested; whether 1.5 GiB is enough is not known. |
 
 ### Out of scope for now
 - Mobile manipulation (item 1): needs an arm and grasp planning.
@@ -1258,7 +1259,7 @@ Not planned now. Would track detection and depth-validity rates over runs and fl
 Story: as a developer, I want the OWLv2 comparison (and any later heavy model test) to run in its own container so that
 anyone can reproduce it, without torch and CUDA (about 6 GB) going into the ROS image that the application, simulation
 and gateway share. Decided 2026-12-13: a new container, not an existing one. Not planned now: OWLv2 is not adopted
-(`docs/open_vocabulary.md`), so the venv `/home/issaiass/venvs/owl` is enough until someone needs to reproduce it.
+(`docs/open_vocabulary.md`), so the venv `.venv-owl` (in the project folder, git-ignored) is enough until someone needs to reproduce it.
 
 | Task | Work | Status |
 |---|---|---|

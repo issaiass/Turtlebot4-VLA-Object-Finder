@@ -18,6 +18,7 @@ import random
 import sys
 import threading
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 import cv2
@@ -60,6 +61,8 @@ from vlm_nav.escape import (
     wheels_slipping,
 )
 from vlm_nav import camera_check
+from vlm_nav import depth_tools
+from vlm_nav.objects3d import ObjectMap, box_size_m
 from vlm_nav.explore import search_viewpoint
 from vlm_nav.goal_stop import hold_goal
 from vlm_nav.manual_drive import ManualDrive
@@ -132,6 +135,7 @@ class RobotExecutor(Node):
         days = int(os.environ.get("RETENTION_DAYS", "30") or 0)
         retention.start_daily([(self.photo_dir, retention.ROBOT_FOLDERS)], days=days)
         self._photo_count = last_photo_number(self.photo_dir)  # never overwrite the photo of an earlier run
+        self.object_map = ObjectMap(self.photo_dir / "objects3d.jsonl")  # plan 10.2: detections as 3D map objects
         self.zones = dict(zones)
         self.world = type("World", (), {"zones": self.zones})()
         self.inference_url = inference_url
@@ -804,9 +808,55 @@ class RobotExecutor(Node):
         spot = (mapped.point.x, mapped.point.y)
         score, similarity = self._mark(label, detection_marks.CONFIRMED, identity or "", box, bgr, position=spot)
         photo = self._save_photo(bgr, box, label, identity=identity, score=score, similarity=similarity)
+        width_m, height_m = box_size_m(box, float(xyz[2]), k[0], k[4])
+        try:
+            self.object_map.add(label, mapped.point.x, mapped.point.y, mapped.point.z, width_m, height_m,
+                                range_m=float(xyz[2]), photo=photo)
+        except OSError as error:  # the 3D map is a record; a full disk must not lose the sighting
+            self.get_logger().warning(f"the 3D object was not kept: {error}")
         return [
-            {"label": label, "x": mapped.point.x, "y": mapped.point.y, "attributes": list(attributes), "photo": photo}
+            {"label": label, "x": mapped.point.x, "y": mapped.point.y, "z": mapped.point.z, "width_m": width_m,
+             "height_m": height_m, "attributes": list(attributes), "photo": photo}
         ]
+
+    def objects(self, label=None):
+        """The 3D objects seen so far, as dictionaries (plan 10.2)."""
+        return [asdict(item) for item in self.object_map.objects(label)]
+
+    # --- depth as tools (plan 10.4): read-only, the robot does not move ------------------------------------------
+    def _fresh_depth(self):
+        """The latest depth image in metres with its camera info and frame; SensorReason when it cannot be used."""
+        with self._lock:
+            depth, info, arrived = self._depth, self._info, self._depth_at
+        if depth is None or info is None:
+            raise SensorReason("CAMERA_DATA_MISSING", "No depth image or camera info has arrived yet.")
+        age = (self.get_clock().now() - arrived).nanoseconds / 1e9
+        if age > SENSOR_MAX_AGE_S:
+            raise SensorReason("IMAGE_STALE", f"The camera depth frame is {age:.1f} s old.")
+        metres = self.bridge.imgmsg_to_cv2(depth, desired_encoding="passthrough")
+        if depth.encoding == "16UC1":
+            metres = metres.astype(np.float32) / 1000.0
+        return metres, info, depth.header.frame_id
+
+    def measure_distance(self):
+        """Metres to the nearest thing straight ahead, or None when there is no valid depth there."""
+        metres, _, _ = self._fresh_depth()
+        return depth_tools.distance_ahead(metres)
+
+    def check_clearance(self, meters):
+        """(clear, nearest_m) for the strip `meters` ahead, as wide as the robot; (None, None) when not visible."""
+        metres, info, frame = self._fresh_depth()
+        k = info.k
+        t = self.tf.lookup_transform(BASE_FRAME, frame, Time(), timeout=Duration(seconds=1)).transform
+        matrix = camera_check.transform_matrix(
+            [t.translation.x, t.translation.y, t.translation.z],
+            [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w],
+        )
+        return depth_tools.clearance_ahead(metres, (k[0], k[4], k[2], k[5]), matrix, length_m=float(meters))
+
+    def query_3d_map(self, label):
+        """The 3D objects with this label, nearest to the robot first, each with its distance and bearing."""
+        return depth_tools.nearest_objects(self.objects(label), self.pose, label=label)
 
     def _better_look(self, label, attributes, box, width, info, spot, score, refused, reason):
         """Turn or drive for a better view of a likely candidate that was not used. Returns the new sightings."""
@@ -840,7 +890,7 @@ class RobotExecutor(Node):
                 return []
             return self._look_deeper(label, attributes)
         if action == SIDE and spot is not None:
-            return self._side_look(label, attributes, spot, score)
+            return self._side_look(label, attributes, spot, score, box=box)
         if action == FARTHER and spot is not None:
             return self._step_back_look(label, attributes, spot, score)
         return []
@@ -874,13 +924,23 @@ class RobotExecutor(Node):
             return []
         return self._look_deeper(label, attributes)
 
-    def _side_look(self, label, attributes, spot, score):
-        """Drive to a free place at an angle to the candidate, face it and look again."""
+    def _side_look(self, label, attributes, spot, score, box=None):
+        """Drive to a free place at an angle to the candidate, face it and look again. When the depth shows a nearer
+        surface covering one side of the box, the place on the other side comes first (plan 10.4, depth_tools)."""
         view = self.view()
         free = [
             point for point in side_view_points(robot_xy=self.pose, spot=spot)
             if view.clearance(point[0], point[1], self.clearance) >= self.clearance
         ]
+        if box is not None:
+            try:
+                metres, _, _ = self._fresh_depth()
+                side = depth_tools.occluder_side(box, metres)
+            except (SensorReason, PerceptionError):
+                side = 0
+            if side:
+                self.get_logger().info(f"a nearer surface covers the {'left' if side < 0 else 'right'} of the box")
+            free = depth_tools.far_side_first(free, self.pose, spot, side)
         if not free or not self._sides.allow(spot):
             return []
         target = free[0]

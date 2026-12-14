@@ -222,6 +222,40 @@ def create_bridge(executor, token, zones=None):
             ok = executor.face((float(data["x"]), float(data["y"])))
         return jsonify({"ok": bool(ok)})
 
+    @app.get("/objects")
+    def objects():
+        """The 3D objects the robot has detected, in the map frame (plan 10.2); `?label=` keeps one label."""
+        if not hasattr(executor, "objects"):
+            return jsonify({"objects": []})
+        return jsonify({"objects": executor.objects(request.args.get("label") or None)})
+
+    @app.get("/depth/distance")
+    def depth_distance():
+        """Plan 10.4, read-only: metres to what is straight ahead (null when there is no valid depth)."""
+        if not hasattr(executor, "measure_distance"):
+            return jsonify({"distance_m": None, "available": False})
+        return jsonify({"distance_m": executor.measure_distance(), "available": True})
+
+    @app.get("/depth/clearance")
+    def depth_clearance():
+        """Plan 10.4, read-only: is the way ahead free for `meters` (0.2 to 3)? clear is null when it cannot be seen."""
+        try:
+            meters = float(request.args.get("meters", ""))
+        except ValueError:
+            return jsonify({"error": "meters must be a number"}), 400
+        if not 0.2 <= meters <= 3.0 or not hasattr(executor, "check_clearance"):
+            return jsonify({"error": "meters must be from 0.2 to 3 and the robot must measure depth"}), 400
+        clear, nearest = executor.check_clearance(meters)
+        return jsonify({"clear": clear, "nearest_m": nearest})
+
+    @app.get("/depth/objects")
+    def depth_objects():
+        """Plan 10.4, read-only: the 3D objects with a label, nearest to the robot first."""
+        label = request.args.get("label", "")
+        if not label or not hasattr(executor, "query_3d_map"):
+            return jsonify({"objects": []})
+        return jsonify({"objects": executor.query_3d_map(label)})
+
     @app.get("/pose")
     def pose():
         x, y = executor.pose

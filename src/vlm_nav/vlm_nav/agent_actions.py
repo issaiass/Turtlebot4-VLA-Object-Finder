@@ -17,7 +17,17 @@ MAX_DEGREES = 720.0
 MAX_MESSAGE = 200
 _NAME = re.compile(r"^[a-z][a-z0-9 ]{0,59}$")
 
-# action -> {argument: kind}. kinds: 'name' (lower-case words), 'strategy', 'degrees', 'text'.
+# Read-only depth tools (plan 10.4): they never move the robot and are offered to the model only when the operating
+# envelope lists them. They are not in the approved set of envelope.yaml, so by default they are off.
+DEPTH_TOOLS = ("measure_distance", "check_clearance", "query_3d_map")
+MAX_CLEARANCE_M = 3.0
+DEPTH_TOOL_HELP = {
+    "measure_distance": "measure_distance (distance to what is straight ahead)",
+    "check_clearance": "check_clearance(meters: 0.2 to 3, is the way ahead that far free)",
+    "query_3d_map": "query_3d_map(label: the 3D objects seen with that label, nearest first)",
+}
+
+# action -> {argument: kind}. kinds: 'name' (lower-case words), 'strategy', 'degrees', 'metres', 'text'.
 ACTIONS = {
     "look": {},
     "search_step": {"strategy": "strategy"},
@@ -25,6 +35,9 @@ ACTIONS = {
     "goto_landmark": {"landmark": "name"},
     "rotate": {"degrees": "degrees"},
     "remember": {"name": "name"},
+    "measure_distance": {},
+    "check_clearance": {"meters": "metres"},
+    "query_3d_map": {"label": "name"},
     "ask_user": {"message": "text"},
     "finish": {},
     "stop": {},
@@ -55,6 +68,12 @@ def _check_value(kind, value):
             raise RejectedInput(TOOL_ARG_INVALID, "degrees must be a number.")
         if not 0 < value <= MAX_DEGREES:
             raise RejectedInput(TOOL_ARG_OUT_OF_BOUNDS, f"degrees must be above 0 and up to {MAX_DEGREES:g}.")
+        return float(value)
+    if kind == "metres":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise RejectedInput(TOOL_ARG_INVALID, "meters must be a number.")
+        if not 0.2 <= value <= MAX_CLEARANCE_M:
+            raise RejectedInput(TOOL_ARG_OUT_OF_BOUNDS, f"meters must be from 0.2 to {MAX_CLEARANCE_M:g}.")
         return float(value)
     if kind == "text":
         if not isinstance(value, str) or not 1 <= len(value.strip()) <= MAX_MESSAGE:
@@ -101,7 +120,7 @@ def parse_action(text, zones=(), landmarks=()):
     return Action(name, checked)
 
 
-def action_prompt(instruction, zones, landmarks, observation, history, hint=""):
+def action_prompt(instruction, zones, landmarks, observation, history, hint="", depth_tools=()):
     """One prompt per step. The model answers with exactly one action envelope."""
     lines = [
         "You control a robot in a warehouse. Choose the single next action toward the instruction.",
@@ -113,6 +132,8 @@ def action_prompt(instruction, zones, landmarks, observation, history, hint=""):
         ("State hint: " + hint) if hint else "State hint: none",
         "Actions: look; search_step(strategy: greedy|random); goto_zone(zone); goto_landmark(landmark); "
         "rotate(degrees); remember(name); ask_user(message); finish; stop.",
+        *([f"Depth tools (they only measure): {'; '.join(DEPTH_TOOL_HELP[t] for t in depth_tools)}."]
+          if depth_tools else []),
         'Return only JSON: {"action": "<name>", "args": {...}}.',
     ]
     return "\n".join(lines)

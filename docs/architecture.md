@@ -297,7 +297,7 @@ Design allocations, not measured requirements:
   weights live in the shared volume; GPU memory is separate and must be measured.
 - Gazebo, rendering, bridge and robot state publisher: `SIMULATION_MEMORY`,
   default 1.5 GiB.
-- Nav2, application nodes and web bridge: `APPLICATION_MEMORY`, default 0.75 GiB.
+- Nav2, application nodes and web bridge: `APPLICATION_MEMORY`, default 2 GiB (measured peak about 1 GiB, 2026-12-13).
 - OS, Docker overhead and one browser tab: about 1.75 GiB.
 
 Container limits enforce a ceiling but do not show that the demo fits. An OOM

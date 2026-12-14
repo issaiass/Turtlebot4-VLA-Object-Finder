@@ -149,6 +149,11 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Localization practices (EKF fusion of odometry, IMU and AMCL; AprilTag pose correction) | Done in simulation 2026-12-12. The EKF is scored against the true pose and is not used by Nav2; a tag sighting corrected 6 of 6 injected drifts (median 1.24 s, within 0.124 m), stationary robot only | [docs/ekf_fusion.md](docs/ekf_fusion.md), [docs/tag_localization.md](docs/tag_localization.md) |
 | Perception practices (camera check at start, confidence calibration, open-vocabulary detector comparison, synthetic partly hidden chairs) | Done in simulation 2026-12-12 and 2026-12-13; measured results in [Perception measurements](#perception-measurements) | [docs/camera_check.md](docs/camera_check.md), [docs/confidence_calibration.md](docs/confidence_calibration.md), [docs/open_vocabulary.md](docs/open_vocabulary.md), [docs/synthetic_occlusion.md](docs/synthetic_occlusion.md) |
 | Recorded runs (one MCAP file per agent run: camera colour and depth, odometry, pose, TF, map, plan; its SHA-256 in the run index) | Built and run once in simulation on 2026-12-13 (a 33 s mission gave 17.4 MiB, all topics present, hash verified); not yet opened in Foxglove. Frames are not blurred in it; deleted with the other data after `RETENTION_DAYS`. | [docs/run_recording.md](docs/run_recording.md) |
+| Depth tools for the agent (distance ahead, clearance, 3D objects), a size check before found, a depth-based side view | Simulation, 2026-12-13: 56 of 56 clearance answers and every distance (within 2 mm) matched the truth. The tools are off until the envelope lists them and the size check is off unless `DEPTH_SIZE_CHECK=1`; benchmark with the tools offered and the check on: 16 of 18 trials passed (the earlier run was 18 of 18), the model used no tool, and both failures are in one scenario, and a control with the tools off passed 3 of 3 there (too few trials to attribute them). | [docs/depth_tools.md](docs/depth_tools.md) |
+| Depth error against known distances (panel at 0.3 to 7 m) | Simulation, 2026-12-13: square-on within 2 mm to 7 m and no noise between frames, since the simulated sensor is exact; slanted surfaces read short by the agent's nearest-20% rule. Real error needs the camera. | [docs/depth_accuracy.md](docs/depth_accuracy.md) |
+| Detections as 3D objects (map position, height, size) | `GET /objects` on the agent bridge. One live look put the red chair 0.08 m from the truth (2026-12-13); repeated sightings are merged and checked by tests only. | [docs/objects3d.md](docs/objects3d.md) |
+| Landmarks that remember and can move (sightings, last seen, moved flag with both positions) | Built and unit-tested 2026-12-13. No mission uses the landmark store yet, so it was not run in the simulator. | [docs/semantic_map.md](docs/semantic_map.md) |
+| Test record (what was tested, where, run id, result) | A table in `docs/validation.md`, made from the result files: 41 rows, all simulation or mock; no run on the physical robot or the real camera | [docs/validation.md](docs/validation.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
@@ -190,6 +195,28 @@ Limits of this run:
   exercised. With no failed trial, the failure categories were not used.
 - This run stored a single sighting within 4 m, the default.
 
+### Run of 2026-12-13 (depth tools offered, size check on)
+
+The same 18 trials, with the three depth tools listed in the agent's envelope and the size check on (docs/depth_tools.md):
+**16 of 18 passed** (position errors 0.10 to 0.42 m). Both failures are in `yellow-box-far`, which passed 1 of 3. The model
+used no depth tool and the size check refused nothing, so this shows that offering them did not break the other five
+scenarios, not that the tools help. A control of `yellow-box-far` with both off passed 3 of 3, which is too few trials to say
+whether the two failures come from the tools. The run needed the application container at 2 GiB (the earlier 1 GiB limit
+got the agent bridge killed, so the default is now 2 GiB) and run recording off. A control trial of `blue-barrel-near` with
+everything off also passed (0.27 m). Results:
+[all scenarios](artifacts/benchmark/depth-tools-live-2026-12-13/),
+[yellow box control](artifacts/benchmark/control-yellow-box-2026-12-14/),
+[blue barrel control](artifacts/benchmark/control-2026-12-13/).
+
+| Scenario | Tools offered, size check on | Control, both off |
+|---|---|---|
+| blue-barrel-near | 3 of 3 | 1 of 1 |
+| woman-sitting-on-chair | 3 of 3 | not run |
+| orange-cone-mid | 3 of 3 | not run |
+| yellow-box-far | 1 of 3 | 3 of 3 |
+| green-crate-remote | 3 of 3 | not run |
+| red-chair-second-layout | 3 of 3 | not run |
+
 ### Run of 2026-12-07 (free-form instructions)
 
 After free-form goals were added (plan section 36), the same 18 trials ran again through the gateway. **The first attempt failed
@@ -223,6 +250,9 @@ except the camera check.
 | Camera and mount check at start (6 cases, transform perturbed in the simulator) | No fault and 1.5 cm passed; 5 cm up, 5 cm forward, 3 degrees pitch and 3 degrees roll were all refused with `CAMERA_EXTRINSICS_MISMATCH`, the depth layer went off in both costmaps and the agent refused a look. Tolerances are chosen, not measured on a robot. | [docs/camera_check.md](docs/camera_check.md), [report](artifacts/benchmark/camera-check-2026-12-12/camera_check.md) |
 | Model confidence against truth (26 labelled frames, 78 answers) | The confidence takes three values (0, 0.85, 0.98): 0.98 was right 66% of the time, 0.85 never. Every threshold from 0.01 to 0.85 gives the same decisions, so the 0.75 threshold corresponds to no accuracy level; it was left unchanged. | [docs/confidence_calibration.md](docs/confidence_calibration.md), [report](artifacts/benchmark/confidence-2026-12-12/confidence.md) |
 | OWLv2 against the VLM (same 26 frames) | 0.14 s against about 0.24 s per frame, but it passes 11 of 15 empty frames when it keeps every chair (AUC 0.73). Not adopted as a screen: it would make the search slower. | [docs/open_vocabulary.md](docs/open_vocabulary.md) |
+| Model latency and memory (RTX 5070) | Detect 0.33 s, identity check 0.18 s, similarity 0.04 s (medians); 4.3 GiB of GPU memory for the model. | [docs/model_latency.md](docs/model_latency.md) |
+| Depth error against known distances (panel, 0.3 to 7 m, 3 angles) | Square-on within 2 mm to 7 m, no noise between frames (the simulated sensor is exact); the agent's nearest-20% rule reads short on slanted surfaces; a floor in a centred box is refused at 4 m and more. | [docs/depth_accuracy.md](docs/depth_accuracy.md) |
+| Depth tools against known distances | `measure_distance` within 2 mm; all 56 `check_clearance` answers right, including a low box. | [docs/depth_tools.md](docs/depth_tools.md) |
 | Partly hidden chairs: 560 synthetic frames, and the 26 real frames, reported apart | Real: precision 1.00, recall 0.55 (6 of 11), unchanged by any depth-rule threshold. Synthetic: the 0.15 rule keeps wrong placements at 1, against 26 with the rule off. Recall is lost at the identity check, not the depth rule. | [docs/synthetic_occlusion.md](docs/synthetic_occlusion.md), [report](artifacts/benchmark/occlusion-2026-12-13/occlusion.md) |
 
 ### Earlier results
@@ -856,7 +886,11 @@ verify.
 3. **Start and check the change.** Run `bash scripts/runtime/workshop.sh start gpu`, then
    `curl -fsS http://127.0.0.1:8000/status`. The search should turn in 20° steps.
    Run the search check in step 5 and look at the turns in the browser.
-4. **Run the tests.** `docker run --rm vlm-workshop-ros:local python3 -m pytest -q /ws/src/vlm_nav/test`
+4. **Run the tests.** The image holds only the ROS packages, so mount the repository over `/ws`:
+   `docker run --rm --network none --entrypoint bash -v "$PWD":/ws:ro vlm-workshop-ros:local -lc 'source /opt/ros/jazzy/setup.bash; cd /ws && PYTHONPATH=/ws/src/vlm_nav python3 -m pytest -q -p no:cacheprovider src/vlm_nav/test'`.
+   Last run (2026-12-13): 1387 passed, 7 skipped. The 7 skip because the ROS image lacks `qdrant_client` (it is in the
+   search image) and an OpenCV with `ArucoDetector`; they run in the project `.venv`
+   (1393 passed, 1 skipped there).
 
 Other common edits:
 
@@ -889,8 +923,11 @@ Perception measurements (run on the host against the running stack, unless noted
 ```bash
 python3 scripts/runtime/camera_check_benchmark.py --out artifacts/benchmark/camera-check   # recreates the stack per case
 python3 scripts/runtime/confidence_calibration.py --repeat 3 --out artifacts/benchmark/confidence
-/home/issaiass/venvs/owl/bin/python scripts/runtime/owl_benchmark.py --out artifacts/benchmark/owl   # own venv: torch, transformers
+.venv-owl/bin/python scripts/runtime/owl_benchmark.py --out artifacts/benchmark/owl   # own venv: torch, transformers
 python3 scripts/runtime/occlusion_eval.py infer --frames artifacts/labelled --out artifacts/benchmark/occlusion/real_infer.json
+python3 scripts/runtime/model_latency.py --out artifacts/benchmark/model-latency   # model latency and memory
+python3 scripts/runtime/depth_accuracy_report.py artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.json   # depth table (measure with scripts/dev/depth_accuracy.py in the simulation container)
+python3 scripts/dev/make_test_record.py   # rewrite the test record table in docs/validation.md
 ```
 
 The synthetic frames come from `scripts/dev/synth_occlusion.py` (run in the simulation container); `occlusion_eval.py`
@@ -974,7 +1011,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1358 (1 skipped) at the last full run, 2026-12-12, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1393 (1 skipped) at the last full run, 2026-12-13, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -1279,7 +1316,7 @@ turtlebot4_vla_object_finder/
 ├── docker/                # ROS image and entrypoint
 ├── docs/plan.md          # agreed plan and open decisions
 ├── scripts/               # workshop.sh (entry point), run_demo.sh, verify_demo.py, measure_image_factor.py, ...
-├── docs/                  # architecture.md, validation.md, media/, figures/
+├── docs/                  # architecture.md, validation.md (test record and results), one file per measurement, media/, figures/
 └── src/                   # ROS 2 packages (colcon workspace)
     ├── vlm_nav_bringup/   # launch files and configuration (start here to tune)
     ├── vlm_nav/           # navigator, VLM adapter, search logic

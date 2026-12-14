@@ -8,6 +8,8 @@ artifacts
 **/*.pyc
 .env
 .venv
+.venv-owl
+*.mcap
 certs
 data
 .env.*

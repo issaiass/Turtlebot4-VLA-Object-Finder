@@ -117,6 +117,17 @@ class RemoteAgentExecutor:
     def manual_state(self):
         return self._call("GET", "/manual/state")
 
+    # --- depth tools (plan 10.4), read-only --------------------------------------------------------------------
+    def measure_distance(self):
+        return self._call("GET", "/depth/distance").get("distance_m")
+
+    def check_clearance(self, meters):
+        data = self._call("GET", f"/depth/clearance?meters={float(meters):g}")
+        return data.get("clear"), data.get("nearest_m")
+
+    def query_3d_map(self, label):
+        return self._call("GET", "/depth/objects?" + urllib.parse.urlencode({"label": label})).get("objects", [])
+
     @property
     def pose(self):
         data = self._call("GET", "/pose")

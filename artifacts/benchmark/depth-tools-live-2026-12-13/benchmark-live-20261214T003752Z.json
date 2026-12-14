@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-14T00:37:52+00:00",
+    "trials_per_scenario": 3,
+    "pass_error_m": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "blue-barrel-near",
+      "instruction": "find the blue barrel and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 84,
+      "median_steps": 5,
+      "position_error_m": [
+        0.32,
+        0.269,
+        0.32
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "629713f20429",
+        "c760578aa631",
+        "ed2c33eaef05"
+      ],
+      "vlm_mean_s": 0.35
+    },
+    {
+      "id": "woman-sitting-on-chair",
+      "instruction": "find the person sitting and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 760,
+      "median_steps": 23,
+      "position_error_m": [
+        0.3,
+        0.283,
+        0.424
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "d2916ad8cb17",
+        "80be182db4e2",
+        "448f2211b253"
+      ],
+      "vlm_mean_s": 0.359
+    },
+    {
+      "id": "orange-cone-mid",
+      "instruction": "find the orange cone and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 409,
+      "median_steps": 15,
+      "position_error_m": [
+        0.224,
+        0.283,
+        0.1
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "467b87a439db",
+        "421c731af875",
+        "1733c6d47dcb"
+      ],
+      "vlm_mean_s": 0.4
+    },
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 3,
+      "successes": 1,
+      "success_rate": 0.333,
+      "median_seconds": 600,
+      "median_steps": 17,
+      "position_error_m": [
+        0.316
+      ],
+      "statuses": [
+        "paused",
+        "done",
+        "paused"
+      ],
+      "reasons": [
+        "mission ended as paused",
+        "mission ended as paused"
+      ],
+      "failures": {
+        "not_found": 1,
+        "out_of_time": 1
+      },
+      "missions": [
+        "6132214a470b",
+        "6a6c12292aff",
+        "a15324f67446"
+      ],
+      "vlm_mean_s": 0.373
+    },
+    {
+      "id": "green-crate-remote",
+      "instruction": "find the green crate and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 31,
+      "median_steps": 7,
+      "position_error_m": [
+        0.32,
+        0.403,
+        0.403
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "ebe243754ade",
+        "fd0dda252ef7",
+        "4914ae335349"
+      ],
+      "vlm_mean_s": 0.299
+    },
+    {
+      "id": "red-chair-second-layout",
+      "instruction": "find the red chair and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 362,
+      "median_steps": 9,
+      "position_error_m": [
+        0.3,
+        0.412,
+        0.224
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "69306711c7eb",
+        "0491973a34e8",
+        "dc7971ad495c"
+      ],
+      "vlm_mean_s": 0.336
+    }
+  ]
+}

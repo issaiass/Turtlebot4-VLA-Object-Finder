@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "runner": "benchmark_live.py (gateway path)",
+    "scenarios_file": "scenarios.yaml",
+    "scenarios_sha256": "b4ba14e15526b21b1c6c26735c230274a8878477834f19cd1aee5e968579c8cd",
+    "spec_version": 2,
+    "started_utc": "2026-12-14T04:17:32+00:00",
+    "trials_per_scenario": 3,
+    "pass_error_m": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "yellow-box-far",
+      "instruction": "find the yellow box and come home",
+      "trials_run": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "median_seconds": 574,
+      "median_steps": 17,
+      "position_error_m": [
+        0.316,
+        0.4,
+        0.412
+      ],
+      "statuses": [
+        "done",
+        "done",
+        "done"
+      ],
+      "reasons": [],
+      "failures": {},
+      "missions": [
+        "e237049589ea",
+        "a6c3a2ea8019",
+        "6344c04d308e"
+      ],
+      "vlm_mean_s": 0.313
+    }
+  ]
+}

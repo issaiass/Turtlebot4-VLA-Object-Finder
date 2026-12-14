@@ -42,6 +42,12 @@ MEASUREMENTS = [
     ("2026-12-13", "Model latency and memory on the development machine (RTX 5070)", "simulation",
      "artifacts/benchmark/model-latency-2026-12-13/model_latency.json",
      "detect 0.33 s, identity check 0.18 s, similarity 0.04 s (medians); GPU 4.3 GiB for the model"),
+    ("2026-12-13", "Depth error against known distances (panel, 10 distances, 3 angles)", "simulation",
+     "artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.md",
+     "square-on within 2 mm to 7 m; no frame noise; slanted surfaces read short"),
+    ("2026-12-13", "Depth tools against known distances (2 objects, 7 distances, 4 lengths)", "simulation",
+     "artifacts/benchmark/depth-tools-2026-12-13/depth_tools.md",
+     "56 of 56 clearance answers right; distance within 2 mm"),
     ("2026-12-13", "MCAP recording of one agent run (blue barrel)", "simulation",
      "mission 88cd82561999 (docs/run_recording.md)", "done in 33 s; 17.4 MiB, 2404 messages, hash verified"),
 ]

@@ -20,10 +20,11 @@ import time
 from dataclasses import dataclass, field
 
 from vlm_nav.action_approval import ALLOWS, DENIED, STOPPED
-from vlm_nav.agent_actions import Action, action_prompt, parse_action
+from vlm_nav.agent_actions import DEPTH_TOOLS, Action, action_prompt, parse_action
 from vlm_nav.agent_goal import MissionGoal, describe_end_action, end_action_done, relation_holds
+from vlm_nav.depth_tools import size_plausible
 from vlm_nav.perception import PerceptionError
-from vlm_nav.reasons import RejectedInput, TOOL_UNKNOWN
+from vlm_nav.reasons import DEPTH_SIZE_IMPLAUSIBLE, RejectedInput, TOOL_UNKNOWN
 from vlm_nav.search_limit import SEARCH_SECONDS
 
 MAX_STEPS = 40  # limit from docs/agent_limits.md (approved)
@@ -91,7 +92,7 @@ class AgentLoop:
 
     def __init__(
         self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
-        on_log=None, approve=None, correction=None, ask_sighting=None, tracer=None, mission_id=None,
+        on_log=None, approve=None, correction=None, ask_sighting=None, tracer=None, mission_id=None, size_check=False,
     ):
         """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
         `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
@@ -100,6 +101,7 @@ class AgentLoop:
         `correction()` returns the operator's approved correction, once, or None. It is asked at the top of each
         step (docs/correction_design.md); the loop reports how it ended through `on_log` (kind "correction").
         """
+        self.size_check = size_check  # plan 10.4: refuse a sighting whose measured size cannot be what was asked for
         self.tracer, self.mission_id = tracer, mission_id  # spans for each step, model call and tool (tracing.py)
         self._step_span = None
         self.correction_source = correction
@@ -250,7 +252,8 @@ class AgentLoop:
             if action.name == "ask_user":
                 self._log("ask", step=step, reason=action.args["message"])
                 return self._report("asked", step, action.args["message"])
-            self._require(self._describe(action))
+            if action.name not in DEPTH_TOOLS:  # a depth tool only reads the sensors: nothing to approve
+                self._require(self._describe(action))
             outcome = self._act(action)
             self._record_completion(action, outcome)
             self.last_outcome = outcome
@@ -388,6 +391,31 @@ class AgentLoop:
         if value is not None:
             self.completed.append((action.name, value))
 
+    def _offered_depth_tools(self):
+        """The depth tools the model may use: those the operating envelope lists and the robot can do."""
+        if self.actions is None:
+            return ()
+        return tuple(name for name in DEPTH_TOOLS if name in self.actions and hasattr(self.executor, name))
+
+    def _depth_tool(self, action):
+        """Run one read-only depth tool and say the answer in words for the model."""
+        if action.name == "measure_distance":
+            metres = self.executor.measure_distance()
+            return "nothing measurable ahead (no valid depth)" if metres is None else f"{metres:.2f} m to what is ahead"
+        if action.name == "check_clearance":
+            reach = action.args["meters"]
+            clear, nearest = self.executor.check_clearance(reach)
+            if clear is None:
+                return f"clearance unknown: no valid depth in the way ahead for {reach:g} m"
+            return (f"the way ahead is clear for {reach:g} m" if clear
+                    else f"blocked: something {nearest:.2f} m ahead, within {reach:g} m")
+        found = self.executor.query_3d_map(action.args["label"])
+        if not found:
+            return f'no 3D object "{action.args["label"]}" seen yet'
+        return "; ".join(
+            f'{o["label"]} at ({o["x"]:.1f}, {o["y"]:.1f}), height {o["z"]:.2f} m, {o["distance_m"]:.1f} m away '
+            f'(seen {o["sightings"]}x)' for o in found)
+
     def _decide(self, instruction, step):
         """Ask for one valid action. On a bad answer or a failed call, retry up to `corrections` times."""
         prompt = action_prompt(
@@ -397,6 +425,7 @@ class AgentLoop:
             self.last_outcome,
             self.history,
             hint=self._next_step_hint(),
+            depth_tools=self._offered_depth_tools(),
         )
         for attempt in range(self.corrections + 1):
             try:
@@ -520,6 +549,10 @@ class AgentLoop:
             return "turned" if self.executor.rotate(action.args["degrees"]) else "rotation failed"
         if action.name == "remember":
             return self._remember(action.args["name"])
+        if action.name in DEPTH_TOOLS:
+            if action.name not in self._offered_depth_tools():
+                return f"{action.name} is not available on this robot"
+            return self._depth_tool(action)
         return "done"
 
     def _look(self):
@@ -549,6 +582,7 @@ class AgentLoop:
                 for h in sightings.get((spec.label, tuple(spec.attributes)), [])
                 if not any(label == h["label"] and math.hypot(h["x"] - x, h["y"] - y) <= 0.3 for label, x, y in stored)
             ]
+            hits = self._plausible(hits)
             if spec.relation:
                 anchor = self.landmarks[spec.relation_to]
                 hits = [h for h in hits if relation_holds(spec, h, anchor)]
@@ -585,6 +619,19 @@ class AgentLoop:
         parts = [self._in_view()] if self.pending else []
         parts += [f"{len(hits)} candidates for {name}" for name, hits in self.ambiguous.items()]
         return "; ".join(parts) if parts else "no target in view"
+
+    def _plausible(self, hits):
+        """With size_check on, drop a sighting whose measured size cannot be the thing named (plan 10.4)."""
+        if not self.size_check:
+            return hits
+        kept = []
+        for hit in hits:
+            if size_plausible(hit["label"], hit.get("width_m"), hit.get("height_m")):
+                kept.append(hit)
+            else:
+                self._log("rejected", reason=DEPTH_SIZE_IMPLAUSIBLE,
+                          message=f'{hit["label"]} measures {hit["width_m"]:.2f} x {hit["height_m"]:.2f} m')
+        return kept
 
     def _closer_look(self, sighting, pose):
         """Move to a point APPROACH_STANDOFF_M in front of a far sighting, then look again from there (once)."""

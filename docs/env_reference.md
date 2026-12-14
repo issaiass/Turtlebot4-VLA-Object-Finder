@@ -7,10 +7,11 @@ recreate the container that uses it (`docker compose ... up -d --force-recreate 
 
 | Variable | Default | What it does | Used by | Needed? |
 |---|---|---|---|---|
+| `DEPTH_SIZE_CHECK` | 0 | 1 refuses a sighting whose measured size cannot be the thing named (plan 10.4, docs/depth_tools.md). | gateway | optional |
 | `ROS_DOMAIN_ID` | 77 | Separates this ROS network from other ROS apps on the LAN. | all ROS containers | change if another ROS app runs here |
 | `INFERENCE_MEMORY` | 6g | Memory limit for the model server. | inference | only if the PC has less RAM |
 | `SIMULATION_MEMORY` | 1536m | Memory limit for the Gazebo simulator. | simulation | only if it runs out |
-| `APPLICATION_MEMORY` | 1g | Memory limit for the robot application. | application | only if it runs out |
+| `APPLICATION_MEMORY` | 2g | Memory limit for the robot application. With 1g the agent bridge was killed during missions (the container reached 0.9 to 1.0 GiB; 2g ran 18 missions, peak 1.03 GiB). | application | only if it runs out |
 | `DEPTH_LAYER` | true | Adds depth-camera obstacles to the Nav2 costmap. `false` turns it off. | application | no |
 | `WEB_PORT` | 8000 | Port of the robot-side web service (inside the robot PC). | application | no |
 | `VLM_MODEL` | qwen3-vl:4b-instruct | Vision-language model that looks at the camera. Must be a model you have pulled. | application, inference | yes, check the tag |

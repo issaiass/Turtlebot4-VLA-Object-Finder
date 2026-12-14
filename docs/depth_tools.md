@@ -1,0 +1,89 @@
+# Depth as agent tools, a size check, and a depth-based side view
+
+Three read-only tools the agent can use, a check that refuses a sighting of the wrong size, and a choice of which side to
+look from when a nearer surface hides part of a candidate. Code: `vlm_nav/depth_tools.py` (numpy only), wired in
+`agent_actions.py`, `agent_loop.py`, `robot_agent.py`, `agent_bridge.py` and `agent_client.py`.
+
+## The tools
+
+| Action | Arguments | Answer to the model |
+|---|---|---|
+| `measure_distance` | none | "2.50 m to what is ahead", or "nothing measurable ahead". The nearest tenth of the strip 40 pixels above the centre row and 20 either side: the floor in front of the robot is not "something ahead", and a thing lower than the camera (0.244 m) is not seen. |
+| `check_clearance` | `meters` 0.2 to 3 | "the way ahead is clear for 1.5 m" or "blocked: something 1.20 m ahead, within 2 m". The strip is as wide as the robot (radius 0.33 m plus 5 cm) and the points that count are 8 cm to 1.2 m above the floor, in the base frame, so a low box is found. "unknown" when the image has no valid depth: it is never called clear then. |
+| `query_3d_map` | `label` | The 3D objects with that label (docs/objects3d.md), nearest first, with position, height, distance and how often they were seen. |
+
+They only read the sensors: the robot does not move, so none of them waits for the operator's approval. Each is also
+available on the agent bridge (`GET /depth/distance`, `/depth/clearance?meters=`, `/depth/objects?label=`; token needed).
+
+**They are off by default.** The operating envelope (`envelope.yaml`, approved limits) lists the actions the agent may use,
+and these three are not in it. The model is offered a tool, and the loop accepts it, only when the envelope lists it and
+the robot can do it. Adding them to `envelope.yaml` is a decision about the approved limits and is yours; nothing here
+changes the benchmark until then.
+
+## The size check before "found"
+
+`size_plausible(label, width_m, height_m)` compares the measured box (docs/objects3d.md) with generous bounds for chair,
+barrel, box, crate and cone (`SIZE_BOUNDS`); words with no bounds always pass. A sighting outside them is refused, with
+the reason code `DEPTH_SIZE_IMPLAUSIBLE`, before it can be stored. Off by default: set `DEPTH_SIZE_CHECK=1` in `.env` and
+recreate the gateway. The bounds were chosen from the simulated objects and ordinary sizes, not measured on many sightings,
+and the benchmark was not run with the check on.
+
+## The depth-based side view
+
+When a candidate is refused and the better view is "from the side", `_side_look` now looks at the depth in the candidate's
+box. If a nearer surface covers one side of it (`occluder_side`), the viewpoint on the other side comes first
+(`far_side_first`): stepping away from the nearer surface moves it off the object. Otherwise the order is as before.
+
+Checked offline on the 414 synthetic frames of docs/synthetic_occlusion.md that have a partly hidden chair with the
+box clearly to one side (|lateral| of 0.1 m or more): the side is right in 230, not decided in 184 (the nearer surface is not
+one-sided), and wrong in 0.
+
+## Checked in simulation (2026-12-13)
+
+`scripts/dev/depth_tools_probe.py` puts a 6 m wide panel and a low box (0.4 x 0.4 x 0.25 m) at 0.6 to 6 m from the camera
+with `gz service`, and asks the bridge. Result and table: `artifacts/benchmark/depth-tools-2026-12-13/`.
+- `measure_distance`: within 2 mm of the true distance at every distance (the simulated depth is exact, docs/depth_accuracy.md). The low box at 6 m is not seen
+  above the floor line: the answer is "nothing measurable", as designed.
+- `check_clearance` at 0.5, 1, 2 and 3 m: all 56 answers (2 objects, 7 distances, 4 lengths) match whether the object is
+  nearer than the asked length; the nearest point is reported as the forward distance from the base (distance - 0.06 m).
+- Unit tests: `test_depth_tools.py` (22).
+
+## Benchmark with the tools offered and the size check on (2026-12-13)
+
+Six scenarios, three trials each, through the gateway (`benchmark_live.py`), with the three tools listed in the envelope of the
+running container and `DEPTH_SIZE_CHECK=1`. Result: `artifacts/benchmark/depth-tools-live-2026-12-13/`. **16 of 18 trials
+passed** (the last full benchmark was 18 of 18 on 2026-12-05; position errors 0.10 to 0.42 m, limit 0.5 m).
+
+| Scenario | Passed | Seconds per trial | Error (m) |
+|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 423, 77, 84 | 0.32, 0.27, 0.32 |
+| woman-sitting-on-chair | 3 of 3 | 866, 760, 611 | 0.30, 0.28, 0.42 |
+| orange-cone-mid | 3 of 3 | 306, 409, 438 | 0.22, 0.28, 0.10 |
+| yellow-box-far | 1 of 3 | 438 (paused), 600, 1794 (paused) | -, 0.32, - |
+| green-crate-remote | 3 of 3 | 278, 31, 31 | 0.32, 0.40, 0.40 |
+| red-chair-second-layout | 3 of 3 | 362, 392, 107 | 0.30, 0.41, 0.22 |
+
+- **The model never used a depth tool** in the 18 missions (0 calls; 99 looks, 80 search steps, 16 remembers, 22 zone drives),
+  and the size check never refused a sighting. So this run says that offering the tools and checking sizes did not break the
+  easy cases; it says nothing about how well the model uses the tools.
+- **The two failures** are both `yellow-box-far`. Trial 1: after "yellow box in view at (5.8, -0.9)" the model chose `stop`
+  instead of `remember`, and the mission paused. Trial 3: navigation failures ("viewpoint unreachable") and the 40-step limit
+  (43 steps, 1794 s). I do not know whether the extra line in the prompt that names the tools caused the `stop`: there is no control with
+  this scenario and the tools off. One control trial of `blue-barrel-near` with everything off passed (0.27 m, 408 s).
+- **Setup that was needed:** the application container ran with 2 GiB and run recording off. With the 1 GiB default, the agent bridge
+  was killed (signal 9) in the first 7 missions, with the container at 890 to 950 MiB; recording off alone did not help. That is
+  a finding about the stack, not about 10.4 (plan 29-E.3). `envelope.yaml` and `.env` in the repository were not changed.
+
+## Control run (2026-12-14)
+
+`yellow-box-far`, 3 trials, the same setup (2 GiB, recording off) but the tools not listed and the size check off:
+**3 of 3 passed** (574, 634, 483 s; errors 0.32, 0.40, 0.41 m). Result: `artifacts/benchmark/control-yellow-box-2026-12-14/`.
+With the tools on it was 1 of 3. Three trials against three cannot separate a cause from the simulator's run-to-run spread
+(this scenario took 31 to 709 s on 2026-12-05), so it is a warning and not a finding. The two failures differ: one is a
+model answer (`stop`), which the added prompt line could plausibly change; the other is a navigation failure with the step limit, which the
+tools do not touch. The tools stay off by default, which is the safe state. To tell, run this scenario 10 or more times with each setting.
+
+## Not done
+- A larger comparison of the tools on and off (see the control run).
+- No live run of the side view (a partly hidden chair met by the robot); only the offline check above.
+- Real camera noise: needs 10.5. A real depth image has holes and noise that this simulation does not.

@@ -8,6 +8,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# Run recordings hold camera frames that are not blurred (docs/run_recording.md): never committed, wherever they are
+*.mcap
 # Run outputs stay local, except the published benchmark results (plan task 11.5): JSON and Markdown only.
 # Debug zips and logs hold mission data and are never committed.
 artifacts/*
@@ -27,6 +29,11 @@ artifacts/benchmark/*
 !artifacts/benchmark/owl-2026-12-12/
 !artifacts/benchmark/occlusion-2026-12-13/
 !artifacts/benchmark/model-latency-2026-12-13/
+!artifacts/benchmark/depth-accuracy-2026-12-13/
+!artifacts/benchmark/depth-tools-2026-12-13/
+!artifacts/benchmark/depth-tools-live-2026-12-13/
+!artifacts/benchmark/control-2026-12-13/
+!artifacts/benchmark/control-yellow-box-2026-12-14/
 artifacts/benchmark/full-v2-1/*
 artifacts/benchmark/full-live-4-final/*
 artifacts/benchmark/full-v2-2-final/*
@@ -41,6 +48,11 @@ artifacts/benchmark/confidence-2026-12-12/*
 artifacts/benchmark/owl-2026-12-12/*
 artifacts/benchmark/occlusion-2026-12-13/*
 artifacts/benchmark/model-latency-2026-12-13/*
+artifacts/benchmark/depth-accuracy-2026-12-13/*
+artifacts/benchmark/depth-tools-2026-12-13/*
+artifacts/benchmark/depth-tools-live-2026-12-13/*
+artifacts/benchmark/control-2026-12-13/*
+artifacts/benchmark/control-yellow-box-2026-12-14/*
 !artifacts/benchmark/full-v2-1/*.json
 !artifacts/benchmark/full-v2-1/*.md
 !artifacts/benchmark/full-live-4-final/*.json
@@ -75,7 +87,18 @@ artifacts/benchmark/model-latency-2026-12-13/*
 !artifacts/benchmark/occlusion-2026-12-13/occlusion.md
 # Model latency and memory (plan 29-E)
 !artifacts/benchmark/model-latency-2026-12-13/model_latency.json
+# Depth error against known distances (plan 10.3)
+!artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.json
+!artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.md
+# Depth tools against known distances (plan 10.4)
+!artifacts/benchmark/depth-tools-2026-12-13/depth_tools.json
+!artifacts/benchmark/depth-tools-2026-12-13/depth_tools.md
+!artifacts/benchmark/depth-tools-live-2026-12-13/*.json
+!artifacts/benchmark/control-2026-12-13/*.json
+!artifacts/benchmark/control-yellow-box-2026-12-14/*.json
 .venv/
+# OWLv2 comparison only (plan 34-OV): torch and CUDA, about 6 GB
+.venv-owl/
 certs/
 # Keys and certificates saved anywhere, not only in certs/
 *.pem

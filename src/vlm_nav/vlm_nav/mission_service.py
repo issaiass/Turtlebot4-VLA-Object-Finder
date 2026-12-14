@@ -12,6 +12,7 @@ import functools
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 import threading
 import uuid
@@ -358,6 +359,7 @@ class MissionService:
                 agent_executor, mission.goal, approve=ask_operator if mission.approve_actions else None,
                 correction=take_correction, ask_sighting=ask_sighting if mission.sighting_policy == "ask" else None,
                 tracer=self.tracer, mission_id=mission.id,
+                size_check=os.environ.get("DEPTH_SIZE_CHECK", "0") == "1",  # plan 10.4, off unless chosen
             )
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 

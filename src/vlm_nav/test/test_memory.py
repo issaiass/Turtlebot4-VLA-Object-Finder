@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import os
 
 import numpy as np
@@ -6,6 +7,11 @@ import pytest
 
 from vlm_nav.memory import Landmark, LandmarkStore, OperatorNotes, PhotoMemory, mem0_config
 from vlm_nav.reasons import RejectedInput
+
+needs_qdrant = pytest.mark.skipif(
+    importlib.util.find_spec("qdrant_client") is None,
+    reason="qdrant_client is in the search image, not in the ROS image",
+)
 
 
 def landmark(name, x=1.0, y=2.0, t=1.0):
@@ -51,6 +57,7 @@ def write(path, text):
     return path
 
 
+@needs_qdrant
 def test_photo_search_returns_the_matching_photo_with_exact_payload(tmp_path):
     from qdrant_client import QdrantClient
 
@@ -67,6 +74,7 @@ def test_photo_search_returns_the_matching_photo_with_exact_payload(tmp_path):
     assert hits[0]["sha256"] == "deadbeef" and hits[0]["pose"] == [1.0, 2.0, 0.0]
 
 
+@needs_qdrant
 def test_search_on_an_empty_memory_returns_nothing(tmp_path):
     from qdrant_client import QdrantClient
 

@@ -1,0 +1,13 @@
+# Pinned versions of the separate venv that runs scripts/runtime/owl_benchmark.py (plan 34-OV), made on 2026-12-12.
+# A separate venv in the project folder (.venv-owl, git-ignored): not the project .venv and not the ROS image, because
+# torch with CUDA is about 6 GB and it changes huggingface-hub.
+#   uv venv .venv-owl --python 3.12 && uv pip install --python .venv-owl/bin/python -r scripts/runtime/requirements-owl.txt
+torch==2.15.0
+torchvision==0.29.2
+transformers==5.27.1
+tokenizers==0.23.3
+huggingface-hub==2.7.0
+safetensors==0.8.0
+pillow==13.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95

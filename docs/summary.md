@@ -18,10 +18,12 @@ before anything moves. Nothing was trained or fine-tuned for this project.
 |---|---|
 | Benchmark, 2026-12-05 | **18 of 18** trials passed: 6 scenarios, 3 trials each. A trial passes when the stored position is within 0.5 m of the truth. Errors 0.00 to 0.47 m. |
 | Free-form instructions, 2026-12-07 | **18 of 18** again, on the second attempt. The first run failed on the seated-person scenario; one posture-word fix followed. |
+| Depth tools offered and size check on, 2026-12-13 | **16 of 18** trials passed; both failures in one scenario (`yellow-box-far`, 1 of 3), which passed 3 of 3 in a control with both off. The model used no depth tool. Too few trials to attribute the failures. |
 | Earlier, 2026-12-03 | 16 of 18, both failures from the robot getting stuck near an obstacle. Later builds (depth obstacle layer and other changes) passed 18 of 18. |
 | Model reply time | 0.30 to 0.34 s mean on the test GPU |
 | Stop (drive at 0.2 m/s, 8 trials) | Stop latency 0.43 to 0.54 s; distance covered 0.05 to 0.07 m (simulation) |
-| Tests | About 750 test functions. CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
+| Tests | About 940 test functions (1,393 cases with the parametrised ones, 2026-12-13). CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
+| Depth error against known distances | Square-on within 2 mm to 7 m in simulation (the simulated sensor has no noise); real camera error is not measured. |
 
 ## Engineering highlights
 

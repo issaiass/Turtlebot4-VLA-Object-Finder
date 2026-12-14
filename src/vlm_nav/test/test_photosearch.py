@@ -1,6 +1,7 @@
 """Photo search over mission records and robot photos (plan section 21, phase B). A fake embedder, no model."""
 
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 
@@ -10,6 +11,11 @@ import pytest
 from vlm_nav import photosearch
 from vlm_nav.reasons import DEPTH_INVALID
 from vlm_nav.observability import Journal
+
+needs_qdrant = pytest.mark.skipif(
+    importlib.util.find_spec("qdrant_client") is None,
+    reason="qdrant_client is in the search image, not in the ROS image",
+)
 
 
 class FakeEmbed:
@@ -125,6 +131,7 @@ def test_collecting_writes_nothing_and_skips_an_unreadable_record(world):
     assert before == sorted((str(p), p.stat().st_mtime_ns) for p in [*store.rglob("*"), *robot.rglob("*")])
 
 
+@needs_qdrant
 def test_sync_adds_each_photo_once_and_image_search_survives_a_restart(world, tmp_path):
     photos = collect(world)
     with photosearch.open_memory(index=tmp_path / "index", embed=FakeEmbed()) as memory:
@@ -137,6 +144,7 @@ def test_sync_adds_each_photo_once_and_image_search_survives_a_restart(world, tm
     assert answer["results"][0]["score"] >= answer["results"][1]["score"]
 
 
+@needs_qdrant
 def test_a_changed_verdict_renews_the_entry_without_a_second_one(world, tmp_path):
     with photosearch.open_memory(index=tmp_path / "index", embed=FakeEmbed()) as memory:
         photosearch.sync(memory=memory, photos=collect(world))
@@ -147,6 +155,7 @@ def test_a_changed_verdict_renews_the_entry_without_a_second_one(world, tmp_path
     assert stored[str(world[1] / "blue_barrel_0003.png")]["verdicts"] == {"blue barrel": "confirmed"}
 
 
+@needs_qdrant
 def test_a_photo_that_differs_from_its_record_is_flagged_and_not_added(world, tmp_path):
     path = world[1] / "red_chair_0001.png"
     path.write_bytes(b"1 1 other")
@@ -157,6 +166,7 @@ def test_a_photo_that_differs_from_its_record_is_flagged_and_not_added(world, tm
     assert done["added"] == 3 and done["skipped"][0][0] == str(path)
 
 
+@needs_qdrant
 def test_image_search_for_a_label_never_detected_says_so(world, tmp_path):
     with photosearch.open_memory(index=tmp_path / "index", embed=FakeEmbed()) as memory:
         photosearch.sync(memory=memory, photos=collect(world))

@@ -116,9 +116,17 @@ E(
         ("Back-out checks low obstacles (built, checked parked)", D),
         ("Driving test of the back-out", D),
     )
-    + t("10.2 Detections as 3D map objects", P)
-    + t("10.3 Depth accuracy study", P)
-    + t('10.4 Depth as agent tools, next-best-view, depth check before "found"', P)
+    + t("10.2 Detections as 3D map objects", D)
+    + t("10.3 Depth accuracy study", D)
+    + t(
+        '10.4 Depth as agent tools, next-best-view, depth check before "found"', P,
+        ("Three read-only depth tools (off until the envelope lists them)", D),
+        ("Size check before found (off unless DEPTH_SIZE_CHECK=1)", D),
+        ("Depth-based side view for a partly hidden candidate", D),
+        ("Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool", D),
+        ("Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute)", D),
+        ("A larger on and off comparison, and a run where the model uses the tools", P),
+    )
     + t("10.5 Real OAK-D recording and replay", P),
 )
 E(

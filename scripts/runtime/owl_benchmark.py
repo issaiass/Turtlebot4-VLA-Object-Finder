@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """OWLv2 against the VLM on the labelled frames (plan 34-OV.1 and 34-OV.2).
 
-Run with the separate venv that has torch and transformers (not the project .venv):
-  /home/issaiass/venvs/owl/bin/python scripts/runtime/owl_benchmark.py --out artifacts/benchmark/owl-2026-12-12
+Run with the separate venv .venv-owl (torch and transformers; see requirements-owl.txt), not the project .venv:
+  .venv-owl/bin/python scripts/runtime/owl_benchmark.py --out artifacts/benchmark/owl-2026-12-12
 
 For each of the 26 frames of artifacts/labelled it asks OWLv2 for "a red chair" and records the best score and the time
 (after a warm-up). Truth is attribute_eval.json. The VLM column comes from artifacts/benchmark/confidence-2026-12-12.

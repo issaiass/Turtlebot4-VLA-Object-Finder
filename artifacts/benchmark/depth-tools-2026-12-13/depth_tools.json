@@ -1,0 +1,401 @@
+{
+ "pose": [
+  -3.0,
+  -1.0,
+  90.0
+ ],
+ "rows": [
+  {
+   "object": "panel",
+   "camera_distance_m": 0.6,
+   "base_forward_m": 0.54,
+   "measure_distance_m": 0.5981631278991699,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": false,
+     "nearest_m": 0.5380128578186036,
+     "expected_clear": false
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 0.5380128578186036,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 0.5380128578186036,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 1.0,
+   "base_forward_m": 0.94,
+   "measure_distance_m": 0.9981927871704102,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": false,
+     "nearest_m": 0.9381058529853821,
+     "expected_clear": false
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 0.9381058529853821,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 0.9381058529853821,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 1.5,
+   "base_forward_m": 1.44,
+   "measure_distance_m": 1.4982308149337769,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 1.4382193759918211,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 1.4382193759918211,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 2.0,
+   "base_forward_m": 1.94,
+   "measure_distance_m": 1.9982686042785645,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 1.938275189781189,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 1.938275189781189,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 3.0,
+   "base_forward_m": 2.94,
+   "measure_distance_m": 2.998345136642456,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 2.9382721141815185,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 4.0,
+   "base_forward_m": 3.94,
+   "measure_distance_m": 3.9984209537506104,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    }
+   }
+  },
+  {
+   "object": "panel",
+   "camera_distance_m": 6.0,
+   "base_forward_m": 5.94,
+   "measure_distance_m": 5.998572826385498,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 0.6,
+   "base_forward_m": 0.54,
+   "measure_distance_m": 0.5981162548065185,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": false,
+     "nearest_m": 0.5378747002124786,
+     "expected_clear": false
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 0.5378747002124786,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 0.5378747002124786,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 1.0,
+   "base_forward_m": 0.94,
+   "measure_distance_m": 0.9981149911880494,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": false,
+     "nearest_m": 0.9378702060222626,
+     "expected_clear": false
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 0.9378702060222626,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 0.9378702060222626,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 1.5,
+   "base_forward_m": 1.44,
+   "measure_distance_m": 1.4981130719184876,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 1.437864632987976,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 1.437864632987976,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 2.0,
+   "base_forward_m": 1.94,
+   "measure_distance_m": 1.998110294342041,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": false,
+     "nearest_m": 1.937849517250061,
+     "expected_clear": false
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 1.937849517250061,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 3.0,
+   "base_forward_m": 2.94,
+   "measure_distance_m": 2.998109722137451,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": false,
+     "nearest_m": 2.9378583864212033,
+     "expected_clear": false
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 4.0,
+   "base_forward_m": 3.94,
+   "measure_distance_m": 3.9981098890304567,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    }
+   }
+  },
+  {
+   "object": "low box",
+   "camera_distance_m": 6.0,
+   "base_forward_m": 5.94,
+   "measure_distance_m": null,
+   "clearance": {
+    "0.5": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "1.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "2.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    },
+    "3.0": {
+     "clear": true,
+     "nearest_m": null,
+     "expected_clear": true
+    }
+   }
+  }
+ ]
+}

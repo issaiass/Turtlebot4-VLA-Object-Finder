@@ -20,7 +20,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 7 | Reports and email | an operator, I want a PDF report I can email | **Done** | 1 | 0 | 0 |
 | 8 | Containers and docs | a new user, I want it to run from a clean checkout with Docker | **Done** | 1 | 0 | 0 |
 | 9 | Observability | an operator, I want to see why an input was rejected | **In progress** | 2 | 1 | 0 |
-| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 8 | 4 | 0 |
+| 10 | Depth camera upgrade | an operator, I want the robot to avoid and measure what the lidar cannot see | **In progress** | 15 | 2 | 0 |
 | 11 | Reproducible benchmark and CI | a reviewer, I want results I can reproduce | **Done** | 5 | 0 | 0 |
 | R | Reliability items | an operator, I want known failures fixed | **Done** | 10 | 0 | 0 |
 | 20 | Run index in SQLite | an operator, I want to search and compare past runs | **Done** | 12 | 0 | 1 |
@@ -32,7 +32,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 26 | Foxglove reviewer layout | a reviewer, I want to inspect the robot in a standard tool | **In progress** | 5 | 1 | 0 |
 | 27 | Web-for-robotics practices | an owner, I want roles, audit, privacy and accessibility | **Done** | 19 | 0 | 0 |
 | 28 | Agent path hardening | an owner, I want the agent limited to a safe envelope | **Done** | 7 | 0 | 0 |
-| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **In progress** | 8 | 1 | 2 |
+| 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **In progress** | 9 | 1 | 2 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
 | 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
@@ -41,7 +41,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **200** | **16** | **43** |
+| | **Total (lowest-level items)** | | | **208** | **14** | **43** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -141,9 +141,14 @@ As an operator, I want the robot to avoid and measure what the lidar cannot see.
 | 10.1 Depth obstacle layer | Benchmark with the layer: 18/18 | Done |
 | 10.1 Depth obstacle layer | Back-out checks low obstacles (built, checked parked) | Done |
 | 10.1 Depth obstacle layer | Driving test of the back-out | Done |
-| 10.2 Detections as 3D map objects | - | Pending |
-| 10.3 Depth accuracy study | - | Pending |
-| 10.4 Depth as agent tools, next-best-view, depth check before "found" | - | Pending |
+| 10.2 Detections as 3D map objects | - | Done |
+| 10.3 Depth accuracy study | - | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | Three read-only depth tools (off until the envelope lists them) | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | Size check before found (off unless DEPTH_SIZE_CHECK=1) | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | Depth-based side view for a partly hidden candidate | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | Benchmark with the tools offered and the check on: 16 of 18 passed, the model used no tool | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | Control run of yellow-box-far, tools off: 3 of 3 passed (on: 1 of 3; too few trials to attribute) | Done |
+| 10.4 Depth as agent tools, next-best-view, depth check before "found" | A larger on and off comparison, and a run where the model uses the tools | Pending |
 | 10.5 Real OAK-D recording and replay | - | Pending |
 
 ## Epic 11: Reproducible benchmark and CI (Done)
@@ -356,6 +361,7 @@ As a developer, I want runs recorded and moved objects remembered.
 | 29.3 Simulation-to-hardware test record | 29-V.2 Fill it with the existing simulation runs; add the real-camera run when task 10.5 is done | Pending |
 | 29.4 Edge inference | 29-E.1 Record model latency and memory on the project's machine (partly in validation) | Done |
 | 29.4 Edge inference | 29-E.2 Decide later whether an on-robot computer is worth testing | Later / optional |
+| 29.4 Edge inference | 29-E.3 Decide the memory limit of the application container: with 1 GiB the agent bridge was killed (signal 9) in 7 of 7 missions on 2026-12-13, with the container at 890 to 950 MiB; with 2 GiB, 18 of 18 missions ran (peak 1.03 GiB). | Done |
 
 ## Epic 30: Navigation practices (Done)
 

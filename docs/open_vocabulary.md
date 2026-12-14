@@ -5,11 +5,21 @@ Question: could a small open-vocabulary detector screen frames, so the VLM only 
 ## Method
 
 - Detector: OWLv2 base, `google/owlv2-base-patch16-ensemble` (about 0.6 GB), query "a photo of a red chair", best box score per
-  frame, on the RTX 5070 after three warm-up passes. Installed in its own venv (`/home/issaiass/venvs/owl`, torch and
+  frame, on the RTX 5070 after three warm-up passes. Installed in its own venv (`.venv-owl`, torch and
   transformers), not in the project: `scripts/runtime/owl_benchmark.py`.
 - Frames: the 26 labelled frames of `artifacts/labelled` (11 with a red chair, 15 without; truth from `attribute_eval.json`),
   the same as `docs/confidence_calibration.md`. Results: `artifacts/benchmark/owl-2026-12-12/owl.json`.
 - VLM: the mission classification prompt, frame counted as found when two of three answers are at 0.75 or more.
+
+## Reproducing it
+
+The venv is `.venv-owl` in the project folder (git-ignored and left out of the Docker build context), separate from the project
+`.venv` on purpose: it adds torch with CUDA (about 6 GB) and changes `huggingface-hub`. Make it from the pinned versions in
+`scripts/runtime/requirements-owl.txt`:
+`uv venv .venv-owl --python 3.12 && uv pip install --python .venv-owl/bin/python -r scripts/runtime/requirements-owl.txt`,
+then run `scripts/runtime/owl_benchmark.py` with `.venv-owl/bin/python`. The weights (about 0.6 GB) download
+from Hugging Face on the first run. A container was considered and not built (plan 34.9, later option): it would only
+pay off if OWLv2 or another heavy detector were adopted, or if others needed to rerun the comparison.
 
 ## Results
 

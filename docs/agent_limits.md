@@ -26,6 +26,10 @@ drive goals must lie in, speed limits, allowed actions, and the step, time, sear
 - While running, the agent loop refuses an action outside the list, and the robot refuses a drive goal outside the
   area. Speeds are checked at start only: a Nav2 parameter changed on a running system is not detected.
 - It also holds the base's acceleration limits (0.4 m/s^2 and 0.6 rad/s^2, measured: [identification.md](identification.md)); the agent does not run if the Nav2 velocity smoother asks for more.
+- The three depth tools (`measure_distance`, `check_clearance`, `query_3d_map`, plan 10.4) are read-only and are not in
+  `envelope.yaml`, so by default the agent cannot use them. Listing them is a change to the approved actions and needs the owner's decision
+  ([depth_tools.md](depth_tools.md)).
+- The application container's memory limit (`APPLICATION_MEMORY`) is 2 GiB since 2026-12-14; at 1 GiB the agent bridge was killed during missions.
 - Fixed-route missions do not use the agent and are not covered by this file.
 - All checks and their gaps: [safety_monitor.md](safety_monitor.md).
 
