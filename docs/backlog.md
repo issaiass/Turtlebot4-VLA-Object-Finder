@@ -1,7 +1,7 @@
 # Backlog by status
 
 Made by `scripts/dev/make_backlog.py`; [plan.md](plan.md) stays the source of truth.
-Epics 20 to 36 are read from the task tables of the plan, so their status follows it.
+Epics 20 to 41 are read from the task tables of the plan, so their status follows it.
 Epics 1 to 12, R and 19, and every user story, are written in the script, because the plan does
 not hold them as tables: edit them there. A test (`test_backlog.py`) fails when this file differs
 from what the script makes from the plan, so run `python3 scripts/dev/make_backlog.py` after a
@@ -13,7 +13,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 |---|---|---|---|---|---|---|
 | 1 | Baseline and measurement | a developer, I want measured baselines so that changes can be compared | **Done** | 1 | 0 | 0 |
 | 2 | Mission core and reasoning (with 2.3) | an operator, I want to give a task and have the robot carry it out | **Done** | 2 | 0 | 0 |
-| 3 | Audio and WebRTC | an operator, I want to speak my task in Spanish or English | **Done** | 4 | 0 | 0 |
+| 3 | Audio and voice | an operator, I want to speak my task in Spanish or English | **Done** | 4 | 0 | 0 |
 | 4 | Waypoint validation and perception accuracy | an operator, I want invalid stops refused and detections I can trust | **Done** | 4 | 0 | 0 |
 | 5 | Security | an owner, I want only authorised people on my network to command the robot | **Done** | 1 | 0 | 0 |
 | 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **Done** | 4 | 0 | 0 |
@@ -35,13 +35,18 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Done** | 10 | 0 | 2 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
-| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 8 | 0 | 5 |
+| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 8 | 4 | 4 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Done** | 9 | 0 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Done** | 11 | 0 | 9 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
+| 37 | Localization accuracy and recovery | a developer, I want localization error and recovery measured | **Pending** | 0 | 9 | 0 |
+| 38 | Live updates on the operator page | an operator, I want the page to show changes as they happen | **Pending** | 0 | 4 | 0 |
+| 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **Pending** | 0 | 9 | 0 |
+| 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Pending** | 0 | 3 | 0 |
+| 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **221** | **1** | **44** |
+| | **Total (lowest-level items)** | | | **221** | **33** | **43** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -60,7 +65,7 @@ As an operator, I want to give a task and have the robot carry it out.
 | Mission state machine and tools, simulated route with PDF | - | Done |
 | 2.3 Agent through the gateway | - | Done |
 
-## Epic 3: Audio and WebRTC (Done)
+## Epic 3: Audio and voice (Done)
 
 As an operator, I want to speak my task in Spanish or English.
 
@@ -404,7 +409,7 @@ As an operator, I want good routes and replanning.
 | 31.6 Cost-aware routing with zones | - | Later / optional |
 | 31.7 Explaining a route to the operator | - | Later / optional |
 
-## Epic 32: Robot control practices (Done)
+## Epic 32: Robot control practices (In progress)
 
 As an owner, I want the robot to stop safely when control is lost.
 
@@ -419,8 +424,11 @@ As an owner, I want the robot to stop safely when control is lost.
 | 32.2 Robot model identification | 32-I.3 Repeat on hardware when task 10.5 or section 19 hardware work exists | Later / optional |
 | 32.3 Deadman switch for manual drive | 32-D.1 Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Done |
 | 32.3 Deadman switch for manual drive | 32-D.2 Test: a manual drive command stops when the release event is missed or the page is closed | Done |
+| 32.5 Controller comparison | 32-C.1 Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Pending |
+| 32.5 Controller comparison | 32-C.2 Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Pending |
+| 32.5 Controller comparison | 32-C.3 Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Pending |
+| 32.5 Controller comparison | 32-C.4 Record the report and state which controller the project uses and why; change the default only if the numbers support it | Pending |
 | 32.4 Safety-rated speed by distance | - | Later / optional |
-| 32.5 Controller comparison | - | Later / optional |
 | 32.6 Real-time timing | - | Later / optional |
 | 32.7 Learned controllers | - | Later / optional |
 
@@ -497,6 +505,69 @@ As an operator, I want to type any sentence and name any object.
 | 36.7 Phase E: a changed scene | 36-E.1 A short guide: how to add objects to the world, zones to `zones.yaml`, and a map, and which files then change (none in `src/` for zones and objects) | Done |
 | 36.7 Phase E: a changed scene | 36-E.2 Test: a second zone file and a second world, nothing else changed; the sentence set is re-run with that file and the prompt, the zone check and the envelope follow it | Done |
 | 36.7 Phase E: a changed scene | 36-E.3 Re-run the 18-trial benchmark; it must stay at 18 of 18, or the change is not kept | Done |
+
+## Epic 37: Localization accuracy and recovery (Pending)
+
+As a developer, I want localization error and recovery measured.
+
+| Task | Subtask | Status |
+|---|---|---|
+| 37.1 SLAM and localization accuracy report | 37-A.1 Fixed routes, including one that returns to its start so a loop can close; record the true pose, the SLAM pose and the AMCL pose on each run | Pending |
+| 37.1 SLAM and localization accuracy report | 37-A.2 Script for absolute trajectory error (ATE) and relative pose error (RPE) against the true pose, with unit tests | Pending |
+| 37.1 SLAM and localization accuracy report | 37-A.3 Report over several runs: ATE and RPE for SLAM and AMCL, map error against the world, and the effect of loop closure; limits stated | Pending |
+| 37.2 Kidnapped-robot test | 37-K.1 Script that moves the robot in the simulator to a new pose without telling the localization | Pending |
+| 37.2 Kidnapped-robot test | 37-K.2 Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Pending |
+| 37.2 Kidnapped-robot test | 37-K.3 Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Pending |
+| 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.1 Switch to let Nav2 use the EKF pose, off by default, with one owner for each transform | Pending |
+| 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.2 Same routes with the switch off and on: pose error, goal error and failed drives; keep it only if the numbers support it | Pending |
+| 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.3 AprilTag correction while the robot drives: corrections accepted and refused, and pose error before and after | Pending |
+
+## Epic 38: Live updates on the operator page (Pending)
+
+As an operator, I want the page to show changes as they happen.
+
+| Task | Subtask | Status |
+|---|---|---|
+| Tasks | 38-L.1 Gateway route that streams mission events, status and robot pose as server-sent events, behind the same PIN session and roles, with a limit on open streams | Pending |
+| Tasks | 38-L.2 The page reads the stream, reconnects without losing events (last event number), and falls back to polling | Pending |
+| Tasks | 38-L.3 Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Pending |
+| Tasks | 38-L.4 Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Pending |
+
+## Epic 39: Browser end-to-end tests (Pending)
+
+As a developer, I want the page tested in a real browser.
+
+| Task | Subtask | Status |
+|---|---|---|
+| Tasks | 39-T.1 Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Pending |
+| Tasks | 39-T.2 Login: right PIN, wrong PIN, rate limit, expired session, logout | Pending |
+| Tasks | 39-T.3 Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Pending |
+| Tasks | 39-T.4 Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Pending |
+| Tasks | 39-T.5 Manual drive: it stops on release, on leaving the button and on page close | Pending |
+| Tasks | 39-T.6 Roles: a reviewer sees the data and has no control that changes anything | Pending |
+| Tasks | 39-T.7 Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Pending |
+| Tasks | 39-T.8 Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Pending |
+| Tasks | 39-T.9 Run the tests in CI | Pending |
+
+## Epic 40: OpenAPI description (Pending)
+
+As a reviewer, I want the gateway routes described in one file.
+
+| Task | Subtask | Status |
+|---|---|---|
+| Tasks | 40-O.1 OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Pending |
+| Tasks | 40-O.2 Test that fails when a route is missing from the file, or is in the file and not in the gateway | Pending |
+| Tasks | 40-O.3 Link it from the README | Pending |
+
+## Epic 41: TypeScript operator page (Pending)
+
+As a developer, I want typed page code that is checked before it runs.
+
+| Task | Subtask | Status |
+|---|---|---|
+| Tasks | 41-S.1 TypeScript build with strict checks, inside the container build and CI | Pending |
+| Tasks | 41-S.2 Convert the page scripts one at a time, starting with the map view; types for replies follow the OpenAPI file | Pending |
+| Tasks | 41-S.3 Browser tests of section 39 pass unchanged after the conversion | Pending |
 
 ## Epic 12: Showcase (In progress)
 

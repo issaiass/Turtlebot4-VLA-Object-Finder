@@ -38,7 +38,7 @@ E(
 )
 E(
     "3",
-    "Audio and WebRTC",
+    "Audio and voice",
     "an operator, I want to speak my task in Spanish or English",
     t(
         "3 Audio",
@@ -197,6 +197,11 @@ stories = {
     "33": ("Localization practices", "an operator, I want the robot to know where it is"),
     "34": ("Perception practices", "a developer, I want measured and monitored perception"),
     "36": ("Free-form instructions and any object", "an operator, I want to type any sentence and name any object"),
+    "37": ("Localization accuracy and recovery", "a developer, I want localization error and recovery measured"),
+    "38": ("Live updates on the operator page", "an operator, I want the page to show changes as they happen"),
+    "39": ("Browser end-to-end tests", "a developer, I want the page tested in a real browser"),
+    "40": ("OpenAPI description", "a reviewer, I want the gateway routes described in one file"),
+    "41": ("TypeScript operator page", "a developer, I want typed page code that is checked before it runs"),
 }
 
 
@@ -223,7 +228,7 @@ E(
 
 
 def parse_plan(plan):
-    """Epics 20 to 36, read from the task tables of the plan. [(id, name, story, rows)]"""
+    """Epics 20 to 41, read from the task tables of the plan. [(id, name, story, rows)]"""
     rows = {k: [] for k in stories}
     sec = group = None
     heads = []  # later options that have no task table
@@ -273,7 +278,7 @@ def build(plan):
         "# Backlog by status",
         "",
         "Made by `scripts/dev/make_backlog.py`; [plan.md](plan.md) stays the source of truth.",
-        "Epics 20 to 36 are read from the task tables of the plan, so their status follows it.",
+        "Epics 20 to 41 are read from the task tables of the plan, so their status follows it.",
         "Epics 1 to 12, R and 19, and every user story, are written in the script, because the plan does",
         "not hold them as tables: edit them there. A test (`test_backlog.py`) fails when this file differs",
         "from what the script makes from the plan, so run `python3 scripts/dev/make_backlog.py` after a",

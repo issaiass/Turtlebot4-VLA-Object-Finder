@@ -10,7 +10,7 @@ Status: proposed. No runtime behaviour has changed. This document is the only ch
 | Cloud | None. Inference runs locally through the Ollama and audio containers. No cloud API keys. |
 | Vision and classification | Qwen3-VL, served by Ollama, classifies the objects in each photo. |
 | Reasoning and planning | A local LLM served by Ollama turns the transcribed or typed mission into a plan. |
-| Voice input | Browser microphone sent over **WebRTC** to the gateway, then to Whisper for transcription. Spanish and English. |
+| Voice input | Browser microphone recorded with `MediaRecorder`, uploaded to the gateway over HTTPS, then sent to Whisper for transcription. Spanish and English. WebRTC was planned and not built (section 5). |
 | Translation | The transcript is translated to English by the LLM before planning. |
 | Spoken replies | Local text to speech (Piper) in the audio container. |
 | Navigation | Dynamic waypoints. The agent builds them, each is checked, then sent to Nav2. |
@@ -29,7 +29,7 @@ Status: proposed. No runtime behaviour has changed. This document is the only ch
 ## 3. Architecture
 
 ```text
-Phone or PC browser ── HTTPS + WebRTC (mic) ── LAN, PIN login
+Phone or PC browser ── HTTPS (mic clip upload) ── LAN, PIN login
         │
 application (ROS image) ── web gateway · mission service · navigator (Nav2) · report and email
         │                      │
@@ -80,10 +80,11 @@ the flow view (section 12).
 - Only validated waypoints reach Nav2. The navigator's single-goal action is extended to a
   route: a list of validated poses, executed in order, cancellable at any point.
 
-## 5. Voice path with WebRTC
+## 5. Voice path
 
-- **Capture.** The browser records the microphone and streams it over WebRTC. The gateway
-  receives the audio track. This is the requirement from the first request.
+- **Capture.** The browser records the microphone with `MediaRecorder` while the button is held and uploads the clip
+  to the gateway over HTTPS (`POST /api/voice/transcribe`). The first request asked for WebRTC; no WebRTC connection
+  was built.
 - **Transport.** Audio never goes to an external service. The gateway forwards each utterance to
   the audio container's `POST /transcribe` endpoint.
 - **Push to talk.** The operator holds the mic button, or Space on a PC. The audio is sent when
@@ -143,7 +144,7 @@ The current compose services and the proposed decision for each:
 |---|---|---|
 | `inference` | **keep** `inference` | It runs Ollama, and the name is used by the healthcheck, `workshop.sh`, and the docs. A rename adds churn with no gain. |
 | `simulation` | **keep** | Clear, and the name matches its role. |
-| `application` | **keep**, and extend | It already runs the navigator and web bridge. The mission service and the WebRTC gateway run here too, since they need ROS. |
+| `application` | **keep**, and extend | It already runs the navigator and web bridge. The mission service and the mission gateway run here too, since they need ROS. |
 | `mock` | **keep** | A mode for tests, without a model or Gazebo. |
 | `external` | **keep** | A mode for an existing ROS stack. |
 | (new) | `audio` | Whisper and Piper. Its own container, so the speech stack can change alone. |
@@ -243,7 +244,7 @@ file. This lets a bad input be reproduced in simulation, and then added to the r
 | **0. Plan** | This document. | Reviewed. |
 | **1. Baseline and measurement** | Run the existing tests and simulation unchanged. Record `ollama --version` and Qwen3-VL output in the pinned container. Measure how the model scales boxes (section 6). Record results in `docs/validation.md`. | Baseline recorded. Coordinate convention per tag measured (done, 2026-11-26). |
 | **2. Mission core and reasoning** | Mission schema and state machine. Tools `plan_route`, `navigate_to`, `detect`, `photo`, `classify`, `stop`, `go_home`, `report`. Route execution through Nav2. Reasoning LLM chosen and checked against the tool-call tests. Event schema defined. | Mock mission runs every state. A simulated mission completes with a PDF and a summary. |
-| **3. Audio container and WebRTC** | `audio` service with Whisper and Piper, CPU and GPU profiles. WebRTC capture and push to talk. Spanish and English tested. VRAM and latency measured with the reasoning model loaded. Optional: spoken plan read-back before approval, with the button as the only approval (section 5). | A spoken Spanish command gives the same mission as typed text. Latency and VRAM recorded. |
+| **3. Audio container and voice capture** | `audio` service with Whisper and Piper, CPU and GPU profiles. Browser capture and push to talk. Spanish and English tested. VRAM and latency measured with the reasoning model loaded. Optional: spoken plan read-back before approval, with the button as the only approval (section 5). | A spoken Spanish command gives the same mission as typed text. Latency and VRAM recorded. |
 | **4. Waypoint validation and approval** | LLM proposes stops. Code checks each one (section 4). Operator approves or edits. | An invalid stop is rejected with its reason code. |
 | **5. Security** | PIN with HttpOnly session cookie, rate limit, HTTPS on the LAN, explicit bind to `${LAN_HOST}`, `stop` always available. | Wrong PIN rejected and rate-limited. Plain HTTP refused for non-local access. |
 | **6. Web UI and flow view** | Phone-first layout: PIN, live camera, map with stops and findings, chat, push to talk, flow view, settings, dark and light themes. | Full control works on a phone at phone width. |
@@ -343,7 +344,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 1 Baseline and measurement | Done | Log 2026-11-26 |
 | 2 Mission core and reasoning | Done for simulation: simulated route completes with a PDF (4 pages, 2 photos); report emailed after approval | Log 2026-11-28 |
 | 2.3 Agent through the gateway | Done (closed 2026-11-28): agent runs via `agent_bridge` on port 8091, live red-chair run 0.3 m from true position | Epic 2.3 closed |
-| 3 Audio and WebRTC | Done in simulation (2026-12-14, [voice_e2e.md](voice_e2e.md)): Spanish and English end to end (40 clips, language right 40 of 40, word error 0 to 5.4%), through the gateway (20 of 20), browser capture with a fake microphone exact in both languages, GPU memory 5.5 GiB of 12 with the vision model and speech together (vision 0.22 to 0.37 s, speech 0.12 to 0.20 s). Not tested: real Spanish speech, a real microphone, a phone browser | Log 2026-12-14 |
+| 3 Audio | Done in simulation (2026-12-14, [voice_e2e.md](voice_e2e.md)): Spanish and English end to end (40 clips, language right 40 of 40, word error 0 to 5.4%), through the gateway (20 of 20), browser capture with a fake microphone exact in both languages, GPU memory 5.5 GiB of 12 with the vision model and speech together (vision 0.22 to 0.37 s, speech 0.12 to 0.20 s). Not tested: real Spanish speech, a real microphone, a phone browser | Log 2026-12-14 |
 | 4 Waypoint validation | Done | Section 4 |
 | 4.2 Perception accuracy | Done in simulation (2026-12-14). Precision 1.00, recall 0.55 on the real labelled frames (0.64 before the complete-box rule). Relation accuracy measured ([relation_accuracy.md](relation_accuracy.md)): left or right 84%, nearer or farther 77%, so relations come from depth and boxes, not the model. Partly hidden chairs: a second look at refused candidates was tried and **not adopted** (recall unchanged, one decoy accepted); recall stays 0.55 ([synthetic_occlusion.md](synthetic_occlusion.md)) | Log 2026-12-14 |
 | 5 Security | Done: PIN, HttpOnly cookie, rate limit, HTTPS on the LAN, plain-HTTP refusal tested (2026-11-29) | Log 2026-11-29 |
@@ -1099,8 +1100,8 @@ never longer than distance ordering, and a blocked corridor is replanned or repo
 
 ## 32. Robot control practices (approved 2026-12-01)
 
-Control items for industrial use that are not yet in the plan. Items 1, 5, and 6 are planned now.
-Items 2, 3, 4, and 7 are later options.
+Control items for industrial use that are not yet in the plan. Items 1, 5, and 6 are planned now; item 3 was added
+on 2026-12-14. Items 2, 4, and 7 are later options.
 
 ### 32.1 Command watchdog (item 1)
 
@@ -1136,9 +1137,17 @@ drive added later.
 
 Not planned now. Would limit speed by the distance to a person, using the lidar.
 
-### 32.5 Controller comparison (item 3, later option)
+### 32.5 Controller comparison (item 3)
 
-Not planned now. Would compare Nav2 local controllers on tracking error and smoothness, with section 31.1.
+Added 2026-12-14 at the owner's request. Compares Nav2 local controllers in simulation, with section 31.1. Runs that
+move the robot need the operator's approval. Not built or measured yet.
+
+| Task | Work | Status |
+|---|---|---|
+| 32-C.1 | Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Pending |
+| 32-C.2 | Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Pending |
+| 32-C.3 | Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Pending |
+| 32-C.4 | Record the report and state which controller the project uses and why; change the default only if the numbers support it | Pending |
 
 ### 32.6 Real-time timing (item 4, later option)
 
@@ -1437,3 +1446,105 @@ ignored is shown to the operator before approval; nothing is dropped silently.
 Phase A and C show the sentence set accepted and correct at a rate recorded in `docs/validation.md`, with no
 unsupported or rule-changing sentence accepted; the held-out objects are measured offline and live with failures
 listed; a changed scene needs no code change; and the 18-trial benchmark still passes.
+
+## 37. Localization accuracy and recovery (added 2026-12-14)
+
+Added at the owner's request. All three parts are done in simulation. Live runs that move the robot need the operator's
+approval. Nothing here is built or measured yet.
+
+### 37.1 SLAM and localization accuracy report
+
+| Task | Work | Status |
+|---|---|---|
+| 37-A.1 | Fixed routes, including one that returns to its start so a loop can close; record the true pose, the SLAM pose and the AMCL pose on each run | Pending |
+| 37-A.2 | Script for absolute trajectory error (ATE) and relative pose error (RPE) against the true pose, with unit tests | Pending |
+| 37-A.3 | Report over several runs: ATE and RPE for SLAM and AMCL, map error against the world, and the effect of loop closure; limits stated | Pending |
+
+### 37.2 Kidnapped-robot test
+
+| Task | Work | Status |
+|---|---|---|
+| 37-K.1 | Script that moves the robot in the simulator to a new pose without telling the localization | Pending |
+| 37-K.2 | Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Pending |
+| 37-K.3 | Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Pending |
+
+### 37.3 EKF in the Nav2 loop and AprilTag correction while driving
+
+| Task | Work | Status |
+|---|---|---|
+| 37-F.1 | Switch to let Nav2 use the EKF pose, off by default, with one owner for each transform | Pending |
+| 37-F.2 | Same routes with the switch off and on: pose error, goal error and failed drives; keep it only if the numbers support it | Pending |
+| 37-F.3 | AprilTag correction while the robot drives: corrections accepted and refused, and pose error before and after | Pending |
+
+### Done when
+
+The accuracy report, the kidnapped-robot results and both comparisons are recorded in `docs/validation.md` with their
+limits, and the 18-trial benchmark still passes with any change that is kept.
+
+## 38. Live updates on the operator page (added 2026-12-14)
+
+Added at the owner's request. The mission page asks for new data on a timer: mission events every 1 s, status and robot
+position every 5 s. The gateway will push these instead. The camera stream is already continuous and does not change.
+Proposed: server-sent events, since the data goes one way and commands stay as they are. Nothing here is built or
+measured yet.
+
+| Task | Work | Status |
+|---|---|---|
+| 38-L.1 | Gateway route that streams mission events, status and robot pose as server-sent events, behind the same PIN session and roles, with a limit on open streams | Pending |
+| 38-L.2 | The page reads the stream, reconnects without losing events (last event number), and falls back to polling | Pending |
+| 38-L.3 | Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Pending |
+| 38-L.4 | Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Pending |
+
+### Done when
+
+The page shows events, status and pose from the stream, the tests pass, and the measured delay is recorded.
+
+## 39. Browser end-to-end tests (added 2026-12-14)
+
+Added at the owner's request. The tests drive the real operator page in a browser against the mock robot, with no
+simulator. Playwright is proposed. Nothing here is built yet.
+
+| Task | Work | Status |
+|---|---|---|
+| 39-T.1 | Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Pending |
+| 39-T.2 | Login: right PIN, wrong PIN, rate limit, expired session, logout | Pending |
+| 39-T.3 | Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Pending |
+| 39-T.4 | Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Pending |
+| 39-T.5 | Manual drive: it stops on release, on leaving the button and on page close | Pending |
+| 39-T.6 | Roles: a reviewer sees the data and has no control that changes anything | Pending |
+| 39-T.7 | Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Pending |
+| 39-T.8 | Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Pending |
+| 39-T.9 | Run the tests in CI | Pending |
+
+### Done when
+
+The tests pass in CI on a clean checkout.
+
+## 40. OpenAPI description of the gateway (added 2026-12-14)
+
+Added at the owner's request. Nothing here is built yet.
+
+| Task | Work | Status |
+|---|---|---|
+| 40-O.1 | OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Pending |
+| 40-O.2 | Test that fails when a route is missing from the file, or is in the file and not in the gateway | Pending |
+| 40-O.3 | Link it from the README | Pending |
+
+### Done when
+
+Every gateway route is described and the test passes.
+
+## 41. TypeScript for the operator page (added 2026-12-14; done last)
+
+Added at the owner's request. It starts only after the other pending work, including the browser tests of section 39,
+which show that the page still behaves the same.
+
+| Task | Work | Status |
+|---|---|---|
+| 41-S.1 | TypeScript build with strict checks, inside the container build and CI | Pending |
+| 41-S.2 | Convert the page scripts one at a time, starting with the map view; types for replies follow the OpenAPI file | Pending |
+| 41-S.3 | Browser tests of section 39 pass unchanged after the conversion | Pending |
+
+### Done when
+
+No hand-written page script is left in plain JavaScript and the browser tests pass.

@@ -16,7 +16,7 @@ Gateway: `https://192.168.1.185:8443`. Second PC: 192.168.1.200 (reachable by pi
 
 1. Same Wi-Fi as the robot PC. Open the address, install the CA on the phone if the browser warns.
 2. Sign in, check the layout at phone width: tabs reachable, Stop button visible, map pans by finger, *Drive by hand* works with a held finger and stops when released or the screen locks.
-3. Voice: allow the microphone, say "find the red chair" in English and Spanish; the sentence appears in the chat (WebRTC capture, task 3).
+3. Voice: allow the microphone, say "find the red chair" in English and Spanish; the sentence appears in the chat (browser capture, task 3).
 
 ## Record
 
