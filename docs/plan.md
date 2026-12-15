@@ -1450,15 +1450,15 @@ listed; a changed scene needs no code change; and the 18-trial benchmark still p
 ## 37. Localization accuracy and recovery (added 2026-12-14)
 
 Added at the owner's request. All three parts are done in simulation. Live runs that move the robot need the operator's
-approval. Nothing here is built or measured yet.
+approval. The error script and the first recorded drives are done.
 
 ### 37.1 SLAM and localization accuracy report
 
 | Task | Work | Status |
 |---|---|---|
-| 37-A.1 | Fixed routes, including one that returns to its start so a loop can close; record the true pose, the SLAM pose and the AMCL pose on each run | Pending |
-| 37-A.2 | Script for absolute trajectory error (ATE) and relative pose error (RPE) against the true pose, with unit tests | Pending |
-| 37-A.3 | Report over several runs: ATE and RPE for SLAM and AMCL, map error against the world, and the effect of loop closure; limits stated | Pending |
+| 37-A.1 | Fixed routes, including one that returns to its start so a loop can close; record the true pose, the SLAM pose and the AMCL pose on each run | Done 2026-12-14 (six drives, simulation; [trajectory_error.md](trajectory_error.md)) |
+| 37-A.2 | Script for absolute trajectory error (ATE) and relative pose error (RPE) against the true pose, with unit tests | Done 2026-12-14 ([trajectory_error.md](trajectory_error.md); run on the EKF recordings and on six drives with SLAM) |
+| 37-A.3 | Report over several runs: ATE and RPE for SLAM and AMCL, map error against the world, and the effect of loop closure; limits stated | Done 2026-12-15: ATE, RPE and map error reported 2026-12-14; loop closure on and off compared on three double-loop drives (small effect) |
 
 ### 37.2 Kidnapped-robot test
 

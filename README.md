@@ -149,13 +149,14 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Foxglove reviewer layout | Built, off by default: read-only bridge on 127.0.0.1 and a saved layout. Opened in Foxglove Studio on 2026-12-12 with live camera, map, costmaps and pose: [screenshot](docs/images/foxglove_reviewer_layout.png). A 90-second GIF of a recorded mission played in it is shown below (2026-12-14). | [docs/foxglove.md](docs/foxglove.md) |
 | Navigation practices (keep-out and slow areas, localization health, moving obstacle, project behaviour tree, parameter sweep) | Done in simulation 2026-12-10 to 2026-12-12; the sweep ran 63 live drives and the Nav2 baseline held (inflation 0.3 m failed on open floor) | [docs/navigation_sweep.md](docs/navigation_sweep.md), [docs/keepout_and_slow_areas.md](docs/keepout_and_slow_areas.md), [docs/moving_obstacle.md](docs/moving_obstacle.md), [docs/behavior_tree.md](docs/behavior_tree.md) |
 | Localization practices (EKF fusion of odometry, IMU and AMCL; AprilTag pose correction) | Done in simulation 2026-12-12. The EKF is scored against the true pose and is not used by Nav2; a tag sighting corrected 6 of 6 injected drifts (median 1.24 s, within 0.124 m), stationary robot only | [docs/ekf_fusion.md](docs/ekf_fusion.md), [docs/tag_localization.md](docs/tag_localization.md) |
+| Trajectory error (ATE and RPE against the true pose) | Simulation, 2026-12-14: SLAM and AMCL compared on nine drives; loop closing on versus off compared | [docs/trajectory_error.md](docs/trajectory_error.md) |
 | Perception practices (camera check at start, confidence calibration, open-vocabulary detector comparison, synthetic partly hidden chairs) | Done in simulation 2026-12-12 and 2026-12-13; measured results in [Perception measurements](#perception-measurements) | [docs/camera_check.md](docs/camera_check.md), [docs/confidence_calibration.md](docs/confidence_calibration.md), [docs/open_vocabulary.md](docs/open_vocabulary.md), [docs/synthetic_occlusion.md](docs/synthetic_occlusion.md) |
 | Recorded runs (one MCAP file per agent run: camera colour and depth, odometry, pose, TF, map, plan; its SHA-256 in the run index) | Built and run in simulation (2026-12-13: a 33 s mission gave 17.4 MiB, all topics present, hash verified; 2026-12-14: a 443 s mission with recording on at the 2 GiB limit peaked at 1.12 GiB and gave 238.7 MB). Opened in Foxglove Studio on 2026-12-14 and it plays (a 385 s mission, 213 MB); the steps are in the Foxglove guide. Frames are not blurred in it; deleted with the other data after `RETENTION_DAYS`. | [docs/run_recording.md](docs/run_recording.md), [docs/foxglove.md](docs/foxglove.md) |
 | Depth tools for the agent (distance ahead, clearance, 3D objects), a size check before found, a depth-based side view | Simulation, 2026-12-13: 56 of 56 clearance answers and every distance (within 2 mm) matched the truth. The tools are off until the envelope lists them and the size check is off unless `DEPTH_SIZE_CHECK=1`; benchmark with the tools offered and the check on: 16 of 18 trials passed (the earlier run was 18 of 18), the model used no tool, and both failures are in one scenario, and a control with the tools off passed 3 of 3 there (too few trials to attribute them). | [docs/depth_tools.md](docs/depth_tools.md) |
 | Depth error against known distances (panel at 0.3 to 7 m) | Simulation, 2026-12-13: square-on within 2 mm to 7 m and no noise between frames, since the simulated sensor is exact; slanted surfaces read short by the agent's nearest-20% rule. Real error needs the camera. | [docs/depth_accuracy.md](docs/depth_accuracy.md) |
 | Detections as 3D objects (map position, height, size) | `GET /objects` on the agent bridge. One live look put the red chair 0.08 m from the truth (2026-12-13); repeated sightings are merged and checked by tests only. | [docs/objects3d.md](docs/objects3d.md) |
 | Landmarks that remember and can move (sightings, last seen, moved flag with both positions) | Built and unit-tested 2026-12-13. No mission uses the landmark store yet, so it was not run in the simulator. | [docs/semantic_map.md](docs/semantic_map.md) |
-| Test record (what was tested, where, run id, result) | A table in `docs/validation.md`, made from the result files: 55 rows, all simulation or mock; no run on the physical robot or the real camera (the real OAK-D recording is optional) | [docs/validation.md](docs/validation.md) |
+| Test record (what was tested, where, run id, result) | A table in `docs/validation.md`, made from the result files: 59 rows, all simulation or mock; no run on the physical robot or the real camera (the real OAK-D recording is optional) | [docs/validation.md](docs/validation.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
@@ -255,6 +256,30 @@ consistent problem, and with 4 drives per route a single failure is not a conclu
 | Speed (m/s) | 0.10 / 0.15 / **0.20** / 0.25 | 7 of 8 / 8 of 8 / **8 of 8** / 7 of 8 | 65.6 / 53.2 / **41.4** / 37.3 |
 | Inflation (m) | 0.3 / **0.5** / 0.7 | 3 of 7 / **8 of 8** / 7 of 8 | 42.3 / **41.4** / 42.7 |
 | Goal tolerance (m) | 0.10 / **0.25** / 0.40 | 7 of 8 / **8 of 8** / 8 of 8 | 49.1 / **41.4** / 39.5 |
+
+### Localization error
+
+ATE and RPE against the true pose, simulation ([method and limits](docs/trajectory_error.md)).
+
+**SLAM and AMCL, six drives of 25 and 50 m** (2026-12-14, mean of three runs per route,
+[report](artifacts/benchmark/slam-amcl-2026-12-14/slam_amcl.md)):
+
+| Estimate | ATE RMSE (m) | ATE heading RMSE (rad) | RPE RMSE over 1 m (m) |
+|---|---|---|---|
+| SLAM (`slam_toolbox`) | 0.016 to 0.017 | 0.053 to 0.060 | 0.039 to 0.045 |
+| AMCL | 0.069 to 0.074 | 0.020 to 0.021 | 0.067 to 0.071 |
+| Wheel odometry | 0.48 (25 m), 0.94 (50 m) | 0.13, 0.24 | 0.042 to 0.044 |
+
+SLAM's walls are a median 0.017 m from the reference map's. Its heading is worse than AMCL's because it publishes no pose
+while the robot turns in place. With loop closing off, SLAM position error was 0.024 m instead of 0.017 m (mean of three 50 m drives); a small effect, and its map walls were thicker in one run (median 0.025 m against 0.018 m). Whether any loop closed was not logged.
+
+**EKF, on the recordings of 2026-12-12** ([report](artifacts/benchmark/trajectory-error-2026-12-14/trajectory_error.md)):
+
+| Recording | Estimate | ATE RMSE (m) | RPE RMSE over 1 m (m) |
+|---|---|---|---|
+| Normal drive, 24.2 m | AMCL / EKF / wheel odometry | 0.072 / 0.066 / 0.434 | 0.071 / 0.063 / 0.043 |
+| AMCL frozen 3.5 s, three runs | AMCL | 0.114 to 0.142 | 0.192 to 0.265 |
+| | EKF | 0.035 to 0.094 | 0.030 to 0.057 |
 
 ### Perception measurements
 
@@ -951,6 +976,9 @@ python3 scripts/runtime/confidence_calibration.py --repeat 3 --out artifacts/ben
 python3 scripts/runtime/occlusion_eval.py infer --frames artifacts/labelled --out artifacts/benchmark/occlusion/real_infer.json
 python3 scripts/runtime/model_latency.py --out artifacts/benchmark/model-latency   # model latency and memory
 python3 scripts/runtime/depth_accuracy_report.py artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.json   # depth table (measure with scripts/dev/depth_accuracy.py in the simulation container)
+python3 scripts/runtime/trajectory_error.py artifacts/fusion_drive.json --out artifacts/benchmark/trajectory-error   # ATE and RPE; needs a recording from fusion_benchmark.py
+python3 scripts/runtime/trajectory_record.py --route loop   # MOVES THE ROBOT: record SLAM, AMCL and truth from the dock
+python3 scripts/runtime/localization_report.py --reference artifacts/localization/warehouse.yaml --out artifacts/benchmark/slam-amcl loop   # report; the map comes from the application container
 python3 scripts/dev/make_test_record.py   # rewrite the test record table in docs/validation.md
 ./.venv/bin/python scripts/runtime/relation_eval.py --frames artifacts/relation --out artifacts/benchmark/relation-accuracy   # scenes: scripts/dev/relation_scenes.py in the simulation container
 ./.venv/bin/python scripts/dev/voice_e2e.py --out artifacts/benchmark/voice-e2e [--gateway https://HOST:8443 --pin PIN]   # speech service up
@@ -1381,6 +1409,7 @@ and result is in [docs/validation.md](docs/validation.md) ("Test record", made b
 | Flow graph, handoff, replay (page) | `scripts/dev/flow_view_check.py`, `a11y_audit.py` | screenshots in `docs/images/` | [flow_view.md](docs/flow_view.md) |
 | Recorded runs, memory with recording on | (the gateway records each run); `scripts/dev/video_to_gif.py` makes the demo GIF | `recording-2gib-2026-12-14/`, `docs/media/foxglove_mission_demo.gif` | [run_recording.md](docs/run_recording.md), [foxglove.md](docs/foxglove.md) |
 | Navigation sweep, EKF fusion, tag correction | `scripts/runtime/nav_sweep.py`, `fusion_benchmark.py`, `tag_benchmark.py` | `nav-sweep-`, `ekf-fusion-`, `tag-correction-2026-12-12/` | [navigation_sweep.md](docs/navigation_sweep.md), [ekf_fusion.md](docs/ekf_fusion.md), [tag_localization.md](docs/tag_localization.md) |
+| Trajectory error (ATE, RPE), SLAM and AMCL | `scripts/runtime/trajectory_error.py`, `trajectory_record.py`, `localization_report.py` | `trajectory-error-2026-12-14/`, `slam-amcl-2026-12-14/` | [trajectory_error.md](docs/trajectory_error.md) |
 
 Frames, bags (`*.mcap`), recordings and mission zips are not published: they hold camera images and mission data, and are
 git-ignored and left out of the Docker build context.

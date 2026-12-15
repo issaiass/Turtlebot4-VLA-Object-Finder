@@ -83,6 +83,7 @@ below and are not carried into this table yet.
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-2026-12-13/benchmark-live-20261214T001731Z.json` | 1 of 1 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/control-yellow-box-2026-12-14/benchmark-live-20261214T041732Z.json` | 3 of 3 trials passed |
 | 2026-12-14 | Depth error from a recorded rosbag alone (9 distances, 2 angles), and camera check | simulation | `artifacts/benchmark/depth-bag-2026-12-14/depth_bag.json` | square-on within 2 mm to 7 m, the same as live; camera check passed |
+| 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-heading-off-2026-12-14/benchmark-live-20261214T211148Z.json` | 8 of 10 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-live-2026-12-13/benchmark-live-20261214T003752Z.json` | 16 of 18 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-onoff-off-2026-12-14/benchmark-live-20261214T132347Z.json` | 9 of 10 trials passed |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-onoff-on-2026-12-14/benchmark-live-20261214T151419Z.json` | 3 of 10 trials passed |
@@ -90,8 +91,11 @@ below and are not carried into this table yet.
 | 2026-12-14 | Relation accuracy of the vision model (60 scenes, 4 questions) | simulation | `artifacts/benchmark/relation-accuracy-2026-12-14/relation_accuracy.json` | left or right 101 of 120, nearer or farther 92 of 120; geometry 57 and 59 of 60 |
 | 2026-12-14 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/replay-real-2026-12-14/benchmark-live-20261214T182430Z.json` | 1 of 1 trials passed |
 | 2026-12-14 | Second look at a refused partly hidden chair (26 real frames) | simulation | `artifacts/benchmark/second-look-2026-12-14/real_infer.json` | recall unchanged 0.55, one decoy accepted (precision 0.86); not adopted |
+| 2026-12-14 | SLAM and AMCL against the true pose (6 drives of 25 and 50 m), and SLAM map error | simulation | `artifacts/benchmark/slam-amcl-2026-12-14/slam_amcl.md` | ATE RMSE SLAM 0.014 to 0.022 m, AMCL 0.058 to 0.086 m |
+| 2026-12-14 | Trajectory error, ATE and RPE, on the EKF recordings of 2026-12-12 (no SLAM pose) | simulation | `artifacts/benchmark/trajectory-error-2026-12-14/trajectory_error.md` | normal drive ATE RMSE: AMCL 0.072 m, EKF 0.066 m |
 | 2026-12-14 | Voice end to end, Spanish and English (40 clips, gateway route, browser capture) | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_e2e.json` | language right 40 of 40; word error 0 to 5.4%; browser capture exact |
 | 2026-12-14 | GPU memory and latency, vision model and speech engine loaded together | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_vram.json` | 5.5 GiB of 12 in use; vision 0.22 to 0.37 s, speech 0.12 to 0.20 s when both run |
+| 2026-12-15 | SLAM with and without loop closing, 3 double-loop drives, plus map error | simulation | `artifacts/benchmark/loop-closing-2026-12-15/slam_amcl.md` | SLAM ATE 0.017 m with loop closing, 0.024 m without |
 | - | Depth error on real OAK-D frames | hardware | - | not run: needs the camera (plan 10.5) |
 | - | Any benchmark scenario on the physical TurtleBot 4 | hardware | - | not run |
 <!-- test-record:end -->
@@ -2636,3 +2640,25 @@ The owner's screen recording of Foxglove Studio playing a recorded mission (133 
 ## 2026-12-14 first-look probes (depth tools follow-up)
 
 `artifacts/benchmark/first-look-probe-2026-12-14/`: 80 single looks at eight headings from the start pose (one heading saw a yellow box 10 of 10, the others 0 of 10) and 15 eight-heading sweeps at five start offsets (12 of 15 placed a yellow box). Tools off, size check off, no mission. The cause of the on/off gap (9 of 10 against 3 of 10) is not found. `docs/depth_tools.md`.
+
+## 2026-12-14 trajectory error, ATE and RPE (37-A.2)
+
+`scripts/runtime/trajectory_error.py` on the four recordings of the EKF test of 2026-12-12; no robot moved. Normal drive
+(24.2 m): ATE RMSE AMCL 0.072 m, EKF 0.066 m, wheel odometry 0.434 m; RPE over 1 m 0.071, 0.063, 0.043 m. Three runs
+with AMCL frozen 3.5 s: AMCL ATE RMSE 0.114 to 0.142 m, EKF 0.035 to 0.094 m. No SLAM pose is recorded yet (37-A.1,
+37-A.3). Method and limits: `docs/trajectory_error.md`; report: `artifacts/benchmark/trajectory-error-2026-12-14/`.
+
+## 2026-12-14 SLAM and AMCL on recorded drives, and SLAM map error (37-A.1, 37-A.3)
+
+Six drives from the dock (three `loop` of about 25 m, three `double-loop` of about 50 m), driving approved by the owner,
+all legs succeeded. A second `slam_toolbox` ran beside AMCL and published no transform. ATE RMSE: SLAM 0.014 to 0.022 m,
+AMCL 0.058 to 0.086 m, odometry 0.475 to 0.954 m. Heading RMSE: SLAM 0.051 to 0.076 rad, AMCL 0.018 to 0.022 rad (SLAM
+publishes nothing while the robot turns in place). SLAM walls: median 0.017 to 0.018 m from the reference map. The
+effect of loop closure was not measured. Details and limits: `docs/trajectory_error.md`; report:
+`artifacts/benchmark/slam-amcl-2026-12-14/`.
+
+## 2026-12-15 Loop closing on and off, side by side (37-A.3)
+
+Three `double-loop` drives (about 50 m) with the owner's approval, all legs succeeded, two SLAM instances on the same
+drive. ATE RMSE with loop closing 0.016, 0.017, 0.019 m; without 0.030, 0.021, 0.022 m. Heading and RPE unchanged. Map median 0.016 to 0.018 m with loop
+closing, 0.017 to 0.025 m without (run 1: 2803 wall cells against 2215). Whether a loop closed was not logged. Files: `artifacts/benchmark/loop-closing-2026-12-15/`.

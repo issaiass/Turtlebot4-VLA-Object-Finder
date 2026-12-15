@@ -21,6 +21,9 @@ NOTE_CHARS = 110
 
 # date, test, environment, run id (a file or folder under the repo that holds the numbers), result
 MEASUREMENTS = [
+    ("2026-12-15", "SLAM with and without loop closing, 3 double-loop drives, plus map error", "simulation",
+     "artifacts/benchmark/loop-closing-2026-12-15/slam_amcl.md",
+     "SLAM ATE 0.017 m with loop closing, 0.024 m without"),
     ("2026-12-12", "EKF fusion against AMCL and odometry (normal drive, 3 AMCL freezes)", "simulation",
      "artifacts/benchmark/ekf-fusion-2026-12-12/ekf_fusion.md",
      "EKF 0.060 m mean on the normal drive, AMCL 0.066 m"),
@@ -65,6 +68,12 @@ MEASUREMENTS = [
     ("2026-12-14", "GPU memory and latency, vision model and speech engine loaded together", "simulation",
      "artifacts/benchmark/voice-e2e-2026-12-14/voice_vram.json",
      "5.5 GiB of 12 in use; vision 0.22 to 0.37 s, speech 0.12 to 0.20 s when both run"),
+    ("2026-12-14", "Trajectory error, ATE and RPE, on the EKF recordings of 2026-12-12 (no SLAM pose)", "simulation",
+     "artifacts/benchmark/trajectory-error-2026-12-14/trajectory_error.md",
+     "normal drive ATE RMSE: AMCL 0.072 m, EKF 0.066 m"),
+    ("2026-12-14", "SLAM and AMCL against the true pose (6 drives of 25 and 50 m), and SLAM map error", "simulation",
+     "artifacts/benchmark/slam-amcl-2026-12-14/slam_amcl.md",
+     "ATE RMSE SLAM 0.014 to 0.022 m, AMCL 0.058 to 0.086 m"),
 ]
 HARDWARE = [("Depth error on real OAK-D frames", "hardware", "-", "not run: needs the camera (plan 10.5)"),
             ("Any benchmark scenario on the physical TurtleBot 4", "hardware", "-", "not run")]

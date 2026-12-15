@@ -38,6 +38,9 @@ artifacts/benchmark/*
 !artifacts/benchmark/depth-bag-2026-12-14/
 !artifacts/benchmark/replay-real-2026-12-14/
 !artifacts/benchmark/first-look-probe-2026-12-14/
+!artifacts/benchmark/trajectory-error-2026-12-14/
+!artifacts/benchmark/slam-amcl-2026-12-14/
+!artifacts/benchmark/loop-closing-2026-12-15/
 !artifacts/benchmark/relation-accuracy-2026-12-14/
 !artifacts/benchmark/second-look-2026-12-14/
 !artifacts/benchmark/voice-e2e-2026-12-14/
