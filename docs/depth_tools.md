@@ -124,7 +124,7 @@ Two probes on the idle simulator with the tools off, the size check off and the 
   by 0, 10, 20, 30 and 40 degrees, **12 of 15 sweeps** placed at least one "yellow box", at places that move with the offset
   (for example (-4.7, -1.0) and (-7.9, -5.5)). The real box is at (6, -1).
 - **The benchmark sends the robot home by position only.** The heading at the start of a trial is not set and not recorded
-  (`/pose` returns x and y only).
+  (at that time `/pose` returned x and y only; it now also returns the heading, see below).
 
 What this does and does not show: the false sightings come from the detector on pictures of the warehouse (carton, yellow
 uprights, floor stripe), they are frequent, and which headings the sweep covers depends on the start heading. It does **not**
@@ -132,11 +132,38 @@ explain the 9 of 10 against 3 of 10: these raw sightings are 12 of 15 in a sweep
 off stored one, so the agent's later checks (range, a second view) reject most of them, and I did not re-run those. I did
 not test the prompt lines or the size check separately. The cause of the on/off gap is still open.
 
-Next step (not run, hours of simulator time): record the start heading in each trial (the bridge's `/pose` would need to
-return the yaw), fix it, and repeat the 10 and 10 trials; then separate the prompt lines from the size check.
+## Repeat with the start heading fixed (2026-12-14 and 2026-12-15)
+
+The bridge's `/pose` now returns `yaw_deg`, and `benchmark_live.py --start-heading 0` turns the robot to that heading
+after it gets home (within 5 degrees; every trial records the heading it started with). `yellow-box-far`, 10 trials per
+setting, through the gateway; both arms were preceded by the same restart of the gateway and the application. Off: approved
+envelope, size check off. On: the three tools in the envelope and `DEPTH_SIZE_CHECK=1`. Results:
+`artifacts/benchmark/depth-tools-heading-off-2026-12-14/` and `depth-tools-heading-on-part2-2026-12-15/` (plus trials 1 and 2 of
+the on arm, which exist only in the run log: the session was restarted and killed the run; the other 8 were run on 2026-12-15
+with the same setting, which the containers had kept).
+
+| | Passed | Failed | First look a false "yellow box" near (-1.8, -1.8) |
+|---|---|---|---|
+| Tools off | **8 of 10** | 2 wrong detections (6.8 and 6.9 m off) | 1 of 10 |
+| Tools on, size check on | **5 of 10** | 4 wrong detections (7.8 to 7.9 m off), 1 ended paused (no target found) | 3 of 10 |
+
+Start headings were -4.4 to 0.3 degrees in the off arm. Fisher's exact test: 8 of 10 against 5 of 10 gives p of about 0.35, so
+this run alone does not separate the settings. Together with the first on/off run (9 of 10 against 3 of 10): **off 17 of 20,
+on 8 of 20** (p about 0.008); false first look **2 of 20 against 9 of 20** (p about 0.03). The two runs differ in how the
+start was controlled, so pooling them is a rough summary, not a clean estimate.
+
+What this shows: fixing the start heading did **not** remove the effect. The tools-on setting still had a false first sighting
+in 3 of 10 trials against 1 of 10 with the tools off, and the gap in passes is smaller than the first run but points the same
+way. The start heading is therefore not the explanation. As before, the model called no depth tool and the size check refused
+nothing, so the tools were not used; what differs between the arms is the three added lines in the prompt and the size check,
+and I have not separated them. The mechanism is still unknown.
+
+Decision: the tools stay **off** and out of `envelope.yaml`. The stack was put back to the defaults after the run (verified:
+size check 0 in the gateway, no `measure_distance` in the container's envelope).
 
 ## Not done
-- Why the false first sighting is more frequent with the tools on (see above; the source of false sightings is found, the
-  difference between the settings is not).
+- Why the false first sighting is more frequent with the tools on. The source of false sightings is found (the detector on
+  warehouse pictures), the start heading is ruled out, and the difference between the settings is still not explained. A
+  run with the prompt lines on and the size check off, and the other way round, would separate the two (not run).
 - No live run of the side view (a partly hidden chair met by the robot); only the offline check above.
 - Real camera noise: needs 10.5. A real depth image has holes and noise that this simulation does not.

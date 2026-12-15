@@ -19,12 +19,12 @@ before anything moves. Nothing was trained or fine-tuned for this project.
 | Benchmark, 2026-12-05 | **18 of 18** trials passed: 6 scenarios, 3 trials each. A trial passes when the stored position is within 0.5 m of the truth. Errors 0.00 to 0.47 m. |
 | Free-form instructions, 2026-12-07 | **18 of 18** again, on the second attempt. The first run failed on the seated-person scenario; one posture-word fix followed. |
 | Depth tools offered and size check on, 2026-12-13 | **16 of 18** trials passed; both failures in one scenario (`yellow-box-far`, 1 of 3), which passed 3 of 3 in a control with both off. The model used no depth tool. Too few trials to attribute the failures. |
-| Depth tools on and off, 2026-12-14 | `yellow-box-far`, 10 trials each: **tools off 9 of 10, tools on 3 of 10**. The model used no tool; 7 of 8 failures are a false first sighting of a yellow box 2 m from the start (1 of 10 off, 6 of 10 on). Cause not found; the tools stay off. See [depth_tools.md](depth_tools.md). |
+| Depth tools on and off, 2026-12-14 | `yellow-box-far`, 10 trials each: **tools off 9 of 10, tools on 3 of 10**. The model used no tool; 7 of 8 failures are a false first sighting of a yellow box 2 m from the start (1 of 10 off, 6 of 10 on). Repeated with the start heading fixed (2026-12-15): off 8 of 10, on 5 of 10; the heading is not the cause. Cause not found; the tools stay off. See [depth_tools.md](depth_tools.md). |
 | Voice, relations, rosbag, 2026-12-14 | Spanish and English voice: language right 40 of 40, word error 0 to 5.4%, browser capture exact. Model relations right 84% (left or right) and 77% (nearer or farther), against 95 to 98% from depth and boxes, so relations come from geometry. A second look at refused partly hidden chairs did not help (recall 0.55, one decoy accepted). Depth error replayed from a rosbag equals the live result. See [voice_e2e.md](voice_e2e.md), [relation_accuracy.md](relation_accuracy.md), [rosbag.md](rosbag.md). |
 | Earlier, 2026-12-03 | 16 of 18, both failures from the robot getting stuck near an obstacle. Later builds (depth obstacle layer and other changes) passed 18 of 18. |
 | Model reply time | 0.30 to 0.34 s mean on the test GPU |
 | Stop (drive at 0.2 m/s, 8 trials) | Stop latency 0.43 to 0.54 s; distance covered 0.05 to 0.07 m (simulation) |
-| Tests | About 950 test functions (1,399 cases with the parametrised ones, 2026-12-14). CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
+| Tests | About 950 test functions (1,430 cases with the parametrised ones, 2026-12-15). CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
 | Depth error against known distances | Square-on within 2 mm to 7 m in simulation (the simulated sensor has no noise); real camera error is not measured. |
 
 ## Engineering highlights

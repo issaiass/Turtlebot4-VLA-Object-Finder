@@ -95,6 +95,7 @@ below and are not carried into this table yet.
 | 2026-12-14 | Trajectory error, ATE and RPE, on the EKF recordings of 2026-12-12 (no SLAM pose) | simulation | `artifacts/benchmark/trajectory-error-2026-12-14/trajectory_error.md` | normal drive ATE RMSE: AMCL 0.072 m, EKF 0.066 m |
 | 2026-12-14 | Voice end to end, Spanish and English (40 clips, gateway route, browser capture) | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_e2e.json` | language right 40 of 40; word error 0 to 5.4%; browser capture exact |
 | 2026-12-14 | GPU memory and latency, vision model and speech engine loaded together | simulation | `artifacts/benchmark/voice-e2e-2026-12-14/voice_vram.json` | 5.5 GiB of 12 in use; vision 0.22 to 0.37 s, speech 0.12 to 0.20 s when both run |
+| 2026-12-15 | Agent benchmark, spec v2, live (gateway path) | simulation | `artifacts/benchmark/depth-tools-heading-on-part2-2026-12-15/benchmark-live-20261215T124125Z.json` | 5 of 8 trials passed |
 | 2026-12-15 | SLAM with and without loop closing, 3 double-loop drives, plus map error | simulation | `artifacts/benchmark/loop-closing-2026-12-15/slam_amcl.md` | SLAM ATE 0.017 m with loop closing, 0.024 m without |
 | - | Depth error on real OAK-D frames | hardware | - | not run: needs the camera (plan 10.5) |
 | - | Any benchmark scenario on the physical TurtleBot 4 | hardware | - | not run |
@@ -2662,3 +2663,7 @@ effect of loop closure was not measured. Details and limits: `docs/trajectory_er
 Three `double-loop` drives (about 50 m) with the owner's approval, all legs succeeded, two SLAM instances on the same
 drive. ATE RMSE with loop closing 0.016, 0.017, 0.019 m; without 0.030, 0.021, 0.022 m. Heading and RPE unchanged. Map median 0.016 to 0.018 m with loop
 closing, 0.017 to 0.025 m without (run 1: 2803 wall cells against 2215). Whether a loop closed was not logged. Files: `artifacts/benchmark/loop-closing-2026-12-15/`.
+
+## 2026-12-15 depth tools on and off with the start heading fixed
+
+`artifacts/benchmark/depth-tools-heading-off-2026-12-14/` (tools off: 8 of 10) and `depth-tools-heading-on-part2-2026-12-15/` (tools on, size check on: 5 of the 8 trials in the file; trials 1 and 2 of the arm, a pause and a wrong detection, are in the run log only because the session restart killed the run). Combined on arm: 5 of 10. False first look: 1 of 10 off, 3 of 10 on. `docs/depth_tools.md`.

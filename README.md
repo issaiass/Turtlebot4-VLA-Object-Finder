@@ -156,7 +156,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | Depth error against known distances (panel at 0.3 to 7 m) | Simulation, 2026-12-13: square-on within 2 mm to 7 m and no noise between frames, since the simulated sensor is exact; slanted surfaces read short by the agent's nearest-20% rule. Real error needs the camera. | [docs/depth_accuracy.md](docs/depth_accuracy.md) |
 | Detections as 3D objects (map position, height, size) | `GET /objects` on the agent bridge. One live look put the red chair 0.08 m from the truth (2026-12-13); repeated sightings are merged and checked by tests only. | [docs/objects3d.md](docs/objects3d.md) |
 | Landmarks that remember and can move (sightings, last seen, moved flag with both positions) | Built and unit-tested 2026-12-13. No mission uses the landmark store yet, so it was not run in the simulator. | [docs/semantic_map.md](docs/semantic_map.md) |
-| Test record (what was tested, where, run id, result) | A table in `docs/validation.md`, made from the result files: 59 rows, all simulation or mock; no run on the physical robot or the real camera (the real OAK-D recording is optional) | [docs/validation.md](docs/validation.md) |
+| Test record (what was tested, where, run id, result) | A table in `docs/validation.md`, made from the result files: 60 rows, all simulation or mock; no run on the physical robot or the real camera (the real OAK-D recording is optional) | [docs/validation.md](docs/validation.md) |
 | Base identification | Done in simulation: no speed cap up to 0.5 m/s and 2.0 rad/s; acceleration limit 0.4 m/s^2 and 0.6 rad/s^2 in the positive direction only; the envelope now holds the acceleration limits and Nav2's smoother was lowered to match. One run each; not hardware. | [docs/identification.md](docs/identification.md) |
 | Mission journal in the index (every event and rejection, searchable) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.1 |
 | Position view (map of stops, landmarks, and path per mission) | Proposed, optional; not started | [docs/plan.md](docs/plan.md) section 23.2 |
@@ -211,6 +211,32 @@ reports a "yellow box" about 2 m from the start, the robot goes there and stores
 with them on). Why it is more frequent with the tools on is not known, so the tools stay off and out of the approved
 envelope. Results: [tools off](artifacts/benchmark/depth-tools-onoff-off-2026-12-14/),
 [tools on](artifacts/benchmark/depth-tools-onoff-on-2026-12-14/).
+
+### Run of 2026-12-15 (depth tools on and off, start heading fixed)
+
+The same comparison with the robot turned to heading 0 after it gets home (`benchmark_live.py --start-heading 0`; the heading
+is recorded in every trial), and the same restart before each arm (docs/depth_tools.md). `yellow-box-far`, 10 trials per
+setting, through the gateway:
+
+| | Passed | Failures | First look a false "yellow box" |
+|---|---|---|---|
+| Tools off | **8 of 10** | 2 wrong detections (6.8 and 6.9 m off) | 1 of 10 |
+| Tools on, size check on | **5 of 10** | 4 wrong detections (7.8 to 7.9 m off), 1 paused | 3 of 10 |
+
+- This run alone does not separate the settings (p about 0.35). With the first on/off run: off 17 of 20, on 8 of 20, false
+  first look 2 of 20 against 9 of 20. The two runs controlled the start differently, so this pooling is rough.
+- The start heading is not the cause: the effect stayed with the heading fixed. The model used no depth tool and the size
+  check refused nothing, so the tools were not used. The mechanism is not known, and the tools stay off and out of the
+  approved envelope.
+- Probes without a mission found where false sightings come from: from the start pose, one of eight headings saw a
+  yellow box 10 of 10 looks (the others 0 of 10), and 12 of 15 eight-heading sweeps placed one (a carton, yellow shelf
+  uprights and a floor stripe look like one to the detector).
+- The session was restarted after trial 2 of the on arm; the other 8 trials were run afterwards with the same setting.
+  Trials 1 and 2 are in the run log only.
+
+Results: [tools off](artifacts/benchmark/depth-tools-heading-off-2026-12-14/),
+[tools on](artifacts/benchmark/depth-tools-heading-on-part2-2026-12-15/),
+[probes](artifacts/benchmark/first-look-probe-2026-12-14/).
 
 ### Run of 2026-12-13 (depth tools offered, size check on)
 
@@ -271,7 +297,19 @@ ATE and RPE against the true pose, simulation ([method and limits](docs/trajecto
 | Wheel odometry | 0.48 (25 m), 0.94 (50 m) | 0.13, 0.24 | 0.042 to 0.044 |
 
 SLAM's walls are a median 0.017 m from the reference map's. Its heading is worse than AMCL's because it publishes no pose
-while the robot turns in place. With loop closing off, SLAM position error was 0.024 m instead of 0.017 m (mean of three 50 m drives); a small effect, and its map walls were thicker in one run (median 0.025 m against 0.018 m). Whether any loop closed was not logged.
+while the robot turns in place.
+
+**Loop closing on and off**, two SLAM instances on the same three 50 m drives (2026-12-15,
+[report](artifacts/benchmark/loop-closing-2026-12-15/slam_amcl.md)):
+
+| SLAM | ATE RMSE (m), three runs | Heading RMSE (rad) | RPE over 1 m (m) | Map wall median / 95th pct (m) |
+|---|---|---|---|---|
+| Loop closing on | 0.016 / 0.017 / 0.019 | 0.056 | 0.040 to 0.042 | 0.016 to 0.018 / 0.070 to 0.079 |
+| Loop closing off | 0.030 / 0.021 / 0.022 | 0.055 to 0.056 | 0.040 to 0.043 | 0.017 to 0.025 / 0.071 to 0.099 |
+
+The effect is small: about 7 mm of position error on average, and only run 1 differs clearly (its map without loop
+closing has 2803 wall cells against 2215, as doubled walls would give). Whether any loop closed was not logged, so this
+is an indication, not proof.
 
 **EKF, on the recordings of 2026-12-12** ([report](artifacts/benchmark/trajectory-error-2026-12-14/trajectory_error.md)):
 
@@ -937,9 +975,9 @@ verify.
    Run the search check in step 5 and look at the turns in the browser.
 4. **Run the tests.** The image holds only the ROS packages, so mount the repository over `/ws`:
    `docker run --rm --network none --entrypoint bash -v "$PWD":/ws:ro vlm-workshop-ros:local -lc 'source /opt/ros/jazzy/setup.bash; cd /ws && PYTHONPATH=/ws/src/vlm_nav python3 -m pytest -q -p no:cacheprovider src/vlm_nav/test'`.
-   Last run (2026-12-14): 1392 passed, 8 skipped. The 8 skip because the ROS image lacks `qdrant_client` (it is in the
+   Last run (2026-12-15): 1423 passed, 8 skipped. The 8 skip because the ROS image lacks `qdrant_client` (it is in the
    search image), an OpenCV with `ArucoDetector`, and `node` (the flow graph logic is tested with it); they run in the
-   project `.venv` (1399 passed, 1 skipped there).
+   project `.venv` (1430 passed, 1 skipped there).
 
 Other common edits:
 
@@ -978,11 +1016,14 @@ python3 scripts/runtime/model_latency.py --out artifacts/benchmark/model-latency
 python3 scripts/runtime/depth_accuracy_report.py artifacts/benchmark/depth-accuracy-2026-12-13/depth_accuracy.json   # depth table (measure with scripts/dev/depth_accuracy.py in the simulation container)
 python3 scripts/runtime/trajectory_error.py artifacts/fusion_drive.json --out artifacts/benchmark/trajectory-error   # ATE and RPE; needs a recording from fusion_benchmark.py
 python3 scripts/runtime/trajectory_record.py --route loop   # MOVES THE ROBOT: record SLAM, AMCL and truth from the dock
+python3 scripts/runtime/trajectory_record.py --route double-loop --compare-loop-closing --name double-lc-1   # MOVES THE ROBOT: two SLAM instances, loop closing on and off
 python3 scripts/runtime/localization_report.py --reference artifacts/localization/warehouse.yaml --out artifacts/benchmark/slam-amcl loop   # report; the map comes from the application container
 python3 scripts/dev/make_test_record.py   # rewrite the test record table in docs/validation.md
 ./.venv/bin/python scripts/runtime/relation_eval.py --frames artifacts/relation --out artifacts/benchmark/relation-accuracy   # scenes: scripts/dev/relation_scenes.py in the simulation container
 ./.venv/bin/python scripts/dev/voice_e2e.py --out artifacts/benchmark/voice-e2e [--gateway https://HOST:8443 --pin PIN]   # speech service up
 ./.venv/bin/python scripts/dev/voice_vram.py --out artifacts/benchmark/voice-e2e/voice_vram.json
+BENCH_PIN=PIN ./.venv/bin/python scripts/runtime/benchmark_live.py --host https://HOST:8443 --trials 10 --only yellow-box-far --start-heading 0 --out artifacts/benchmark/NAME   # MOVES THE ROBOT; --start-heading turns it to that heading after it gets home and records it
+./.venv/bin/python scripts/dev/first_look_probe.py --repeat 10 --out first_look.json   # MOVES THE ROBOT (turns in place); looks only, no mission
 # rosbag: docs/rosbag.md (record in the simulation container, replay in the ROS container)
 ```
 
@@ -1067,7 +1108,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1399 (1 skipped) at the last full run, 2026-12-14, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: all tests pass (1430 (1 skipped) at the last full run, 2026-12-15, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -1395,10 +1436,10 @@ and result is in [docs/validation.md](docs/validation.md) ("Test record", made b
 
 | Measurement | Script | Result | Document |
 |---|---|---|---|
-| Agent benchmark, live (6 scenarios) | `scripts/runtime/benchmark_live.py` | `full-v2-2-final/`, `depth-tools-onoff-*-2026-12-14/` | [validation.md](docs/validation.md) |
+| Agent benchmark, live (6 scenarios) | `scripts/runtime/benchmark_live.py` | `full-v2-2-final/`, `depth-tools-onoff-*-2026-12-14/`, `depth-tools-heading-*` | [validation.md](docs/validation.md) |
 | Depth error against known distances | `scripts/dev/depth_accuracy.py`, `scripts/runtime/depth_accuracy_report.py` | `depth-accuracy-2026-12-13/` | [depth_accuracy.md](docs/depth_accuracy.md) |
 | Depth error from a recorded rosbag | `scripts/dev/depth_bag_record.py`, `depth_bag_replay.py`, `depth_bag_gif.py` | `depth-bag-2026-12-14/` | [rosbag.md](docs/rosbag.md) |
-| Depth tools | `scripts/dev/depth_tools_probe.py` | `depth-tools-2026-12-13/` | [depth_tools.md](docs/depth_tools.md) |
+| Depth tools, on and off | `scripts/dev/depth_tools_probe.py`; `benchmark_live.py --start-heading 0`; `scripts/dev/first_look_probe.py`, `scan_offset_probe.py` | `depth-tools-2026-12-13/`, `depth-tools-onoff-*-2026-12-14/`, `depth-tools-heading-*`, `first-look-probe-2026-12-14/` | [depth_tools.md](docs/depth_tools.md) |
 | Camera and mount check | `scripts/runtime/camera_check_benchmark.py` | `camera-check-2026-12-12/` | [camera_check.md](docs/camera_check.md) |
 | Model confidence | `scripts/runtime/confidence_calibration.py` | `confidence-2026-12-12/` | [confidence_calibration.md](docs/confidence_calibration.md) |
 | Open-vocabulary detector | `scripts/runtime/owl_benchmark.py` | `owl-2026-12-12/` | [open_vocabulary.md](docs/open_vocabulary.md) |
@@ -1409,7 +1450,7 @@ and result is in [docs/validation.md](docs/validation.md) ("Test record", made b
 | Flow graph, handoff, replay (page) | `scripts/dev/flow_view_check.py`, `a11y_audit.py` | screenshots in `docs/images/` | [flow_view.md](docs/flow_view.md) |
 | Recorded runs, memory with recording on | (the gateway records each run); `scripts/dev/video_to_gif.py` makes the demo GIF | `recording-2gib-2026-12-14/`, `docs/media/foxglove_mission_demo.gif` | [run_recording.md](docs/run_recording.md), [foxglove.md](docs/foxglove.md) |
 | Navigation sweep, EKF fusion, tag correction | `scripts/runtime/nav_sweep.py`, `fusion_benchmark.py`, `tag_benchmark.py` | `nav-sweep-`, `ekf-fusion-`, `tag-correction-2026-12-12/` | [navigation_sweep.md](docs/navigation_sweep.md), [ekf_fusion.md](docs/ekf_fusion.md), [tag_localization.md](docs/tag_localization.md) |
-| Trajectory error (ATE, RPE), SLAM and AMCL | `scripts/runtime/trajectory_error.py`, `trajectory_record.py`, `localization_report.py` | `trajectory-error-2026-12-14/`, `slam-amcl-2026-12-14/` | [trajectory_error.md](docs/trajectory_error.md) |
+| Trajectory error (ATE, RPE), SLAM and AMCL | `scripts/runtime/trajectory_error.py`, `trajectory_record.py`, `localization_report.py` | `trajectory-error-2026-12-14/`, `slam-amcl-2026-12-14/`, `loop-closing-2026-12-15/` | [trajectory_error.md](docs/trajectory_error.md) |
 
 Frames, bags (`*.mcap`), recordings and mission zips are not published: they hold camera images and mission data, and are
 git-ignored and left out of the Docker build context.
