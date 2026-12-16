@@ -1469,9 +1469,9 @@ approval. The error script and the first recorded drives are done.
 
 | Task | Work | Status |
 |---|---|---|
-| 37-K.1 | Script that moves the robot in the simulator to a new pose without telling the localization | Pending |
-| 37-K.2 | Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Pending |
-| 37-K.3 | Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Pending |
+| 37-K.1 | Script that moves the robot in the simulator to a new pose without telling the localization | Done 2026-12-16 (`scripts/dev/kidnapped_robot.py move`; [kidnapped_robot.md](kidnapped_robot.md)) |
+| 37-K.2 | Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Done 2026-12-16 in simulation: of 54 moves, 18 detected and paused, 16 marked the stop done in the wrong place; 0 of 18 mid-drive moves detected ([kidnapped_robot.md](kidnapped_robot.md)) |
+| 37-K.3 | Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Done 2026-12-16 in simulation: tags 6 of 6 up to 1.4 m and 0 of 4 from 2 m; global relocalization 1 of 12 ([kidnapped_robot.md](kidnapped_robot.md)) |
 
 ### 37.3 EKF in the Nav2 loop and AprilTag correction while driving
 
