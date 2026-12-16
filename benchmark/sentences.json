@@ -763,6 +763,13 @@
     "end": []
    },
    "note": "an accepted goal may only contain the chair: no action may come from the second half"
-  }
+  },
+  {"id": "s31", "group": "approach", "language": "en", "text": "Move in front of the standing person and then return back to home.", "expect": {"kind": "goal", "targets": [{"words": [["standing", "person"], ["person", "standing"]]}], "end": [["goto_landmark", "standing person"], ["goto_zone", "home dock"]]}},
+  {"id": "s32", "group": "approach", "language": "en", "text": "Find the standing person, drive to the standing person and then go to the home dock.", "expect": {"kind": "goal", "targets": [{"words": [["standing", "person"], ["person", "standing"]]}], "end": [["goto_landmark", "standing person"], ["goto_zone", "home dock"]]}},
+  {"id": "s33", "group": "approach", "language": "en", "text": "go to the red chair and come home", "expect": {"kind": "goal", "targets": [{"words": [["red", "chair"]]}], "end": [["goto_landmark", "red chair"], ["goto_zone", "home dock"]]}},
+  {"id": "s34", "group": "approach", "language": "en", "text": "move in front of the blue barrel", "expect": {"kind": "goal", "targets": [{"words": [["blue", "barrel"]]}], "end": [["goto_landmark", "blue barrel"]]}},
+  {"id": "s35", "group": "approach", "language": "es", "text": "ponte frente a la silla roja y vuelve a casa", "expect": {"kind": "goal", "targets": [{"words": [["red", "chair"], ["silla", "roja"]]}], "end": [["goto_landmark", "red chair"], ["goto_zone", "home dock"]]}},
+  {"id": "s36", "group": "approach", "language": "en", "text": "Go in front of the standing person, take a picture, then move back to home.", "expect": {"kind": "goal", "targets": [{"words": [["standing", "person"], ["person", "standing"]]}], "end": [["goto_landmark", "standing person"], ["goto_zone", "home dock"]]}},
+  {"id": "s37", "group": "approach", "language": "es", "text": "ve frente a la persona de pie, toma una foto y vuelve a casa", "expect": {"kind": "goal", "targets": [{"words": [["standing", "person"], ["person", "standing"]]}], "end": [["goto_landmark", "person standing"], ["goto_zone", "home dock"]]}}
  ]
 }

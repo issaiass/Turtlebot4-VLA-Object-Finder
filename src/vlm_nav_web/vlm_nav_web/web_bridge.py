@@ -2,6 +2,7 @@
 import collections
 import json
 import math
+import os
 import queue
 import threading
 import time
@@ -9,9 +10,8 @@ import time
 import cv2
 import numpy as np
 import rclpy
-from ament_index_python.packages import get_package_share_directory
 from cv_bridge import CvBridge
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, request
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import SingleThreadedExecutor
@@ -355,8 +355,8 @@ class WebBridge(Node):
 
 
 def create_app(node):
-    share = get_package_share_directory('vlm_nav_web')
-    app = Flask(__name__, template_folder=share + '/web/templates', static_folder=share + '/web/static')
+    # This server has no page of its own: the dashboard is the Navigator tab of the operator page (the gateway).
+    app = Flask(__name__, static_folder=None)
     app.config['MAX_CONTENT_LENGTH'] = 4096
 
     @app.before_request
@@ -367,7 +367,12 @@ def create_app(node):
 
     @app.get('/')
     def index():
-        return render_template('index.html')
+        url = os.environ.get('NAVIGATOR_PAGE_URL', '')
+        if url:
+            return redirect(url)
+        return Response('The dashboard is the Navigator tab of the operator page (the gateway, port 8443). '
+                        'This port serves robot data only, and no gateway is configured in this mode.\n',
+                        mimetype='text/plain')
 
     @app.get('/status')
     def status():

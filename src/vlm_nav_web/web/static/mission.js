@@ -336,8 +336,8 @@
     if (!waiting) return;
     const sighting = waiting.kind === 'sighting';
     $('action-title').textContent = sighting ? 'Store this sighting?' : 'Approve the next action';
-    $('action-hint').textContent = sighting ? 'Deny drops this sighting; the search goes on.'
-      : 'Deny pauses the mission without running the action.';
+    $('action-deny').dataset.tip = sighting ? 'Do not store this sighting. The search goes on.'
+      : 'Do not run this action. The mission pauses.';
     $('action-all').hidden = sighting;  // approve-all applies to actions only
     $('action-text').textContent = waiting.text;
     $('action-time').textContent = 'Not answered in ' + Math.ceil(waiting.seconds_left / 60)
@@ -578,6 +578,7 @@
         state.seq = Math.max(state.seq, event.seq);
         state.events.push(event);
         if (event.type !== 'agent.idle') addTimeline(event);
+        document.dispatchEvent(new CustomEvent('missionevent', { detail: event }));  // readaloud.js
         if (event.type === 'tool.result' && event.payload.tool === 'send' && event.payload.ok) state.sent = true;
       }
       if (lines.length) await refreshMission();
@@ -823,35 +824,6 @@
     if (settings.report_recipient) $('recipient').value = settings.report_recipient;
     return out.mission;
   }));
-  // ---- speech output ------------------------------------------------------
-  // Reads the latest timeline entry aloud in the selected language. Only the text is sent to the gateway.
-  $('speak').addEventListener('click', async () => {
-    const items = $('timeline').querySelectorAll('li');
-    const last = items.length ? items[items.length - 1].textContent.trim() : '';
-    if (!last) { toast('Nothing to read yet.', true); return; }
-    const button = $('speak');
-    button.disabled = true;
-    try {
-      const response = await fetch('/api/voice/speak', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: last.replace(/^\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i, '').trim(), language: $('language').value }),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        toast((data.error && data.error.message) || 'Speech output failed.', true);
-        return;
-      }
-      const audio = $('speech-audio');
-      audio.src = URL.createObjectURL(await response.blob());
-      await audio.play();
-    } catch (error) {
-      toast('Speech output failed.', true);
-    } finally {
-      button.disabled = false;
-    }
-  });
-
   // ---- settings -----------------------------------------------------------
   async function loadSettings() {
     const data = await api('GET', '/api/settings').catch(() => null);

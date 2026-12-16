@@ -7,6 +7,7 @@
 #   - the C++ package vlm_nav_costmap, built and tested in a ROS image (job "costmap")
 #   - the benchmark scenario file is valid and complete
 #   - the benchmark renderer produces its table from a fixture
+#   - the operator page in Chromium against a mock robot (job "browser", plan task 39-T.9)
 name: ci
 
 on:
@@ -70,6 +71,35 @@ jobs:
           PY
           python scripts/runtime/render_benchmark.py /tmp/fixture.json --out /tmp/fixture.md
           grep -q "fixture" /tmp/fixture.md
+
+  # The operator page in a real browser, against the gateway on a mock robot. No GPU or simulator.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test requirements, Playwright and Chromium
+        run: |
+          python -m pip install -r scripts/dev/requirements-ci.txt playwright==1.65.2
+          python -m playwright install --with-deps chromium
+
+      - name: Browser tests
+        env:
+          E2E_REQUIRED: "1"
+        run: PYTHONPATH=src/vlm_nav python -m pytest -v -p no:cacheprovider src/vlm_nav/test/e2e
+
+      - name: Keep the screenshots and traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-failures
+          path: artifacts/e2e/
+          if-no-files-found: ignore
 
   # The C++ costmap code needs ROS to build, so it runs in the official ROS image. No GPU or simulator.
   costmap:

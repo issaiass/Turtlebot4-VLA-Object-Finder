@@ -47,6 +47,7 @@ E(
         ("Spanish and English end-to-end tests", D),
         ("VRAM and latency with the vision model and speech loaded", D),
         ("Confirm browser microphone capture", D),
+        ("WebRTC audio stream instead of the MediaRecorder upload (optional, not built)", L),
     ),
 )
 E(

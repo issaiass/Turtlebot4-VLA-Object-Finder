@@ -33,7 +33,15 @@ RELATION_WORDS = {"next to": "near", "beside": "near", "close to": "near", "by":
                   "on top of": "on", "sitting on": "on", "standing on": "on"}
 TURN_AROUND = frozenset(("turn_around", "turn around", "u_turn", "u-turn", "spin_around", "spin around"))
 TURN_AROUND_DEGREES = 180.0
+# The model also writes a drive to a target as goto_target with a "target" field. It is the same step as goto_landmark.
+LANDMARK_ACTION_NAMES = frozenset(("goto_landmark", "goto_target"))
 RETRY_ANSWER_CHARS = 600
+# "take a picture" is not a step: the robot photographs every object it finds. The model writes it as one anyway.
+PHOTO_ACTIONS = frozenset((
+    "take_picture", "take_a_picture", "take_photo", "take_a_photo", "take_image", "photo", "picture", "photograph",
+    "capture", "capture_photo", "capture_picture", "capture_image", "tomar_foto", "toma_foto",
+))
+PHOTO_NOTE = "No separate step for the photo: the robot photographs each object when it finds it, for the report."
 PLACE_KEYS = frozenset(("zone", "location", "place", "area", "aisle", "where"))  # a place is not a property
 
 
@@ -127,7 +135,8 @@ def goal_prompt(instruction, zones):
 
     The worked examples are built from the current zone list, so a changed scene changes them (plan 36-B.5). They are
     needed: the small model returns empty lists without one (measured 2026-11-28). Each shows one feature: a plain
-    find, an attribute with a list of targets and a zone, a return to a zone, and a relation between two targets.
+    find, an attribute with a list of targets and a zone, a return to a zone, a relation between two targets, and a
+    drive up to a target (without that one, "move in front of the person" came back with no target at all).
     """
     first, last = zones[0], zones[-1]
     box, ladder, bucket = EXAMPLE_OBJECTS
@@ -141,6 +150,9 @@ def goal_prompt(instruction, zones):
         + _example(number=4, mission=f"find the {bucket} and the {box} next to it", goal={
             "targets": [{"label": bucket}, {"label": box, "relation": "near", "relation_to": bucket}],
             "end_actions": []})
+        + _example(number=5, mission=f"move in front of the {bucket}, then come back to the {first}", goal={
+            "targets": [{"label": bucket}],
+            "end_actions": [{"action": "goto_landmark", "landmark": bucket}, {"action": "goto_zone", "zone": first}]})
     )
     return (
         "Read this robot mission and list what it must find and what it must do at the end.\n"
@@ -378,6 +390,15 @@ def parse_goal(text, zones):
         if isinstance(item, dict) and str(item.get("action", "")).lower() in TURN_AROUND and set(item) == {"action"}:
             item = {"action": "rotate", "degrees": TURN_AROUND_DEGREES}
             notes.append(f"A turn around was read as a rotation of {TURN_AROUND_DEGREES:g} degrees.")
+        if isinstance(item, dict) and str(item.get("action", "")).strip().lower().replace(" ", "_") in PHOTO_ACTIONS:
+            if PHOTO_NOTE not in notes:
+                notes.append(PHOTO_NOTE)
+            continue
+        if isinstance(item, dict) and str(item.get("action", "")) in LANDMARK_ACTION_NAMES and "target" in item \
+                and "landmark" not in item:
+            item = {("landmark" if key == "target" else key): value for key, value in item.items()}
+        if isinstance(item, dict) and item.get("action") == "goto_target":
+            item = {**item, "action": "goto_landmark"}
         if not isinstance(item, dict) or item.get("action") not in END_ACTIONS:
             raise RejectedInput(TASK_SCHEMA_INVALID, f'end action must be one of {", ".join(END_ACTIONS)}.')
         kind = item["action"]

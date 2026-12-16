@@ -492,7 +492,7 @@ def test_the_page_has_a_read_only_map_card_with_layers(client):
 
 def test_the_page_offers_the_sighting_choice_and_the_script_sends_it(client):
     page = client.get("/").get_data(as_text=True)
-    assert 'id="sighting-ask"' in page and 'id="action-hint"' in page
+    assert 'id="sighting-ask"' in page and 'id="action-deny"' in page
     script = client.get("/static/mission.js").get_data(as_text=True)
     for piece in ("body.sighting_policy = $('sighting-ask').checked ? 'ask' : 'flag'", "waiting.kind === 'sighting'"):
         assert piece in script

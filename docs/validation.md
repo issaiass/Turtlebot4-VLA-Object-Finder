@@ -2667,3 +2667,25 @@ closing, 0.017 to 0.025 m without (run 1: 2803 wall cells against 2215). Whether
 ## 2026-12-15 depth tools on and off with the start heading fixed
 
 `artifacts/benchmark/depth-tools-heading-off-2026-12-14/` (tools off: 8 of 10) and `depth-tools-heading-on-part2-2026-12-15/` (tools on, size check on: 5 of the 8 trials in the file; trials 1 and 2 of the arm, a pause and a wrong detection, are in the run log only because the session restart killed the run). Combined on arm: 5 of 10. False first look: 1 of 10 off, 3 of 10 on. `docs/depth_tools.md`.
+
+## 2026-12-15 OpenAPI description of the gateway
+
+`docs/openapi.yaml` (OpenAPI 3.1, 56 operations) and `src/vlm_nav/test/test_openapi.py` (6 tests, mock robot, no network): the routes of a gateway made with every option equal the file's routes; the 15 option-only routes are exactly those marked; reader routes allow both roles and changing routes only the operator; every reference resolves; every reason code is in the error list; 15 real answers have their status in the file. Checked against the code and these answers only: no independent OpenAPI validator was run, and the reply bodies of the robot, speech and navigator routes are described loosely.
+
+## 2026-12-16 Browser tests of the page (epic 39)
+
+`src/vlm_nav/test/e2e/`: 49 tests, the real gateway on a mock robot, Chromium through Playwright, about 3 minutes; 48 pass and 1 is a strict expected failure. They cover login, a mission to the report preview, STOP, Escape and resume, per-action approval, mid-run corrections, manual drive, the reviewer role, failure messages, voice with a fake microphone, photos, replay and phone width. A failed test keeps a screenshot and a trace in `artifacts/e2e/` (git-ignored). Run: `PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest src/vlm_nav/test/e2e`.
+
+Full runs the same day: `.venv` 1484 passed, 1 skipped, 1 expected failure; ROS container 1429 passed, 8 skipped (no Playwright there, the browser files are left out). The CI job `browser` is written and has not run on GitHub yet.
+
+Three findings in the page, recorded and not changed: (1) after the server forgets a login, the page still shows the app with "connected"; the next action only gives the toast "Log in with your PIN first." (2) A Resume pressed while the stopped run is still unwinding is undone (the mission pauses again); the test waits for the run to let go. (3) A reviewer is shown Create, the microphone and Run; the server refuses them with 403, and the check that they are hidden is the expected failure. No test uses the simulator or a real robot, and only Chromium was used.
+
+## 2026-12-16 Navigator dashboard moved into the operator page
+
+The dashboard that was served on port 8000 (telemetry tiles, status chips, pipeline steps, Nav2 view with layers, model timer, box on the live camera) is now the Navigator tab of the operator page, merged with what the tab already had (depth overlay, detection thumbnails). `index.html`, `app.js`, `dashboard.js` and `dashboard.css` are deleted; `GET /` on port 8000 redirects to `NAVIGATOR_PAGE_URL`. Checked on the running simulation after recreating `application` and `gateway`: the redirect, 200 from `/status`, `/telemetry` and `/map.png`, 404 for the old files, and the same ROS 2 nodes, topics, services and actions as before (apart from tf listener nodes, whose names are random per start). 7 new browser tests in `test_e2e_navigator.py`; `.venv` 1491 passed, 1 skipped, 1 expected failure. No instruction was sent to the robot from the new tab in this check.
+
+## 2026-12-16 Missions that drive up to what they find
+
+"Move in front of the standing person and then return back to home" was refused: the model returned no target. With the drive spelled out, the model answered correctly but named the step `goto_target`, which the parser refused. Fixed in `agent_goal.py`: a fifth prompt example, and `goto_target` read as `goto_landmark`. Five sentences added to `benchmark/sentences.json` (s31 to s35, one in Spanish). `sentence_baseline.py --repeats 1` on qwen3-vl:4b-instruct: 29 of 30 before, 34 of 35 after, with all five new sentences right and the same single failure (s11) before and after. `.venv` 1508 passed, 1 skipped, 1 expected failure. This checks how the sentence is read; no mission was driven.
+
+Later the same day: "Go in front of the standing person, take a picture, then move back to home" was refused because the model wrote the photo as a step (`take_picture`). A photo step is now left out with a note on the approval card, since the robot photographs each object it finds. Sentences s36 and s37 (Spanish) added; 36 of 37 pass (s11 as before); `.venv` 1513 passed, 1 skipped, 1 expected failure.

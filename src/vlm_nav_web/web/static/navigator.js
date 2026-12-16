@@ -5,17 +5,25 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const CHECKS = [
-    ['model', 'Model'], ['camera', 'Camera'], ['calibration', 'Depth calibration'], ['tf', 'Transforms'],
-    ['clock', 'Clock'], ['nav2', 'Navigation (Nav2)'], ['odometry', 'Odometry'], ['start_position', 'Start position'],
+    ['camera', 'Camera'], ['calibration', 'Depth calibration'], ['model', 'Model'], ['nav2', 'Navigation (Nav2)'],
+    ['tf', 'Transforms'], ['odometry', 'Odometry'], ['start_position', 'Start position'], ['clock', 'Clock'],
   ];
   const LABELS = { seeing: 'Inspecting frame', thinking: 'Thinking', confirming: 'Confirming object',
     searching: 'Searching', searching_navigation: 'Moving to search view', navigating: 'Navigating',
     validating: 'Validating detection' };
-  const state = { timer: null, open: false, busy: false };
+  const state = { timer: null, open: false, busy: false, status: null, pose: false };
 
-  function renderStatus(status) {
-    const items = CHECKS.map(([key, label]) => [label, !!(status.checks || {})[key]]);
-    items.push(['Stationary', status.stationary === true]);
+  function chip(id, text, kind) {
+    const pill = $(id);
+    pill.textContent = text;
+    pill.className = 'pill ' + (kind || '');
+  }
+
+  function renderChecks() {
+    const status = state.status;
+    const items = status ? CHECKS.map(([key, label]) => [label, !!(status.checks || {})[key]]) : [];
+    if (status) items.push(['Stationary', status.stationary === true], ['Pose', state.pose]);
+    items.push(['Service', !!status]);
     $('nav-checks').replaceChildren(...items.map(([label, ok]) => {
       const item = document.createElement('li');
       item.className = ok ? 'ok' : 'bad';
@@ -24,6 +32,61 @@
       item.append(name, mark);
       return item;
     }));
+    chip('nav-chip-system', !status ? 'System: unreachable' : status.ready ? 'System: ready' : 'System: not ready',
+      status && status.ready ? 'ok' : 'bad');
+    const busy = state.busy || !!(status && status.busy);
+    chip('nav-chip-mission', busy ? 'Instruction: running' : 'Instruction: idle', busy ? 'warn' : '');
+  }
+
+  // How long the model has been thinking or confirming, and the total for this instruction.
+  const clock = { phase: null, started: 0, timer: null, total: { thinking: 0, confirming: 0 } };
+  const duration = (ms) => {
+    const seconds = Math.floor(ms / 1000);
+    return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  };
+  function renderTiming() {
+    const elapsed = clock.phase ? performance.now() - clock.started : 0;
+    const t = clock.total;
+    $('nav-timing').hidden = false;
+    $('nav-timing').textContent = clock.phase
+      ? (clock.phase === 'thinking' ? 'Thinking' : 'Confirming object') + ' · ' + duration(elapsed)
+        + ' elapsed · Model total ' + duration(t.thinking + t.confirming + elapsed)
+      : 'Model time ' + duration(t.thinking + t.confirming) + ' · Thinking ' + duration(t.thinking)
+        + ' · Confirmation ' + duration(t.confirming);
+  }
+  function stopPhase() {
+    if (clock.phase) {
+      clock.total[clock.phase] += performance.now() - clock.started;
+      clock.phase = null;
+      renderTiming();
+    }
+    clearInterval(clock.timer);
+  }
+  function updatePhase(status) {
+    const next = ['thinking', 'confirming'].includes(status) ? status : null;
+    if (next === clock.phase) return;  // repeated feedback must not reset the elapsed time
+    stopPhase();
+    if (!next) return;
+    clock.phase = next;
+    clock.started = performance.now();
+    renderTiming();
+    clock.timer = setInterval(renderTiming, 250);
+  }
+
+  // The box of the detection on the live picture, in the model's 0..1000 coordinates.
+  function liveBox(text) {
+    let box = null;
+    try { box = JSON.parse(text).bbox; } catch (error) { return; }
+    if (!Array.isArray(box) || box.length !== 4) return;
+    const [x1, y1, x2, y2] = box;
+    Object.entries({ x: x1, y: y1, width: x2 - x1, height: y2 - y1, visibility: 'visible' })
+      .forEach(([name, value]) => $('nav-box').setAttribute(name, value));
+  }
+  const hideBox = () => $('nav-box').setAttribute('visibility', 'hidden');
+
+  function renderStatus(status) {
+    state.status = status;
+    renderChecks();
     $('nav-ready-text').textContent = status.ready ? 'Ready: the robot can take an instruction.'
       : (status.reasons || ['Not ready.']).join(' · ');
     const target = status.target;
@@ -65,6 +128,7 @@
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.tip = 'Show this detection large. Press again to follow the newest one.';
       button.style.setProperty('--mark', BANDS[m.band] || BANDS.grey);
       button.setAttribute('aria-pressed', String(m.id === history.pinned));
       button.setAttribute('aria-label', '#' + m.id + ' ' + verdict(m));
@@ -73,7 +137,7 @@
       thumb.alt = '';
       thumb.src = '/api/navigator/detection/' + m.id + '.jpg';
       const caption = document.createElement('span');
-      caption.textContent = m.label + ' · ' + m.status;
+      caption.textContent = m.label + ' · ' + m.status + (typeof m.score === 'number' ? ' · ' + m.score.toFixed(2) : '');
       button.append(thumb, caption);
       button.addEventListener('click', () => {
         history.pinned = history.pinned === m.id ? null : m.id;
@@ -84,18 +148,15 @@
     }));
   }
 
-  async function pollHistory() {
-    try {
-      const response = await fetch('/api/navigator/telemetry', { credentials: 'same-origin' });
-      const data = await response.json().catch(() => ({}));
-      if (response.ok && Array.isArray(data.detections)) renderHistory(data.detections);
-    } catch (error) {
-      // The strip keeps what it shows; the readiness line already reports an unreachable navigator.
-    }
-  }
+  // navmap.js polls the telemetry for the map and hands each answer on here.
+  document.addEventListener('navtelemetry', (event) => {
+    const data = event.detail;
+    if (Array.isArray(data.detections)) renderHistory(data.detections);
+    if (state.pose !== !!data.pose) { state.pose = !!data.pose; renderChecks(); }
+  });
+  $('nav-show-marks').addEventListener('change', () => { $('nav-marks').hidden = !$('nav-show-marks').checked; });
 
   async function poll() {
-    pollHistory();
     try {
       const response = await fetch('/api/navigator/status', { credentials: 'same-origin' });
       const data = await response.json().catch(() => ({}));
@@ -103,7 +164,8 @@
       renderStatus(data);
     } catch (error) {
       $('nav-ready-text').textContent = error.message;
-      $('nav-checks').replaceChildren();
+      state.status = null;
+      renderChecks();
     }
   }
 
@@ -158,12 +220,15 @@
 
   function handle(event) {
     if (event.type === 'feedback') {
+      updatePhase(event.status);
+      if (['navigating', 'searching', 'searching_navigation', 'seeing', 'thinking', 'confirming'].includes(event.status)) hideBox();
       const distance = ['navigating', 'searching_navigation'].includes(event.status) && typeof event.distance === 'number'
         ? ' · ' + event.distance.toFixed(2) + ' m remaining' : '';
       $('nav-progress').textContent = (LABELS[event.status] || event.status) + distance;
       if (event.status === 'seeing' && event.text) observation(event.text);
-      else if (event.text) $('nav-response').textContent = event.text;
+      else if (event.text) { $('nav-response').textContent = event.text; liveBox(event.text); }
     } else if (event.type === 'done') {
+      stopPhase();
       $('nav-progress').textContent = event.success ? 'Navigation complete.' : 'Request ended.';
       $('nav-response').textContent = (event.response || '') + '\n' + (event.message || '');
     } else if (event.type === 'error') {
@@ -201,6 +266,11 @@
     event.preventDefault();
     if (state.busy) return;
     state.busy = true;
+    stopPhase();
+    clock.total = { thinking: 0, confirming: 0 };
+    $('nav-timing').hidden = true;
+    hideBox();
+    renderChecks();
     $('nav-send').disabled = true;
     $('nav-response').textContent = '';
     $('nav-observations').replaceChildren();
@@ -210,7 +280,9 @@
     } catch (error) {
       $('nav-progress').textContent = error.message;
     } finally {
+      stopPhase();
       state.busy = false;
+      renderChecks();
       $('nav-send').disabled = false;
       poll();
     }

@@ -24,7 +24,9 @@ before anything moves. Nothing was trained or fine-tuned for this project.
 | Earlier, 2026-12-03 | 16 of 18, both failures from the robot getting stuck near an obstacle. Later builds (depth obstacle layer and other changes) passed 18 of 18. |
 | Model reply time | 0.30 to 0.34 s mean on the test GPU |
 | Stop (drive at 0.2 m/s, 8 trials) | Stop latency 0.43 to 0.54 s; distance covered 0.05 to 0.07 m (simulation) |
-| Tests | About 950 test functions (1,430 cases with the parametrised ones, 2026-12-15). CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
+| OpenAPI description of the gateway, 2026-12-15 | [openapi.yaml](openapi.yaml) (OpenAPI 3.1) describes all 56 operations of the gateway; a test fails when a route is missing from it or only in it, and checks roles, references, error codes and the statuses of 15 real answers. Not checked with an independent OpenAPI validator. |
+| Browser tests of the page, 2026-12-16 | [validation.md](validation.md): 49 Chromium tests of the operator page against the mock robot (48 pass, 1 expected failure); three page findings recorded; the CI job has not run yet |
+| Tests | About 950 test functions (1,436 cases with the parametrised ones, 2026-12-15). CI runs lint, unit tests, two full mock missions, C++ costmap tests and benchmark file checks. |
 | Depth error against known distances | Square-on within 2 mm to 7 m in simulation (the simulated sensor has no noise); real camera error is not measured. |
 
 ## Engineering highlights

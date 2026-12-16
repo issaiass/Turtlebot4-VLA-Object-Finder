@@ -7,13 +7,14 @@
   <title>Mission assistant</title>
   <link rel="stylesheet" href="/static/mission.css">
   <link rel="stylesheet" href="/static/photos.css">
+  <link rel="stylesheet" href="/static/navigator.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="dot" aria-hidden="true"></span> Mission assistant</div>
     <div class="right">
       <span id="pill" class="pill" role="status" aria-live="polite">offline</span>
-      <button id="logout" class="ghost" hidden>Log out</button>
+      <button id="logout" data-tip="End this session. You will need the PIN again." class="ghost" hidden>Log out</button>
     </div>
   </header>
 
@@ -35,12 +36,11 @@
   <main>
     <section id="login" class="card login" aria-labelledby="login-title">
       <h1 id="login-title">Enter your PIN</h1>
-      <p class="muted">Access is for devices on this network.</p>
       <form id="login-form">
         <label for="pin">PIN</label>
         <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="one-time-code"
                minlength="6" maxlength="64" required>
-        <button type="submit" class="primary wide">Unlock</button>
+        <button type="submit" class="primary wide" data-tip="Sign in. Access is only for devices on this network.">Unlock</button>
       </form>
     </section>
 
@@ -49,12 +49,10 @@
       <section id="position-card" class="card waiting" hidden aria-labelledby="position-title">
         <h2 id="position-title">Check where the robot is</h2>
         <p id="position-text" role="status" aria-live="assertive"></p>
-        <p class="hint">Confirm only if the robot really is at that place. If it is not, or you cannot tell, restart
-          the whole stack instead.</p>
         <label class="check">
           <input id="position-checked" type="checkbox"> I have looked, and the robot is there
         </label>
-        <button type="button" id="position-confirm" class="primary wide" disabled>Confirm position</button>
+        <button type="button" id="position-confirm" data-tip="Tell the system the robot is at the place shown. Confirm only if it really is. If it is not, or you cannot tell, restart the whole stack instead." class="primary wide" disabled>Confirm position</button>
       </section>
 
       <section class="card composer" aria-labelledby="compose-title">
@@ -73,8 +71,8 @@
               <option value="en">English</option>
               <option value="es">Español</option>
             </select>
-            <button type="button" id="mic" class="ghost" title="Hold to speak, release to transcribe">Hold to talk</button>
-            <button type="submit" class="primary">Create</button>
+            <button type="button" id="mic" data-tip="Hold to speak, release to turn it into text. Nothing runs until you press Create." class="ghost">Hold to talk</button>
+            <button type="submit" class="primary" data-tip="Turn your sentence into a plan. Nothing moves until you approve it and press Run.">Create</button>
           </div>
         </form>
       </section>
@@ -91,8 +89,8 @@
         <div id="handoff" class="handoff" role="status" aria-live="polite" hidden>
           <p id="handoff-text"></p>
           <div class="row">
-            <button type="button" id="handoff-approve" class="primary">Approve</button>
-            <button type="button" id="handoff-deny" class="ghost">Deny</button>
+            <button type="button" id="handoff-approve" data-tip="Accept what is being asked for and let the mission go on." class="primary">Approve</button>
+            <button type="button" id="handoff-deny" data-tip="Refuse what is being asked for." class="ghost">Deny</button>
           </div>
         </div>
       </section>
@@ -100,14 +98,12 @@
       <section id="replay-card" class="card" aria-labelledby="replay-title">
         <div class="head">
           <h2 id="replay-title">Replay a stored mission</h2>
-          <button type="button" id="replay-load" class="ghost">Show stored missions</button>
+          <button type="button" id="replay-load" data-tip="List finished missions to step through their saved events. Read only: nothing here moves the robot." class="ghost">Show stored missions</button>
         </div>
-        <p class="hint">Read only. Steps through the events that were saved with a finished mission, with the same graph.
-          Nothing here moves the robot.</p>
         <div id="replay-pick" class="row" hidden>
           <label class="sr-only" for="replay-select">Stored mission</label>
           <select id="replay-select"></select>
-          <button type="button" id="replay-open" class="primary">Open</button>
+          <button type="button" id="replay-open" data-tip="Open the selected mission in the replay." class="primary">Open</button>
         </div>
         <div id="replay-view" hidden>
           <svg id="replay-flow" class="flow" role="img" aria-labelledby="replay-title replay-desc" viewBox="0 0 720 120">
@@ -115,9 +111,9 @@
           </svg>
           <ol id="replay-flow-text" class="sr-only"></ol>
           <div class="row">
-            <button type="button" id="replay-prev" class="ghost" aria-label="Previous event">&larr;</button>
-            <button type="button" id="replay-play" class="ghost">Play</button>
-            <button type="button" id="replay-next" class="ghost" aria-label="Next event">&rarr;</button>
+            <button type="button" id="replay-prev" data-tip="Go back one event." class="ghost" aria-label="Previous event">&larr;</button>
+            <button type="button" id="replay-play" data-tip="Play the saved events one after another." class="ghost">Play</button>
+            <button type="button" id="replay-next" data-tip="Go forward one event." class="ghost" aria-label="Next event">&rarr;</button>
           </div>
           <label class="sr-only" for="replay-slider">Event</label>
           <input id="replay-slider" type="range" min="0" max="0" value="0">
@@ -138,16 +134,16 @@
         <p id="route-length" class="hint" hidden></p>
         <p id="route-alt" class="notice" hidden></p>
         <div class="row">
-          <button id="approve" class="primary">Approve route</button>
-          <button id="deny" class="ghost">Deny</button>
+          <button id="approve" data-tip="Accept this plan. The robot still does not move until you press Run." class="primary">Approve route</button>
+          <button id="deny" data-tip="Refuse this plan. The mission pauses and you can end it." class="ghost">Deny</button>
         </div>
       </section>
 
       <section class="card controls" aria-label="Robot controls">
-        <button id="run" class="primary wide" disabled>Run mission</button>
-        <button id="stop" class="danger wide">STOP</button>
-        <button id="resume" class="ghost wide" hidden>Resume after stop</button>
-        <button id="end" class="ghost wide" hidden>End mission</button>
+        <button id="run" data-tip="Start the approved mission. The robot will move." class="primary wide" disabled>Run mission</button>
+        <button id="stop" data-tip="Stop the robot now and pause the mission. The Escape key does the same." class="danger wide">STOP</button>
+        <button id="resume" data-tip="Take the mission out of pause. Press Run to continue with the stops that are left." class="ghost wide" hidden>Resume after stop</button>
+        <button id="end" data-tip="Close this mission for good, so a new one can start." class="ghost wide" hidden>End mission</button>
       </section>
 
       <section id="action-card" class="card waiting" hidden aria-labelledby="action-title">
@@ -155,29 +151,25 @@
         <p id="action-text" role="status" aria-live="assertive"></p>
         <p id="action-time" class="hint"></p>
         <div class="row">
-          <button type="button" id="action-approve" class="primary">Approve</button>
-          <button type="button" id="action-deny" class="ghost">Deny</button>
-          <button type="button" id="action-all" class="ghost">Approve all remaining</button>
+          <button type="button" id="action-approve" data-tip="Let the robot do this one action. You will be asked again for the next one." class="primary">Approve</button>
+          <button type="button" id="action-deny" data-tip="Do not run this action. The mission pauses." class="ghost">Deny</button>
+          <button type="button" id="action-all" data-tip="Let the robot do this and every later action of this mission without asking again." class="ghost">Approve all remaining</button>
         </div>
-        <button type="button" id="action-stop" class="danger wide">STOP</button>
-        <p id="action-hint" class="hint">Deny pauses the mission without running the action.</p>
+        <button type="button" id="action-stop" data-tip="Stop the robot now and pause the mission." class="danger wide">STOP</button>
       </section>
 
       <section id="manual-card" class="card" hidden aria-labelledby="manual-title">
         <h2 id="manual-title">Drive by hand</h2>
-        <p class="hint">Taking over pauses the mission and stops the robot. The robot moves only while you hold a
-          button, at a low speed, and stops by itself half a second after the page stops sending. It does not plan
-          around people: watch the camera. The mission stays paused until you resume it.</p>
-        <button type="button" id="manual-start" class="ghost wide">Take over</button>
+        <button type="button" id="manual-start" data-tip="Taking over pauses the mission and stops the robot. The robot moves only while you hold a button, at a low speed, and stops by itself half a second after the page stops sending. It does not plan around people: watch the camera. The mission stays paused until you resume it." class="ghost wide">Take over</button>
         <div id="manual-pad" hidden>
           <div class="padgrid" role="group" aria-label="Hold a button to drive">
-            <button type="button" class="pad" id="pad-fwd" data-linear="1" data-angular="0" aria-label="Forward">&uarr;</button>
-            <button type="button" class="pad" id="pad-left" data-linear="0" data-angular="1" aria-label="Turn left">&larr;</button>
-            <button type="button" class="pad" id="pad-right" data-linear="0" data-angular="-1" aria-label="Turn right">&rarr;</button>
-            <button type="button" class="pad" id="pad-back" data-linear="-1" data-angular="0" aria-label="Back">&darr;</button>
+            <button type="button" class="pad" id="pad-fwd" data-tip="Hold to drive forward. Let go to stop." data-linear="1" data-angular="0" aria-label="Forward">&uarr;</button>
+            <button type="button" class="pad" id="pad-left" data-tip="Hold to turn left. Let go to stop." data-linear="0" data-angular="1" aria-label="Turn left">&larr;</button>
+            <button type="button" class="pad" id="pad-right" data-tip="Hold to turn right. Let go to stop." data-linear="0" data-angular="-1" aria-label="Turn right">&rarr;</button>
+            <button type="button" class="pad" id="pad-back" data-tip="Hold to drive backward. Let go to stop." data-linear="-1" data-angular="0" aria-label="Back">&darr;</button>
           </div>
           <p id="manual-status" class="hint" role="status">Hold a button, or the arrow keys, to drive.</p>
-          <button type="button" id="manual-end" class="primary wide">Give control back</button>
+          <button type="button" id="manual-end" data-tip="Stop driving by hand. The mission stays paused until you resume it." class="primary wide">Give control back</button>
         </div>
       </section>
 
@@ -186,31 +178,28 @@
         <form id="correction-form" class="row" autocomplete="off">
           <label class="sr-only" for="correction-text">What to change</label>
           <input id="correction-text" type="text" maxlength="200" placeholder="go to the dock, or go home, or skip stop 2">
-          <button type="submit" id="correction-send" class="ghost">Propose</button>
+          <button type="submit" id="correction-send" data-tip="See what your change would do. Nothing moves until you approve it." class="ghost">Propose</button>
         </form>
         <div id="correction-proposal" hidden>
           <p id="correction-effect" role="status" aria-live="polite"></p>
           <p id="correction-time" class="hint"></p>
           <div class="row">
-            <button type="button" id="correction-approve" class="primary">Approve</button>
-            <button type="button" id="correction-deny" class="ghost">Deny</button>
+            <button type="button" id="correction-approve" data-tip="Apply this change once the robot&#x27;s current action ends. Use STOP to interrupt." class="primary">Approve</button>
+            <button type="button" id="correction-deny" data-tip="Drop this change. The plan stays as it was." class="ghost">Deny</button>
           </div>
         </div>
-        <p class="hint">Nothing moves until you approve. An approved change waits for the robot's current action to end;
-          use STOP to interrupt.</p>
       </section>
 
       <section id="map-card" class="card" aria-labelledby="mv-title">
         <h2 id="mv-title">Map</h2>
-        <p class="hint">Read only. Nothing on this map moves the robot. With the map focused, arrow keys pan, + and - zoom, 0 resets.</p>
         <div class="mapbox">
           <canvas id="mv-canvas" aria-label="Map with the robot, path, stops and landmarks" tabindex="0"></canvas>
           <p id="mv-empty" class="hint">No map yet.</p>
         </div>
         <div class="row">
-          <button type="button" id="mv-in" class="ghost" aria-label="Zoom in">+</button>
-          <button type="button" id="mv-out" class="ghost" aria-label="Zoom out">&minus;</button>
-          <button type="button" id="mv-reset" class="ghost">Fit</button>
+          <button type="button" id="mv-in" data-tip="Zoom in. With the map focused, the + key does the same and the arrow keys pan." class="ghost" aria-label="Zoom in">+</button>
+          <button type="button" id="mv-out" data-tip="Zoom out. With the map focused, the - key does the same." class="ghost" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="mv-reset" data-tip="Fit the whole map in view (key 0). Read only: nothing on this map moves the robot." class="ghost">Fit</button>
         </div>
         <div class="layers" role="group" aria-label="Map layers">
           <label><input type="checkbox" id="mv-path" checked> Path</label>
@@ -227,8 +216,7 @@
       </section>
 
       <section class="card" aria-labelledby="rejections-title">
-        <h2 id="rejections-title">Rejected inputs</h2>
-        <p class="hint">Inputs the system refused, with the reason code. Nothing here has moved the robot.</p>
+        <h2 id="rejections-title">Rejected inputs <button type="button" class="info" aria-label="About rejected inputs" data-tip="Inputs the system refused, with the reason code. Nothing here has moved the robot.">i</button></h2>
         <ul id="rejections" class="timeline"><li>No rejected inputs.</li></ul>
       </section>
 
@@ -236,73 +224,129 @@
         <h2 id="timeline-title">Timeline</h2>
         <ol id="timeline" class="timeline" aria-live="polite"></ol>
         <div class="row">
-          <button type="button" id="speak" class="ghost">Read latest aloud</button>
+          <button type="button" id="speak" class="ghost" aria-pressed="false" data-tip="Turn on to hear the mission as it happens: plan ready, arrivals, objects found, pauses, report ready. It starts off every time you open the page.">🔇 Read aloud: Off</button>
         </div>
         <audio id="speech-audio" hidden></audio>
       </section>
       </div>
       <div id="tab-navigator" role="tabpanel" aria-labelledby="tab-link-navigator" hidden>
-      <section class="card" aria-labelledby="nav-ready-title">
+      <div class="navdash">
+      <div class="nd-chips" role="status" aria-label="Navigator summary">
+        <span class="pill" id="nav-chip-system">System: checking</span>
+        <span class="pill" id="nav-chip-loc">Localization: —</span>
+        <span class="pill" id="nav-chip-motion">Motion: —</span>
+        <span class="pill" id="nav-chip-mission">Instruction: idle</span>
+      </div>
+
+      <section class="nd-kpis" aria-label="Robot telemetry">
+        <div class="nd-kpi"><span>Position x, y</span><b id="nav-k-pos">—</b><small>metres, map frame</small></div>
+        <div class="nd-kpi"><span>Heading</span><b id="nav-k-yaw">—</b><small>degrees</small></div>
+        <div class="nd-kpi"><span>Speed</span><b id="nav-k-speed">—</b><small id="nav-k-turn">turn —</small></div>
+        <div class="nd-kpi"><span>Goal distance</span><b id="nav-k-goal">—</b><small>remaining</small></div>
+        <div class="nd-kpi"><span>Pose uncertainty</span><b id="nav-k-var">—</b><small>AMCL variance, m²</small></div>
+        <div class="nd-kpi"><span>Battery</span><b id="nav-k-batt">—</b><small id="nav-k-volt">not reported</small></div>
+      </section>
+
+      <section class="card nd-ready" aria-labelledby="nav-ready-title">
         <h2 id="nav-ready-title">Readiness</h2>
         <p id="nav-ready-text" class="hint" role="status" aria-live="polite">Checking…</p>
-        <ul id="nav-checks" class="checklist" aria-label="Readiness checks"></ul>
+        <ul id="nav-checks" class="nd-checks" aria-label="Readiness checks"></ul>
       </section>
 
-      <section class="card" aria-labelledby="nav-camera-title">
-        <h2 id="nav-camera-title">Robot camera</h2>
-        <div class="camerabox">
-          <img id="nav-camera" alt="Live camera from the robot" hidden>
-          <img id="nav-depth" class="depthlayer" alt="Depth: blue near, red far, magenta not usable" hidden>
-          <p id="nav-camera-off" class="hint">The camera shows while this tab is open.</p>
-        </div>
-        <label class="check"><input id="nav-depth-toggle" type="checkbox"> Show depth over the camera</label>
-        <p id="nav-depth-key" class="hint" hidden>Blue is near, red is far (0.15 to 8 m). Magenta means no usable depth.</p>
-        <p id="nav-target" class="hint"></p>
-      </section>
+      <ol class="nd-steps" aria-label="Agent pipeline">
+        <li data-step="seeing">Look</li><li data-step="thinking">Think</li><li data-step="confirming">Confirm</li>
+        <li data-step="searching">Search</li><li data-step="navigating">Navigate</li><li data-step="done">Done</li>
+      </ol>
 
-      <section class="card" aria-labelledby="nav-history-title">
-        <h2 id="nav-history-title">Recent detections</h2>
-        <p id="nav-history-empty" class="hint">No candidate has been marked yet.</p>
-        <figure id="nav-history-big" class="histbig" hidden>
-          <img id="nav-history-image" alt="The analysed frame with the marked box">
-          <figcaption id="nav-history-text"></figcaption>
-        </figure>
-        <ul id="nav-history" class="hist" aria-label="Last detections, newest first"></ul>
-      </section>
-
-      <section class="card" aria-labelledby="nav-command-title">
-        <h2 id="nav-command-title">Instruction</h2>
-        <form id="nav-form">
-          <label for="nav-prompt">Object to find, or home</label>
-          <textarea id="nav-prompt" maxlength="512" rows="3" required placeholder="Go to the standing person"></textarea>
-          <div class="row">
-            <button type="submit" id="nav-send" class="primary">Navigate</button>
-            <button type="button" id="nav-cancel" class="danger">Cancel</button>
+      <div class="nd-grid">
+        <section class="card nd-map" id="nav-map-card" aria-labelledby="nav-map-title">
+          <div class="head"><h2 id="nav-map-title">Nav2 view <button type="button" class="info" aria-label="How to read the map" data-tip="Scroll to zoom, drag to move. Costmap: magenta is an obstacle, cyan is too close for the robot centre, red to blue is falling cost. Detections: dot colour is the class score; similarity compares the description with the target; a white ring means approved.">i</button></h2>
+            <div class="nd-views" role="group" aria-label="Map view">
+              <button type="button" class="ghost" data-view="follow" data-tip="Keep the robot in the middle of the map." aria-pressed="true">Follow robot</button>
+              <button type="button" class="ghost" data-view="fit" data-tip="Show the whole map." aria-pressed="false">Whole map</button>
+              <button type="button" class="ghost" id="nav-fullscreen" data-tip="Show the map on the whole screen." aria-pressed="false">Full screen</button>
+            </div></div>
+          <div class="nd-mapwrap"><canvas id="nav-map" aria-label="Nav2 view: map, costmaps, lidar scan, robot, path and target. Scroll to zoom, drag to move."></canvas>
+            <p id="nav-map-empty">Waiting for the map…</p></div>
+          <div class="nd-legend" role="group" aria-label="Map layers">
+            <label><input type="checkbox" data-layer="map" checked><i class="l-map"></i>Static map</label>
+            <label><input type="checkbox" data-layer="global" checked><i class="l-global"></i>Global costmap</label>
+            <label><input type="checkbox" data-layer="local" checked><i class="l-local"></i>Local costmap</label>
+            <label><input type="checkbox" data-layer="scan" checked><i class="l-scan"></i>Lidar scan</label>
+            <label><input type="checkbox" data-layer="footprint" checked><i class="l-footprint"></i>Footprint</label>
+            <label><input type="checkbox" data-layer="particles"><i class="l-particles"></i>Particles</label>
+            <label><input type="checkbox" data-layer="marks" checked><i class="l-marks"></i>Detections</label>
+            <label><input type="checkbox" data-layer="plan" checked><i class="l-plan"></i>Planned path</label>
+            <label><input type="checkbox" data-layer="trail" checked><i class="l-trail"></i>Travelled</label>
+            <span><i class="l-robot"></i>Robot</span><span><i class="l-target"></i>Target</span>
           </div>
-        </form>
-        <p id="nav-progress" class="progress" role="status" aria-live="polite">Waiting for an instruction.</p>
-        <p class="hint">Refused while a mission runs, or while the start position is not confirmed.</p>
-      </section>
+          <p class="hint"><span id="nav-map-info"></span></p>
+        </section>
 
-      <section class="card" aria-labelledby="nav-sees-title">
-        <h2 id="nav-sees-title">What the VLM sees</h2>
-        <ol id="nav-observations" class="observations" aria-live="polite">
-          <li>Send an instruction to inspect the first camera frame.</li>
-        </ol>
-        <pre id="nav-response" class="response" aria-label="Target detection and navigation result"></pre>
-      </section>
+        <div class="nd-side">
+        <section class="card" aria-labelledby="nav-command-title">
+          <div class="head"><h2 id="nav-command-title">Instruction</h2>
+            <span id="nav-timing" class="nd-timing" role="timer" aria-live="off" hidden></span></div>
+          <form id="nav-form">
+            <label for="nav-prompt">Object to find, or home</label>
+            <textarea id="nav-prompt" maxlength="512" rows="3" required placeholder="Go to the standing person"></textarea>
+            <div class="row">
+              <button type="submit" id="nav-send" data-tip="Search for the object and drive to it. The robot will move. Refused while a mission runs, or while the start position is not confirmed." class="primary">Navigate</button>
+              <button type="button" id="nav-cancel" data-tip="Cancel the running instruction and stop searching or driving." class="danger">Cancel</button>
+            </div>
+          </form>
+          <p id="nav-progress" class="progress" role="status" aria-live="polite">Waiting for an instruction.</p>
+        </section>
+
+        <section class="card" aria-labelledby="nav-camera-title">
+          <h2 id="nav-camera-title">Robot camera</h2>
+          <div class="camerabox nd-camera">
+            <img id="nav-camera" alt="Live camera from the robot" hidden>
+            <img id="nav-depth" class="depthlayer" alt="Depth: blue near, red far, magenta not usable" hidden>
+            <p id="nav-camera-off" class="hint">The camera shows while this tab is open.</p>
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+              <rect id="nav-box" visibility="hidden"/>
+            </svg>
+          </div>
+          <label class="check"><input id="nav-depth-toggle" type="checkbox"> Show depth over the camera</label>
+          <p id="nav-depth-key" class="hint" hidden>Blue is near, red is far (0.15 to 8 m). Magenta means no usable depth.</p>
+          <p id="nav-target" class="hint"></p>
+        </section>
+
+        <section class="card" aria-labelledby="nav-history-title">
+          <h2 id="nav-history-title">Recent detections</h2>
+          <label class="check"><input id="nav-show-marks" type="checkbox" checked> Show detections</label>
+          <div id="nav-marks">
+            <p id="nav-history-empty" class="hint">No candidate has been marked yet.</p>
+            <figure id="nav-history-big" class="histbig" hidden>
+              <img id="nav-history-image" alt="The analysed frame with the marked box">
+              <figcaption id="nav-history-text"></figcaption>
+            </figure>
+            <ul id="nav-history" class="hist" aria-label="Last detections, newest first"></ul>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="nav-sees-title">
+          <h2 id="nav-sees-title">What the VLM sees</h2>
+          <ol id="nav-observations" class="observations" aria-live="polite">
+            <li>Send an instruction to inspect the first camera frame.</li>
+          </ol>
+          <pre id="nav-response" class="response" aria-label="Target detection and navigation result"></pre>
+        </section>
+        </div>
+      </div>
+      </div>
       </div>
       <div id="tab-reports" role="tabpanel" aria-labelledby="tab-link-reports" hidden>
       <section id="settings-card" class="card" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
-        <p class="hint">Who receives reports, and the sender address. No password is stored here.</p>
         <form id="settings">
           <label for="report-recipient">Report recipient</label>
           <input id="report-recipient" type="email" autocomplete="email" required>
           <label for="sender-address">Sender address</label>
           <input id="sender-address" type="email" autocomplete="email" required>
           <div class="row">
-            <button type="submit" class="primary">Save settings</button>
+            <button type="submit" class="primary" data-tip="Save who receives reports and the sender address. No password is stored here.">Save settings</button>
           </div>
           <p id="settings-status" class="hint" role="status" aria-live="polite"></p>
         </form>
@@ -311,7 +355,7 @@
       <section id="report-card" class="card" hidden aria-labelledby="report-title">
         <h2 id="report-title">Report</h2>
         <div class="row">
-          <button id="report" class="primary">Build PDF</button>
+          <button id="report" data-tip="Create the PDF report of this mission. Nothing is sent yet." class="primary">Build PDF</button>
         </div>
         <form id="send" hidden>
           <div id="preview" class="preview" aria-live="polite">
@@ -328,7 +372,7 @@
           <label for="recipient">Send to</label>
           <input id="recipient" type="email" autocomplete="email" required>
           <label class="check"><input id="confirm" type="checkbox" required> I confirm this recipient and the attached report.</label>
-          <button id="send-button" type="submit" class="primary wide" disabled>Send by email</button>
+          <button id="send-button" data-tip="Email the previewed PDF to the address above. Enabled after you tick the confirmation." type="submit" class="primary wide" disabled>Send by email</button>
         </form>
       </section>
       </div>
@@ -345,7 +389,7 @@
           <input id="photo-q" type="search" maxlength="200" placeholder="e.g. blue barrel" autocomplete="off">
           <label for="photo-label">Or one exact label</label>
           <input id="photo-label" type="text" maxlength="200" placeholder="e.g. red chair" autocomplete="off">
-          <div class="row"><button type="submit" class="primary">Search photos</button></div>
+          <div class="row"><button type="submit" class="primary" data-tip="Find robot photos by words in their label or caption, or by one exact label.">Search photos</button></div>
         </form>
         <p id="photo-note" class="hint" role="status" aria-live="polite"></p>
         <ul id="photo-results" class="cards"></ul>
@@ -370,7 +414,7 @@
                 <option value="rejected">rejected</option>
               </select></div>
           </div>
-          <div class="row"><button type="submit" class="primary">Show missions</button></div>
+          <div class="row"><button type="submit" class="primary" data-tip="List past missions that match these filters. Leave them empty to see all.">Show missions</button></div>
         </form>
         <p id="mission-note" class="hint" role="status" aria-live="polite"></p>
         <ul id="mission-results" class="cards"></ul>
@@ -386,10 +430,13 @@
   </main>
 
   <div id="toasts" class="toasts" role="alert" aria-live="assertive"></div>
+  <script src="/static/tooltips.js" defer></script>
   <script src="/static/flow.js" defer></script>
   <script src="/static/mission.js" defer></script>
+  <script src="/static/readaloud.js" defer></script>
   <script src="/static/photos.js" defer></script>
   <script src="/static/navigator.js" defer></script>
+  <script src="/static/navmap.js" defer></script>
   <script src="/static/mapview.js" defer></script>
   <script src="/static/manualdrive.js" defer></script>
 </body>

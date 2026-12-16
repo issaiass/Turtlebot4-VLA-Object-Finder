@@ -547,3 +547,50 @@ def test_a_posture_already_in_the_label_is_not_added_twice():
     assert query_text("person sitting", ("sitting",)) == "person sitting"
     assert query_text("red chair", ("red",)) == "red chair"
     assert query_text("person", ()) == "person"
+
+
+@pytest.mark.parametrize("end", [
+    {"action": "goto_target", "target": "standing person"},
+    {"action": "goto_target", "landmark": "standing person"},
+    {"action": "goto_landmark", "target": "standing person"},
+])
+def test_a_drive_to_a_target_is_read_under_the_other_names_the_model_uses(end):
+    text = json.dumps({"targets": [{"label": "standing person"}],
+                       "end_actions": [end, {"action": "goto_zone", "zone": "home dock"}]})
+    read = parse_goal(text, ["home dock"])
+    assert [(e.action, e.value) for e in read.end_actions] == [
+        ("goto_landmark", "standing person"), ("goto_zone", "home dock")]
+
+
+def test_a_drive_to_something_that_is_not_a_target_is_still_refused():
+    text = json.dumps({"targets": [{"label": "red chair"}],
+                       "end_actions": [{"action": "goto_target", "target": "blue barrel"}]})
+    with pytest.raises(RejectedInput) as refused:
+        parse_goal(text, ["home dock"])
+    assert refused.value.code == TASK_LANDMARK_UNKNOWN
+
+
+def test_a_goto_target_with_extra_fields_is_still_refused():
+    text = json.dumps({"targets": [{"label": "red chair"}],
+                       "end_actions": [{"action": "goto_target", "target": "red chair", "speed": 9}]})
+    with pytest.raises(RejectedInput) as refused:
+        parse_goal(text, ["home dock"])
+    assert refused.value.code == TASK_SCHEMA_INVALID
+
+
+@pytest.mark.parametrize("action", ["take_picture", "take_photo", "Take a picture", "capture_image"])
+def test_a_photo_step_is_left_out_with_a_note_and_the_other_steps_stay_in_order(action):
+    text = json.dumps({"targets": [{"label": "standing person"}], "end_actions": [
+        {"action": "goto_landmark", "landmark": "standing person"}, {"action": action},
+        {"action": "goto_zone", "zone": "home dock"}]})
+    read = parse_goal(text, ["home dock"])
+    assert [(e.action, e.value) for e in read.end_actions] == [
+        ("goto_landmark", "standing person"), ("goto_zone", "home dock")]
+    assert len(read.notes) == 1 and "photographs each object when it finds it" in read.notes[0]
+
+
+def test_an_invented_step_that_is_not_a_photo_is_still_refused():
+    text = json.dumps({"targets": [{"label": "red chair"}], "end_actions": [{"action": "open_door"}]})
+    with pytest.raises(RejectedInput) as refused:
+        parse_goal(text, ["home dock"])
+    assert refused.value.code == TASK_SCHEMA_INVALID

@@ -97,7 +97,7 @@ mission state ──▶ VLM: "which single action next?" ──▶ JSON {"action
                        outcome recorded ──▶ next step, until finish, ask the operator, stop, or budget
 ```
 
-The navigator page on port 8000 is simpler still: it runs a fixed search-and-approach sequence for one
+The Navigator tab is simpler still: it runs a fixed search-and-approach sequence for one
 instruction, without the model choosing actions. The agent loop (`agent_loop.py`) runs for missions created
 in the gateway: from its web page, and through the agent API (`/api/agent/missions`) as the benchmark does.
 Where no agent is connected (mock mode), the page creates fixed-route missions instead.
@@ -119,7 +119,7 @@ Where no agent is connected (mock mode), the page creates fixed-route missions i
 | **What it does** | You type or speak an instruction. A simulated TurtleBot 4 searches a Gazebo warehouse, a local vision-language model finds the object, and Nav2 drives the robot to it. |
 | **Runs on** | Docker only. Host needs Linux, Docker Compose v2, and an NVIDIA GPU (or the CPU profile). |
 | **Models** | Qwen3-VL instruct (`qwen3-vl:4b-instruct`) served by Ollama. Local only, no cloud keys. |
-| **Interfaces** | One operator page on the mission gateway (PIN login, HTTPS, port 8443 at your LAN address) with four tabs: Mission, Navigator, Reports, Photos. The older navigator page on port 8000 stays on localhost. |
+| **Interfaces** | One operator page on the mission gateway (PIN login, HTTPS, port 8443 at your LAN address) with four tabs: Mission, Navigator, Reports, Photos. Port 8000 stays on localhost, serves robot data to the gateway and redirects a browser to the Navigator tab. |
 
 ### Status of each part
 
@@ -377,9 +377,8 @@ bash scripts/runtime/workshop.sh start gpu
 curl -fsS http://127.0.0.1:8000/status
 
 # 5. Open the pages
-#    Navigator (one instruction):  http://127.0.0.1:8000
-#    Mission gateway (PIN login):  https://<LAN_HOST>:8443  (LAN_HOST is set in .env, e.g. 192.168.1.50;
-#                                  accept the warning for the self-signed certificate)
+#    Mission gateway (PIN login):  https://<LAN_HOST>:8443   (the Navigator tab is https://<LAN_HOST>:8443/#navigator)
+#    LAN_HOST is set in .env, e.g. 192.168.1.50. Accept the warning for the self-signed certificate.
 
 # 6. Stop everything when finished
 bash scripts/runtime/workshop.sh stop
@@ -458,7 +457,7 @@ The browser shows each step as it happens.
 
 | Part | Runs in | Role |
 |---|---|---|
-| Browser page | `application` (port 8000) | Navigation dashboard: telemetry, readiness lights, Nav2 view with costmaps, scan, path and scored detections, camera, instruction box, Cancel. |
+| Browser page | `gateway` (port 8443), Navigator tab | Telemetry, readiness lights, Nav2 view with costmaps, scan, path and scored detections, camera with depth overlay, instruction box, Cancel. |
 | Web bridge | `application` | Turns each browser request into one ROS action goal and streams progress back. |
 | Navigator (`vlm_nav`) | `application` | Checks readiness, captures a synchronised colour and depth frame, asks the model, checks the answer, places the goal, searches. |
 | Nav2 | `application` | Plans the route and drives the robot. |
@@ -762,7 +761,7 @@ The command starts the Gazebo simulation and the application in the background,
 then prints the URL to open. Starting does not reset the robot's pose if the
 simulation is already running.
 
-Open **http://127.0.0.1:8000** in a browser on the same PC.
+Open **https://<LAN_HOST>:8443/#navigator** and enter your PIN (`http://127.0.0.1:8000` on the same PC redirects there).
 
 **Wait until the status shows _ready_, _idle_, and _stationary_.** Initialisation
 can take a few minutes. You can also check from a terminal:
@@ -975,9 +974,18 @@ verify.
    Run the search check in step 5 and look at the turns in the browser.
 4. **Run the tests.** The image holds only the ROS packages, so mount the repository over `/ws`:
    `docker run --rm --network none --entrypoint bash -v "$PWD":/ws:ro vlm-workshop-ros:local -lc 'source /opt/ros/jazzy/setup.bash; cd /ws && PYTHONPATH=/ws/src/vlm_nav python3 -m pytest -q -p no:cacheprovider src/vlm_nav/test'`.
-   Last run (2026-12-15): 1423 passed, 8 skipped. The 8 skip because the ROS image lacks `qdrant_client` (it is in the
+   Last run (2026-12-16): 1429 passed, 8 skipped (the browser tests are left out here). The 8 skip because the ROS image lacks `qdrant_client` (it is in the
    search image), an OpenCV with `ArucoDetector`, and `node` (the flow graph logic is tested with it); they run in the
-   project `.venv` (1430 passed, 1 skipped there).
+   project `.venv` (1513 passed, 1 skipped, 1 expected failure there, browser tests included).
+
+**Browser tests of the operator page.** `PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest src/vlm_nav/test/e2e`
+starts the real gateway on a free port with the mock robot, opens the page in Chromium (Playwright) and tests the PIN
+login and the reviewer role, a mission from text to the report preview, STOP, per-action approval, mid-run corrections,
+manual drive, failures, voice with a fake microphone, the Navigator tab, tooltips, read aloud, photos, replay and phone width (68 tests, about
+3 minutes). CI
+runs them in the `browser` job. They are left out or skip when Playwright or Chromium is missing (`CHROMIUM` names a
+binary). A failed test keeps a screenshot and a trace in `artifacts/e2e/<test name>/` (open the trace with
+`python -m playwright show-trace <file>`).
 
 Other common edits:
 
@@ -1051,8 +1059,8 @@ python3 scripts/runtime/verify_demo.py --mode mock
 docker compose --profile mock down
 ```
 
-Then open http://127.0.0.1:8000 and try `go to the red chair` or
-`go to the missing object`. Mock mode does not test model accuracy or motion.
+Mock mode has no gateway, so it has no browser page: `verify_demo.py` above sends the instructions over the port 8000
+API. Mock mode does not test model accuracy or motion.
 
 **External stack.** Runs the application against a ROS stack you already have.
 It needs registered RGB-D topics, camera info, odometry, a camera transform, and
@@ -1108,7 +1116,8 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: all tests pass (1430 (1 skipped) at the last full run, 2026-12-15, in `.venv`). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
+Expected: 1513 passed, 1 skipped, 1 expected failure in about 8 minutes (last full run, 2026-12-16, in `.venv`, browser
+tests included). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 
 ### 2. Configuration
@@ -1268,7 +1277,9 @@ them out.
 
 ## Test the API (endpoints)
 
-The mission gateway serves a JSON API on the LAN address (`LAN_HOST`, port `GATEWAY_PORT`).
+The mission gateway serves a JSON API on the LAN address (`LAN_HOST`, port `GATEWAY_PORT`). Every route is described in
+[docs/openapi.yaml](docs/openapi.yaml) (OpenAPI 3.1: request and reply shapes, error codes, login and role of each route);
+a test fails when a route is missing from the file or only in it.
 Every route except login needs the session cookie from `/api/login`. Use `-k` with curl because
 the certificate is self-signed. Set the variables once:
 

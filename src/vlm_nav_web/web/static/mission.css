@@ -175,3 +175,14 @@ main > div[role="tabpanel"], #app > div[role="tabpanel"] { display: grid; gap: v
 
 /* Accessibility (plan task 27-A): the focusable map canvas shows a focus ring */
 #mv-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Tooltips (tooltips.js): the explanation of a button, on rollover, keyboard focus or a long press. */
+.tooltip { position: fixed; z-index: 20; max-width: min(300px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 10px;
+  background: var(--ink); color: var(--bg); font-size: .85rem; font-weight: 400; line-height: 1.4; letter-spacing: normal;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25); pointer-events: none; }
+.tooltip[hidden] { display: none; }
+@media (pointer: coarse) { [data-tip] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+button.info { min-height: 24px; width: 24px; height: 24px; padding: 0; margin-left: 4px; border-radius: 50%; vertical-align: middle;
+  background: transparent; color: var(--muted); font: italic 600 .8rem/1 Georgia, serif; cursor: help; }
+
+#speak[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }

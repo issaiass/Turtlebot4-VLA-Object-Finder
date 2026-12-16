@@ -68,6 +68,7 @@
     }
     if (card.mission_id) {
       const open = el('button', 'Open mission'); open.type = 'button';
+      open.dataset.tip = 'Open the mission that took this photo.';
       open.addEventListener('click', () => openMission(card.mission_id));
       body.appendChild(open);
     }
@@ -107,6 +108,7 @@
       + summary.unverified + ' unverified, ' + summary.rejected + ' rejected');
     line(body, summary.labels.length ? 'Labels: ' + summary.labels.join(', ') : '');
     const open = el('button', 'Open'); open.type = 'button';
+    open.dataset.tip = 'Open this mission with its stops and photos.';
     open.addEventListener('click', () => openMission(summary.id));
     body.appendChild(open);
     item.appendChild(body);

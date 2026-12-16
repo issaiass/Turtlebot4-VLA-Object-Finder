@@ -21,6 +21,7 @@ recreate the container that uses it (`docker compose ... up -d --force-recreate 
 | `TTS_VOICE` | en_US-lessac-medium | Voice for spoken replies. | audio | no |
 | `LAN_HOST` | 192.168.x.y | This PC's address on the LAN; the gateway listens on it. | gateway | **yes**: replace `x.y` |
 | `GATEWAY_PORT` | 8443 | HTTPS port of the operator page. | gateway | no |
+| `NAVIGATOR_PAGE_URL` | blank: `https://LAN_HOST:GATEWAY_PORT/#navigator` | Where `http://127.0.0.1:WEB_PORT/` sends a browser: the Navigator tab of the operator page. | application | no |
 | `TLS_CERT`, `TLS_KEY` | certs/lan.pem, certs/lan-key.pem | HTTPS certificate and key. Made by `scripts/runtime/make_certs.sh`. | gateway | **yes** (create them first) |
 | `SESSION_TTL_MIN` | 30 | Minutes a login lasts after the PIN is typed. | gateway | no |
 | `RATE_LIMIT_PER_MIN` | 5 | Failed logins allowed per minute before a pause. | gateway | no |

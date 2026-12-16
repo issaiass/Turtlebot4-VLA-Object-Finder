@@ -13,7 +13,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 |---|---|---|---|---|---|---|
 | 1 | Baseline and measurement | a developer, I want measured baselines so that changes can be compared | **Done** | 1 | 0 | 0 |
 | 2 | Mission core and reasoning (with 2.3) | an operator, I want to give a task and have the robot carry it out | **Done** | 2 | 0 | 0 |
-| 3 | Audio and voice | an operator, I want to speak my task in Spanish or English | **Done** | 4 | 0 | 0 |
+| 3 | Audio and voice | an operator, I want to speak my task in Spanish or English | **Done** | 4 | 0 | 1 |
 | 4 | Waypoint validation and perception accuracy | an operator, I want invalid stops refused and detections I can trust | **Done** | 4 | 0 | 0 |
 | 5 | Security | an owner, I want only authorised people on my network to command the robot | **Done** | 1 | 0 | 0 |
 | 6 | Web UI | an operator, I want to follow and control a mission from a browser or phone | **Done** | 4 | 0 | 0 |
@@ -41,12 +41,12 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 37 | Localization accuracy and recovery | a developer, I want localization error and recovery measured | **In progress** | 3 | 6 | 0 |
 | 38 | Live updates on the operator page | an operator, I want the page to show changes as they happen | **Pending** | 0 | 4 | 0 |
-| 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **Pending** | 0 | 9 | 0 |
-| 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Pending** | 0 | 3 | 0 |
+| 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **In progress** | 8 | 1 | 0 |
+| 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Done** | 3 | 0 | 0 |
 | 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **224** | **30** | **43** |
+| | **Total (lowest-level items)** | | | **235** | **19** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -75,6 +75,7 @@ As an operator, I want to speak my task in Spanish or English.
 | 3 Audio | Spanish and English end-to-end tests | Done |
 | 3 Audio | VRAM and latency with the vision model and speech loaded | Done |
 | 3 Audio | Confirm browser microphone capture | Done |
+| 3 Audio | WebRTC audio stream instead of the MediaRecorder upload (optional, not built) | Later / optional |
 
 ## Epic 4: Waypoint validation and perception accuracy (Done)
 
@@ -533,31 +534,31 @@ As an operator, I want the page to show changes as they happen.
 | Tasks | 38-L.3 Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Pending |
 | Tasks | 38-L.4 Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Pending |
 
-## Epic 39: Browser end-to-end tests (Pending)
+## Epic 39: Browser end-to-end tests (In progress)
 
 As a developer, I want the page tested in a real browser.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 39-T.1 Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Pending |
-| Tasks | 39-T.2 Login: right PIN, wrong PIN, rate limit, expired session, logout | Pending |
-| Tasks | 39-T.3 Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Pending |
-| Tasks | 39-T.4 Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Pending |
-| Tasks | 39-T.5 Manual drive: it stops on release, on leaving the button and on page close | Pending |
-| Tasks | 39-T.6 Roles: a reviewer sees the data and has no control that changes anything | Pending |
-| Tasks | 39-T.7 Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Pending |
-| Tasks | 39-T.8 Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Pending |
+| Tasks | 39-T.1 Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Done |
+| Tasks | 39-T.2 Login: right PIN, wrong PIN, rate limit, expired session, logout | Done |
+| Tasks | 39-T.3 Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Done |
+| Tasks | 39-T.4 Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Done |
+| Tasks | 39-T.5 Manual drive: it stops on release, on leaving the button and on page close | Done |
+| Tasks | 39-T.6 Roles: a reviewer sees the data and has no control that changes anything | Done |
+| Tasks | 39-T.7 Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Done |
+| Tasks | 39-T.8 Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Done |
 | Tasks | 39-T.9 Run the tests in CI | Pending |
 
-## Epic 40: OpenAPI description (Pending)
+## Epic 40: OpenAPI description (Done)
 
 As a reviewer, I want the gateway routes described in one file.
 
 | Task | Subtask | Status |
 |---|---|---|
-| Tasks | 40-O.1 OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Pending |
-| Tasks | 40-O.2 Test that fails when a route is missing from the file, or is in the file and not in the gateway | Pending |
-| Tasks | 40-O.3 Link it from the README | Pending |
+| Tasks | 40-O.1 OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Done |
+| Tasks | 40-O.2 Test that fails when a route is missing from the file, or is in the file and not in the gateway | Done |
+| Tasks | 40-O.3 Link it from the README | Done |
 
 ## Epic 41: TypeScript operator page (Pending)
 

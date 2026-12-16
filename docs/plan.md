@@ -84,7 +84,8 @@ the flow view (section 12).
 
 - **Capture.** The browser records the microphone with `MediaRecorder` while the button is held and uploads the clip
   to the gateway over HTTPS (`POST /api/voice/transcribe`). The first request asked for WebRTC; no WebRTC connection
-  was built.
+  was built. A WebRTC audio stream is kept as an optional item (epic 3); it is not needed for push-to-talk, which sends
+  one short clip.
 - **Transport.** Audio never goes to an external service. The gateway forwards each utterance to
   the audio container's `POST /transcribe` endpoint.
 - **Push to talk.** The operator holds the mic button, or Space on a PC. The audio is sent when
@@ -344,7 +345,7 @@ This table replaces the 2026-11-28 snapshot. The dated log in section 17 holds t
 | 1 Baseline and measurement | Done | Log 2026-11-26 |
 | 2 Mission core and reasoning | Done for simulation: simulated route completes with a PDF (4 pages, 2 photos); report emailed after approval | Log 2026-11-28 |
 | 2.3 Agent through the gateway | Done (closed 2026-11-28): agent runs via `agent_bridge` on port 8091, live red-chair run 0.3 m from true position | Epic 2.3 closed |
-| 3 Audio | Done in simulation (2026-12-14, [voice_e2e.md](voice_e2e.md)): Spanish and English end to end (40 clips, language right 40 of 40, word error 0 to 5.4%), through the gateway (20 of 20), browser capture with a fake microphone exact in both languages, GPU memory 5.5 GiB of 12 with the vision model and speech together (vision 0.22 to 0.37 s, speech 0.12 to 0.20 s). Not tested: real Spanish speech, a real microphone, a phone browser | Log 2026-12-14 |
+| 3 Audio | Done in simulation (2026-12-14, [voice_e2e.md](voice_e2e.md)): Spanish and English end to end (40 clips, language right 40 of 40, word error 0 to 5.4%), through the gateway (20 of 20), browser capture with a fake microphone exact in both languages, GPU memory 5.5 GiB of 12 with the vision model and speech together (vision 0.22 to 0.37 s, speech 0.12 to 0.20 s). The owner reported on 2026-12-14 that the voice steps worked on a phone (no details recorded). Not tested: real Spanish speech with a measured transcript. **WebRTC was not built**: capture is `MediaRecorder` plus an HTTPS upload (section 5); a WebRTC stream is an optional item, not planned now | Log 2026-12-14 |
 | 4 Waypoint validation | Done | Section 4 |
 | 4.2 Perception accuracy | Done in simulation (2026-12-14). Precision 1.00, recall 0.55 on the real labelled frames (0.64 before the complete-box rule). Relation accuracy measured ([relation_accuracy.md](relation_accuracy.md)): left or right 84%, nearer or farther 77%, so relations come from depth and boxes, not the model. Partly hidden chairs: a second look at refused candidates was tried and **not adopted** (recall unchanged, one decoy accepted); recall stays 0.55 ([synthetic_occlusion.md](synthetic_occlusion.md)) | Log 2026-12-14 |
 | 5 Security | Done: PIN, HttpOnly cookie, rate limit, HTTPS on the LAN, plain-HTTP refusal tested (2026-11-29) | Log 2026-11-29 |
@@ -1351,6 +1352,9 @@ Optional items (sections 19, 29.4 edge measurement after the benchmark, 33.4–3
 - 2026-12-14: epic 3 closed in simulation: Spanish and English voice end to end (40 clips), gateway route, browser capture, GPU memory and latency with the vision model loaded (voice_e2e.md). Real Spanish speech, a real microphone and a phone were not tested.
 - 2026-12-14: epic 4.2 closed in simulation: relation accuracy measured (84% left or right, 77% nearer or farther; depth and boxes are used for relations); a second look at refused partly hidden chairs tried and not adopted (recall 0.55 unchanged, one decoy accepted).
 - 2026-12-14: epic 6 and section 12 done in simulation: flow graph, handoff strip and replay of stored missions (event lists are saved with each mission), checked in the real page on a mock robot (flow_view.md).
+- 2026-12-16: the port-8000 dashboard moved into the Navigator tab (owner's request): old page deleted, port 8000 redirects to the tab and keeps serving data; ROS 2 graph unchanged; 7 browser tests added.
+- 2026-12-16: epic 39: 49 browser tests against the real page on the mock robot (48 pass, 1 strict expected failure), 39-T.1 to 39-T.8 done, CI job written and not yet run. Three page findings recorded in 39-T.2, 39-T.4 and 39-T.6; the page was not changed.
+- 2026-12-15: epic 40 done: `docs/openapi.yaml` describes every gateway route; `test_openapi.py` fails on a route missing from the file or only in it. The unknown mission answers 409, not 404 (documented as it is).
 - 2026-12-15: 10.4 repeated with the start heading fixed (`/pose` now returns the heading; `--start-heading`): off 8 of 10, on 5 of 10, false first look 1 of 10 against 3 of 10. The heading is not the cause; the mechanism is still unknown; tools stay off (docs/depth_tools.md).
 - 2026-12-14: 10.4 follow-up, no mission: false "yellow box" sightings come from the detector on warehouse pictures (12 of 15 sweeps from the start pose; one heading gave 10 of 10) and the start heading is not fixed or recorded by the benchmark; the on/off gap itself is still unexplained (docs/depth_tools.md).
 - 2026-12-14: 26-F.5 closed with the Foxglove GIF only (docs/media/foxglove_mission_demo.gif); the owner left the tabbed page out for now.
@@ -1503,19 +1507,19 @@ The page shows events, status and pose from the stream, the tests pass, and the 
 ## 39. Browser end-to-end tests (added 2026-12-14)
 
 Added at the owner's request. The tests drive the real operator page in a browser against the mock robot, with no
-simulator. Playwright is proposed. Nothing here is built yet.
+simulator. Playwright (Python) drives Chromium. Built 2026-12-16, 49 tests; only the first CI run is open; see `src/vlm_nav/test/e2e/`.
 
 | Task | Work | Status |
 |---|---|---|
-| 39-T.1 | Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Pending |
-| 39-T.2 | Login: right PIN, wrong PIN, rate limit, expired session, logout | Pending |
-| 39-T.3 | Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Pending |
-| 39-T.4 | Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Pending |
-| 39-T.5 | Manual drive: it stops on release, on leaving the button and on page close | Pending |
-| 39-T.6 | Roles: a reviewer sees the data and has no control that changes anything | Pending |
-| 39-T.7 | Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Pending |
-| 39-T.8 | Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Pending |
-| 39-T.9 | Run the tests in CI | Pending |
+| 39-T.1 | Test setup: start the gateway with the mock robot and a test PIN, one command, screenshots and a trace kept on failure | Done 2026-12-16 (`src/vlm_nav/test/e2e/conftest.py`: a gateway on a free port per test, a slow mock robot, a screenshot and a trace in `artifacts/e2e/<test>/` on a failure; one command: `PYTHONPATH=src/vlm_nav python -m pytest src/vlm_nav/test/e2e`; the tests skip when Playwright or Chromium is missing) |
+| 39-T.2 | Login: right PIN, wrong PIN, rate limit, expired session, logout | Done 2026-12-16 (6 tests, also the reviewer PIN. **Finding:** when the server has forgotten the login, the page keeps showing the app with the pill "connected"; the next action only gives the toast "Log in with your PIN first." and the page does not go back to the PIN form. The test records this as it is; the page was not changed) |
+| 39-T.3 | Mission: type a task, check the plan, approve, run to done, open the report preview; also deny and cancel | Done 2026-12-16 (5 tests: stops in order, approve and run to done, report preview and the PDF behind it, deny then end, a second mission afterwards) |
+| 39-T.4 | Safety: STOP by button and Escape, resume, per-action approve and deny, mid-run correction | Done 2026-12-16 (12 tests: STOP by button, Escape also from another tab, resume, per-action approve, deny, approve all and the STOP on the approval card, a correction approved and denied in mid-run, words that are no correction. **Finding:** a Resume pressed while the stopped run is still unwinding is undone, and the mission pauses again) |
+| 39-T.5 | Manual drive: it stops on release, on leaving the button and on page close | Done 2026-12-16 (7 tests, buttons and arrow keys: heartbeats while held; a zero and then silence on release, on lost focus and on page close. Dragging off the button does not stop the robot, because the page captures the pointer; lifting anywhere does) |
+| 39-T.6 | Roles: a reviewer sees the data and has no control that changes anything | Done 2026-12-16 (6 tests: a reviewer sees the mission; Run, STOP, Create and Save settings are refused with 403; no manual drive card. **Finding:** the page still shows a reviewer Create, the microphone and Run; kept as a strict expected failure until the page hides or disables them) |
+| 39-T.7 | Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Done 2026-12-16 (6 tests: gateway unreachable, a stop that cannot be reached, a plan with a place not on the map, an empty task, speech service down, microphone refused) |
+| 39-T.8 | Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Done 2026-12-16 (6 tests: Chromium's fake microphone into a stand-in speech service, the text fills the box and creates nothing; photos tab; replay event by event; no sideways scroll at 320 and 390 px on the login and all four tabs) |
+| 39-T.9 | Run the tests in CI | Pending (job `browser` added to `.github/workflows/ci.yml`, with screenshots and traces uploaded on a failure; it has not run on GitHub yet, so this closes on the first green run after a push) |
 
 ### Done when
 
@@ -1523,13 +1527,13 @@ The tests pass in CI on a clean checkout.
 
 ## 40. OpenAPI description of the gateway (added 2026-12-14)
 
-Added at the owner's request. Nothing here is built yet.
+Added at the owner's request. Done 2026-12-15.
 
 | Task | Work | Status |
 |---|---|---|
-| 40-O.1 | OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Pending |
-| 40-O.2 | Test that fails when a route is missing from the file, or is in the file and not in the gateway | Pending |
-| 40-O.3 | Link it from the README | Pending |
+| 40-O.1 | OpenAPI file for the gateway routes: request and reply shapes, error codes, login and role of each route | Done 2026-12-15 (`docs/openapi.yaml`, OpenAPI 3.1: all 56 operations on 55 paths, 41 always present and 15 that exist only with the navigator or photo option; reply shapes are exact for status, login, missions and errors and loose (`additionalProperties`) where the robot, the speech service or the navigator answer; an independent OpenAPI validator was not run) |
+| 40-O.2 | Test that fails when a route is missing from the file, or is in the file and not in the gateway | Done 2026-12-15 (`test_openapi.py`, 6 tests: routes both ways, the option-only routes, roles, references, every reason code listed, and the statuses of 15 real answers) |
+| 40-O.3 | Link it from the README | Done 2026-12-15 ("Test the API" section) |
 
 ### Done when
 

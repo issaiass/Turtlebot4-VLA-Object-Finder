@@ -1,0 +1,1100 @@
+openapi: 3.1.0
+info:
+  title: Mission assistant gateway
+  version: "1.0"
+  summary: The HTTPS gateway of the TurtleBot 4 object finder (simulation).
+  description: |
+    Every route of `src/vlm_nav/vlm_nav/gateway.py`, `photo_pages.py` and `navigator_proxy.py`. Plan epic 40;
+    `src/vlm_nav/test/test_openapi.py` fails when this file and the gateway disagree about a route.
+
+    **Login.** `POST /api/login` with the PIN sets the cookie `vlm_session` (HttpOnly, Secure, SameSite=Strict). Every
+    other `/api` route needs it, and a request from outside the LAN is refused. The page, `/static/...` and the login
+    itself need no session.
+
+    **Roles.** The operator PIN gives the `operator` role, the reviewer PIN the `reviewer` role. A route marked
+    `x-role: any` can be read by both; one marked `x-role: operator` changes something (any method but GET) and a
+    reviewer gets 403 `ROLE_FORBIDDEN`. `POST /api/missions/{mission_id}/stop` is an operator route like the others.
+
+    **Errors.** A refused input is `{"error": {"code": CODE, "message": TEXT}}`; the codes are the reason codes of
+    `src/vlm_nav/vlm_nav/reasons.py` plus the few listed in `ErrorCode`. Status: 401 `PIN_INVALID`, 429 `PIN_RATE_LIMITED`,
+    403 `ROLE_FORBIDDEN`, 409 `MISSION_STATE_INVALID` or `POSITION_UNCONFIRMED` (an unknown mission is a 409 with
+    `MISSION_STATE_INVALID`, not a 404), any other refused input 400.
+
+    **Routes that exist only with an option.** `x-available-when` names the gateway option that adds the route
+    (`navigator_url` for the navigator, `robot_photos` for the photo search); without it the route does not exist (404).
+    Routes that need the robot or the speech service are always there and answer 503 or 409 without them.
+  license:
+    name: See LICENSE in the repository
+    url: https://github.com/issaiass/Turtlebot4-VLA-Object-Finder
+servers:
+  - url: https://{host}:8443
+    description: The gateway on the LAN (a certificate from the local CA).
+    variables:
+      host:
+        default: localhost
+security:
+  - cookieAuth: []
+tags:
+  - name: session
+  - name: missions
+  - name: agent
+  - name: manual
+  - name: report
+  - name: replay
+  - name: voice
+  - name: settings
+  - name: photos
+  - name: navigator
+  - name: pages
+
+paths:
+  /:
+    get:
+      tags: [pages]
+      summary: The operator page (Mission, Navigator, Reports, Photos tabs).
+      security: []
+      x-role: public
+      responses:
+        "200": {description: HTML, content: {text/html: {schema: {type: string}}}}
+  /static/{name}:
+    get:
+      tags: [pages]
+      summary: A script, style sheet or image of the page.
+      security: []
+      x-role: public
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The file.}
+        "404": {description: No such file.}
+  /photos:
+    get:
+      tags: [pages]
+      summary: Redirects to the Photos tab of the page (`/#photos`).
+      security: []
+      x-role: public
+      x-available-when: robot_photos
+      responses:
+        "302": {description: Redirect to /#photos.}
+
+  /api/login:
+    post:
+      tags: [session]
+      summary: Log in with the operator or the reviewer PIN.
+      description: Five wrong attempts a minute from one address are refused with 429.
+      security: []
+      x-role: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: {type: string}
+      responses:
+        "200":
+          description: Logged in; the cookie `vlm_session` is set.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Ok"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: The client is not on the LAN., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /api/logout:
+    post:
+      tags: [session]
+      summary: End the session and clear the cookie.
+      security: []
+      x-role: public
+      responses:
+        "200": {description: Done., content: {application/json: {schema: {$ref: "#/components/schemas/Ok"}}}}
+  /api/status:
+    get:
+      tags: [session]
+      summary: Robot, mission and role state; polled by the page.
+      x-role: any
+      responses:
+        "200":
+          description: Status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  active_mission: {type: [string, "null"]}
+                  missions: {type: array, items: {type: string}, description: The last 20 mission ids.}
+                  agent: {type: boolean, description: True when an agent executor is connected.}
+                  mode: {type: string, description: "mock or the robot mode (for example sim)."}
+                  role: {type: [string, "null"], enum: [operator, reviewer, null]}
+                  robot:
+                    type: object
+                    properties:
+                      ready: {type: boolean}
+                      reason: {type: string, description: Why the robot does not move (empty when ready).}
+                  localization: {type: [object, "null"], description: Health of the AMCL and odometry check.}
+                  camera_check: {type: [object, "null"], description: The start check of the camera.}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/position:
+    get:
+      tags: [session]
+      summary: Whether the robot's assumed start position is trusted.
+      x-role: any
+      responses:
+        "200":
+          description: Report; `supported` is false without the check.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Position"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/position/confirm:
+    post:
+      tags: [session]
+      summary: Confirm that the robot stands where the check assumes.
+      x-role: operator
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmed: {type: boolean}
+      responses:
+        "200": {description: The new report., content: {application/json: {schema: {$ref: "#/components/schemas/Position"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /api/missions:
+    post:
+      tags: [missions]
+      summary: Create a mission from a sentence (a route of stops).
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string}
+                language: {type: string, enum: [en, es], default: en}
+      responses:
+        "201": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/agent/missions:
+    post:
+      tags: [agent]
+      summary: Create an agent mission; the model proposes the goal and the operator approves it.
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string}
+                language: {type: string, enum: [en, es], default: en}
+                approve_actions: {type: boolean, default: false, description: Ask before every action.}
+                sighting_policy: {type: string, enum: [flag, ask], default: flag}
+      responses:
+        "201": {description: The mission with the goal and its limits., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {description: The agent is not connected or cannot give its envelope., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/missions/{mission_id}:
+    get:
+      tags: [missions]
+      summary: One mission.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/plan:
+    post:
+      tags: [missions]
+      summary: Plan the route (validated stops); the mission waits for approval.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The planned mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/approve:
+    post:
+      tags: [missions]
+      summary: Approve the plan or the agent goal; the mission becomes `running`.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/run:
+    post:
+      tags: [missions]
+      summary: Run an approved route; returns at once, the mission goes on in the background.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "202": {description: Started., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/agent/run:
+    post:
+      tags: [agent]
+      summary: Run an approved agent mission; checks the start position and that the model is on the GPU first.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "202": {description: Started., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "503": {description: The agent is not connected., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/missions/{mission_id}/cancel:
+    post:
+      tags: [missions]
+      summary: Cancel a mission that has not started.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/stop:
+    post:
+      tags: [missions]
+      summary: Stop. Pauses the mission and cancels the robot's motion, even when the mission record refuses.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: The mission; `agent_stop` says whether the stop reached the robot.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Mission"
+                  - type: object
+                    properties:
+                      agent_stop: {type: string, enum: [sent, unreachable]}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/resume:
+    post:
+      tags: [missions]
+      summary: Resume a paused mission after the operator confirmed.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmed: {type: boolean}
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/actions/{request_id}:
+    post:
+      tags: [agent]
+      summary: Answer the action that waits for approval (per-action approval).
+      x-role: operator
+      parameters:
+        - {$ref: "#/components/parameters/MissionId"}
+        - {name: request_id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, approve_all, deny]}
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/correction:
+    post:
+      tags: [agent]
+      summary: Turn the operator's words into one proposal for a running or paused mission. Nothing moves.
+      description: Counts against the instruction limit of the client (429 `PIN_RATE_LIMITED` when too many).
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string}
+      responses:
+        "201":
+          description: The proposal and the mission.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposal: {type: object, additionalProperties: true}
+                  mission: {$ref: "#/components/schemas/Mission"}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /api/missions/{mission_id}/correction/{proposal_id}/{answer}:
+    post:
+      tags: [agent]
+      summary: Approve or deny the waiting proposal. Approving runs it at the mission's next safe point.
+      x-role: operator
+      parameters:
+        - {$ref: "#/components/parameters/MissionId"}
+        - {name: proposal_id, in: path, required: true, schema: {type: string}}
+        - {name: answer, in: path, required: true, schema: {type: string, enum: [approve, deny]}}
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {$ref: "#/components/schemas/Mission"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /api/missions/{mission_id}/events:
+    get:
+      tags: [missions]
+      summary: The mission's events, one JSON object per line.
+      x-role: any
+      parameters:
+        - {$ref: "#/components/parameters/MissionId"}
+        - name: since
+          in: query
+          description: Only events with a number above this one (default 0 gives all).
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        "200":
+          description: NDJSON; each line is an `Event`.
+          content: {application/x-ndjson: {schema: {$ref: "#/components/schemas/Event"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/rejections:
+    get:
+      tags: [missions]
+      summary: Rejected inputs of the mission, counted by reason code.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Counts and rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts: {type: object, additionalProperties: {type: integer}}
+                  rejections:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ts: {type: string, format: date-time}
+                        source: {type: string}
+                        reason: {$ref: "#/components/schemas/ErrorCode"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/audit:
+    get:
+      tags: [missions]
+      summary: Who changed the mission and when (role, client, session hash, route, result; never a request body).
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mission_id: {type: string}
+                  entries: {type: array, items: {type: object, additionalProperties: true}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/trace:
+    get:
+      tags: [missions]
+      summary: The spans of the mission in the order they ended (no prompt text, no secret).
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Spans.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mission_id: {type: string}
+                  spans: {type: array, items: {type: object, additionalProperties: true}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/debug:
+    get:
+      tags: [missions]
+      summary: A zip with the mission, its events, its journal and each photo's SHA-256.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: The zip.
+          content: {application/zip: {schema: {type: string, format: binary}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/journal/{mission_id}:
+    get:
+      tags: [missions]
+      summary: The journal of accepted and rejected inputs of a mission.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ts: {type: string, format: date-time}
+                        mission_id: {type: string}
+                        source: {type: string}
+                        decision: {type: string, enum: [accepted, rejected]}
+                        reason: {oneOf: [{$ref: "#/components/schemas/ErrorCode"}, {type: "null"}]}
+                        input_hash: {type: [string, "null"]}
+                        detail: {type: object, additionalProperties: true}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/replay:
+    get:
+      tags: [replay]
+      summary: The stored missions that have an event list, newest first (at most 30).
+      x-role: any
+      responses:
+        "200":
+          description: Rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  missions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string}
+                        text: {type: string}
+                        status: {type: string}
+                        created_at: {type: [string, "null"]}
+                        mode: {type: [string, "null"]}
+                        events: {type: integer}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/replay/{mission_id}/events:
+    get:
+      tags: [replay]
+      summary: The stored event list of a finished mission, exactly as the live feed gave it.
+      x-role: any
+      parameters:
+        - {name: mission_id, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9_-]{1,64}$"}}
+      responses:
+        "200":
+          description: NDJSON; each line is an `Event`.
+          content: {application/x-ndjson: {schema: {$ref: "#/components/schemas/Event"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: No stored events (code `NOT_FOUND`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
+  /api/missions/{mission_id}/report:
+    post:
+      tags: [report]
+      summary: Build the PDF report of a finished mission.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Built.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  pdf: {type: string, description: The file name.}
+                  mission: {$ref: "#/components/schemas/Mission"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/report/preview:
+    get:
+      tags: [report]
+      summary: What a send would do - recipient, sender, and the exact file with its SHA-256.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200":
+          description: Preview.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recipient: {type: string}
+                  sender: {type: string}
+                  pdf: {type: string}
+                  bytes: {type: integer}
+                  sha256: {type: string}
+                  stops: {type: integer}
+                  mission_text: {type: string}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/report.pdf:
+    get:
+      tags: [report]
+      summary: The built PDF, to read before it is sent.
+      x-role: any
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The PDF., content: {application/pdf: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/missions/{mission_id}/send:
+    post:
+      tags: [report]
+      summary: Email the report. Refused unless the operator confirmed the recipient.
+      x-role: operator
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmed]
+              properties:
+                recipient: {type: string, description: Defaults to the saved report recipient.}
+                confirmed: {type: boolean, const: true}
+      responses:
+        "200": {description: Sent., content: {application/json: {schema: {$ref: "#/components/schemas/Ok"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+
+  /api/manual:
+    get:
+      tags: [manual]
+      summary: The state of manual drive (needs the robot).
+      x-role: any
+      responses:
+        "200": {description: State from the robot side., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502": {description: The robot bridge was not reached., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/manual/start:
+    post:
+      tags: [manual]
+      summary: Take over - pause a running mission, stop the robot, allow heartbeat-driven drive.
+      x-role: operator
+      responses:
+        "200": {description: The manual state., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502": {description: The robot bridge was not reached., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/manual/drive:
+    post:
+      tags: [manual]
+      summary: A heartbeat with the wanted speeds as shares of the caps. The robot stops when heartbeats stop.
+      description: Not audited (it comes five times a second).
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linear, angular]
+              properties:
+                linear: {type: number, minimum: -1, maximum: 1}
+                angular: {type: number, minimum: -1, maximum: 1}
+      responses:
+        "200": {description: Accepted., content: {application/json: {schema: {$ref: "#/components/schemas/Ok"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502": {description: The robot bridge was not reached., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/manual/end:
+    post:
+      tags: [manual]
+      summary: Give control back. The mission stays paused; the operator resumes it.
+      x-role: operator
+      responses:
+        "200":
+          description: Ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ended: {type: boolean}
+                  was_active: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502": {description: The robot bridge was not reached., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
+  /api/voice/transcribe:
+    post:
+      tags: [voice]
+      summary: Speech to text. The audio goes to the audio service and is not stored in the gateway.
+      x-role: operator
+      parameters:
+        - name: languages
+          in: query
+          description: Comma-separated candidates.
+          schema: {type: string, default: "en,es"}
+      requestBody:
+        required: true
+        description: A recording of at most 5 MB.
+        content:
+          audio/*: {schema: {type: string, format: binary}}
+      responses:
+        "200": {description: The transcript with its language and confidence., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "413": {description: Empty or longer than 5 MB (code `AUDIO_SIZE`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "415": {description: Not audio (code `AUDIO_TYPE`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "502": {description: The speech service refused the audio (code `VOICE_FAILED`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /api/voice/speak:
+    post:
+      tags: [voice]
+      summary: Text to speech; returns WAV audio. Nothing is stored in the gateway.
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 1000}
+                language: {type: string, enum: [en, es], default: en}
+      responses:
+        "200": {description: WAV audio., content: {audio/wav: {schema: {type: string, format: binary}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {description: The speech service refused (code `VOICE_FAILED`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /api/settings:
+    get:
+      tags: [settings]
+      summary: The operator settings (no secret).
+      x-role: any
+      responses:
+        "200": {description: Settings., content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    put:
+      tags: [settings]
+      summary: Save settings. Each changed key is written to the configuration log with old and new value.
+      x-role: operator
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}
+      responses:
+        "200": {description: The saved settings., content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/config/changes:
+    get:
+      tags: [settings]
+      summary: Every logged setting and watched `.env` change, oldest first; a secret only as `[secret]`.
+      x-role: any
+      responses:
+        "200":
+          description: Changes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changes: {type: array, items: {type: object, additionalProperties: true}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/photos/search:
+    get:
+      tags: [photos]
+      summary: Photos by words (`q`) or by one exact label (`label`), confirmed first.
+      x-role: any
+      x-available-when: robot_photos
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+        - {name: label, in: query, schema: {type: string, maxLength: 200}}
+        - {name: k, in: query, description: How many to show., schema: {type: integer}}
+      responses:
+        "200": {description: Hits with `photo_url` links., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "400": {description: Neither `q` nor `label` (code `EMPTY_QUERY`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/photos/missions:
+    get:
+      tags: [photos]
+      summary: Stored missions, filtered.
+      x-role: any
+      x-available-when: robot_photos
+      parameters:
+        - {name: mission, in: query, schema: {type: string}}
+        - {name: since, in: query, schema: {type: string, format: date}}
+        - {name: until, in: query, schema: {type: string, format: date}}
+        - {name: label, in: query, schema: {type: string}}
+        - {name: verdict, in: query, schema: {type: string}}
+        - {name: k, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: Missions., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "400": {description: A filter is not valid (code `BAD_FILTER`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/photos/missions/{mission_id}:
+    get:
+      tags: [photos]
+      summary: One stored mission with its photos.
+      x-role: any
+      x-available-when: robot_photos
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The mission., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: No such mission (code `NO_MISSION`)., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/photos/file/{root}/{name}:
+    get:
+      tags: [photos]
+      summary: A photo. Faces are blurred unless the operator asks for the original with `faces=show`.
+      x-role: any
+      x-available-when: robot_photos
+      parameters:
+        - {name: root, in: path, required: true, schema: {type: string}}
+        - {name: name, in: path, required: true, schema: {type: string}}
+        - {name: faces, in: query, description: "`show` returns the original, to the operator role only.", schema: {type: string, enum: [show]}}
+      responses:
+        "200": {description: PNG., content: {image/png: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: No such photo, or an unreadable one (never sent unblurred).}
+  /api/photos/report/{mission_id}:
+    get:
+      tags: [photos]
+      summary: The PDF report of a stored mission.
+      x-role: any
+      x-available-when: robot_photos
+      parameters: [{$ref: "#/components/parameters/MissionId"}]
+      responses:
+        "200": {description: The PDF., content: {application/pdf: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: No such report.}
+
+  /api/navigator/status:
+    get:
+      tags: [navigator]
+      summary: Status of the navigator page, passed on from port 8000 (which stays on localhost).
+      x-role: any
+      x-available-when: navigator_url
+      responses:
+        "200": {description: As the navigator answers., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/telemetry:
+    get:
+      tags: [navigator]
+      summary: Pose, goal and path telemetry.
+      x-role: any
+      x-available-when: navigator_url
+      responses:
+        "200": {description: As the navigator answers., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/detection/{number}.jpg:
+    get:
+      tags: [navigator]
+      summary: A detection picture.
+      x-role: any
+      x-available-when: navigator_url
+      parameters: [{name: number, in: path, required: true, schema: {type: integer}}]
+      responses:
+        "200": {description: JPEG., content: {image/jpeg: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/depth.jpg:
+    get:
+      tags: [navigator]
+      summary: The depth picture with its overlay.
+      x-role: any
+      x-available-when: navigator_url
+      responses:
+        "200": {description: JPEG., content: {image/jpeg: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/map.png:
+    get:
+      tags: [navigator]
+      summary: The map picture.
+      x-role: any
+      x-available-when: navigator_url
+      responses:
+        "200": {description: PNG., content: {image/png: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/costmap/{name}.png:
+    get:
+      tags: [navigator]
+      summary: A costmap picture.
+      x-role: any
+      x-available-when: navigator_url
+      parameters: [{name: name, in: path, required: true, schema: {type: string, enum: [global, local]}}]
+      responses:
+        "200": {description: PNG., content: {image/png: {schema: {type: string, format: binary}}}}
+        "400": {$ref: "#/components/responses/Refused"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/video_feed:
+    get:
+      tags: [navigator]
+      summary: The robot camera as a multipart JPEG stream.
+      x-role: any
+      x-available-when: navigator_url
+      responses:
+        "200": {description: Stream., content: {multipart/x-mixed-replace: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/infer:
+    post:
+      tags: [navigator]
+      summary: Send one instruction to the navigator; the reply streams as NDJSON.
+      description: >
+        Refused while a mission runs, and while the start position is not trusted. Counts against the instruction limit
+        of the client. The body is cut at 4096 bytes.
+      x-role: operator
+      x-available-when: navigator_url
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        "200": {description: NDJSON progress and result., content: {application/x-ndjson: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+  /api/navigator/cancel:
+    post:
+      tags: [navigator]
+      summary: Cancel the navigator's current instruction.
+      x-role: operator
+      x-available-when: navigator_url
+      responses:
+        "200": {description: As the navigator answers., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/NavigatorUnreachable"}
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: vlm_session
+  parameters:
+    MissionId:
+      name: mission_id
+      in: path
+      required: true
+      schema: {type: string}
+  responses:
+    Refused:
+      description: The input was refused (a reason code in `error.code`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unauthorized:
+      description: No valid session, or a wrong PIN (code `PIN_INVALID`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Forbidden:
+      description: A reviewer session tried to change something (code `ROLE_FORBIDDEN`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Conflict:
+      description: >
+        The mission is not in a state that allows this, or does not exist (code `MISSION_STATE_INVALID`), or the start
+        position is not confirmed (`POSITION_UNCONFIRMED`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    RateLimited:
+      description: Too many attempts or instructions (code `PIN_RATE_LIMITED`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unavailable:
+      description: The speech service is not connected or not reachable (code `VOICE_NOT_CONNECTED`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NavigatorUnreachable:
+      description: The navigator did not answer (code `NAVIGATOR_UNREACHABLE`).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  schemas:
+    Ok:
+      type: object
+      properties:
+        ok: {type: boolean}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {$ref: "#/components/schemas/ErrorCode"}
+            message: {type: string}
+    ErrorCode:
+      description: A reason code (`src/vlm_nav/vlm_nav/reasons.py`) or one of the codes only the gateway answers with.
+      type: string
+      enum:
+        - TRANSCRIPT_EMPTY
+        - TRANSCRIPT_LOW_CONFIDENCE
+        - TOOL_UNKNOWN
+        - TOOL_ARG_INVALID
+        - TOOL_ARG_OUT_OF_BOUNDS
+        - MISSION_STATE_INVALID
+        - PLAN_SCHEMA_INVALID
+        - WAYPOINT_OUT_OF_BOUNDS
+        - WAYPOINT_UNKNOWN_CELL
+        - WAYPOINT_TOO_CLOSE_TO_WALL
+        - WAYPOINT_UNREACHABLE
+        - WAYPOINT_IN_KEEP_OUT
+        - CLASSIFY_SCHEMA_INVALID
+        - DEPTH_INVALID
+        - DEPTH_SIZE_IMPLAUSIBLE
+        - IMAGE_STALE
+        - PIN_INVALID
+        - PIN_RATE_LIMITED
+        - ROLE_FORBIDDEN
+        - SEND_NOT_CONFIRMED
+        - RECIPIENT_INVALID
+        - TASK_SCHEMA_INVALID
+        - TASK_TARGET_NOT_FOUND
+        - TASK_RELATION_AMBIGUOUS
+        - TASK_LANDMARK_UNKNOWN
+        - TASK_NAVIGATION_FAILED
+        - TASK_ROTATION_FAILED
+        - TASK_SEARCH_TIMEOUT
+        - TASK_UNSUPPORTED
+        - SETTING_INVALID
+        - MODEL_NOT_ON_GPU
+        - POSITION_UNCONFIRMED
+        - CAMERA_DATA_MISSING
+        - CAMERA_INTRINSICS_MISMATCH
+        - CAMERA_EXTRINSICS_MISMATCH
+        - CAMERA_FLOOR_MISMATCH
+        - LOCALIZATION_LOST
+        - NOT_FOUND
+        - VOICE_NOT_CONNECTED
+        - VOICE_FAILED
+        - AUDIO_TYPE
+        - AUDIO_SIZE
+        - EMPTY_QUERY
+        - BAD_FILTER
+        - NO_MISSION
+        - NAVIGATOR_UNREACHABLE
+    Position:
+      type: object
+      required: [supported, trusted]
+      properties:
+        supported: {type: boolean}
+        trusted: {type: boolean}
+        reason: {type: string}
+      additionalProperties: true
+    Settings:
+      type: object
+      properties:
+        report_recipient: {type: string, description: An email address, or empty.}
+        sender_address: {type: string, description: An email address, or empty.}
+    Event:
+      type: object
+      required: [mission_id, seq, type, payload, ts]
+      properties:
+        mission_id: {type: string}
+        seq: {type: integer, description: Counts from 1 in each mission.}
+        type: {type: string, description: "For example mission.state, agent.decision, handoff.request."}
+        payload: {type: object, additionalProperties: true}
+        ts: {type: number, description: Unix time in seconds.}
+    Stop:
+      type: object
+      properties:
+        id: {type: string}
+        reason: {type: string}
+        x: {type: number}
+        y: {type: number}
+        status: {type: string}
+        findings: {type: array, items: {type: string}}
+        photo: {type: boolean}
+        time: {type: [number, string, "null"]}
+    Mission:
+      type: object
+      required: [id, state, text, kind, stops, last_seq]
+      properties:
+        id: {type: string}
+        state: {type: string, description: "pending, planning, approving, running, paused, reporting, done, failed, cancelled."}
+        text: {type: string}
+        kind: {type: string, enum: [route, agent]}
+        route: {type: [object, string, "null"]}
+        stops: {type: array, items: {$ref: "#/components/schemas/Stop"}}
+        labels: {type: array, items: {type: string}}
+        executing: {type: boolean}
+        last_seq: {type: integer, description: The number of the last event; use it as `since`.}
+        correction: {type: [object, "null"], description: The waiting or last correction proposal.}
+        targets: {type: array, items: {type: string}, description: Agent missions only.}
+        end_actions: {type: array, items: {type: string}, description: Agent missions only.}
+        goal_limits: {type: [object, "null"], description: "Agent missions: max_steps, max_minutes, search_minutes, zones."}
+        goal_notes: {type: array, items: {type: string}, description: What the goal reading repaired or left out.}
+        landmarks: {type: [object, array, "null"]}
+        approve_actions: {type: boolean}
+        sighting_policy: {type: string, enum: [flag, ask]}
+        pending_action:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                id: {type: string}
+                text: {type: string}
+                seconds_left: {type: integer}
+                kind: {type: string, enum: [action, sighting]}
+      additionalProperties: true
