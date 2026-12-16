@@ -27,8 +27,10 @@ from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from sensor_msgs.msg import Image
+from rclpy.time import Time
+from sensor_msgs.msg import Image, LaserScan
 from std_msgs.msg import Float32, String
+from tf2_ros import Buffer, TransformException, TransformListener
 
 from vlm_nav.arrival import arrived, distance
 from vlm_nav.localization import LocalizationHealth
@@ -36,6 +38,7 @@ from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
 from vlm_nav.photos import unused_path
 from vlm_nav.plan import OccupancyView, check_keepout, validate_route
+from vlm_nav.scan_match import MapMatcher
 from vlm_nav.reasons import LOCALIZATION_LOST, RejectedInput, WAYPOINT_UNREACHABLE
 from vlm_nav.start_position_client import StartPositionClient
 
@@ -50,6 +53,7 @@ HEALTH_PERIOD_S = 0.2  # 5 Hz: at 0.2 m/s a 1 s delay is 0.2 m of pose error (33
 UNCERTAINTY_TOPIC = "/vlm_nav/localization_uncertainty_m"  # Float32, metres (33-U.1)
 CAMERA_CHECK_TOPIC = "/vlm_nav/camera_check"  # the start check of the camera, JSON, latched (34-C)
 UNCERTAINTY_PERIOD_S = 0.2
+SCAN_CHECK_PERIOD_S = 0.3  # how often the newest lidar scan is scored against the map
 # 30-B: the project behaviour tree for route stops, as installed in the Nav2 container. VLM_BT_XML="" turns it off
 # (Nav2's default tree then drives every goal).
 BEHAVIOR_TREE = "/ws/install/vlm_nav_bringup/share/vlm_nav_bringup/config/behavior_trees/vlm_navigate_to_pose.xml"
@@ -93,6 +97,9 @@ class RosExecutor:
         self._frame = None
         self._frame_time = 0.0
         self._map = None
+        self._matcher = None  # MapMatcher of the latest map
+        self._scan = None  # the newest lidar scan not yet scored
+        self.scan_check = os.environ.get("VLM_SCAN_CHECK", "1") != "0"
         self._goal = None
         self._pose = None  # (x, y, time) of the last AMCL pose
         self.health = LocalizationHealth()  # 30-L: AMCL against the odometry; refuses motion while it is faulty
@@ -130,6 +137,11 @@ class RosExecutor:
         self.node.create_timer(HEALTH_PERIOD_S, self._publish_health)
         self._uncertainty_pub = self.node.create_publisher(Float32, UNCERTAINTY_TOPIC, qos_profile=10)
         self.node.create_timer(UNCERTAINTY_PERIOD_S, self._publish_uncertainty)
+        if self.scan_check:
+            self._tf = Buffer()
+            self._tf_listener = TransformListener(self._tf, self.node)
+            self.node.create_subscription(LaserScan, "/scan", self._on_scan, qos_profile_sensor_data)
+            self.node.create_timer(SCAN_CHECK_PERIOD_S, self._score_scan)
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
         self._start_position = StartPositionClient(self.node)
@@ -154,6 +166,27 @@ class RosExecutor:
     def _on_odom(self, msg):
         position = msg.pose.pose.position
         self.health.observe_odom(position.x, position.y, _yaw(msg.pose.pose.orientation))
+
+    def _on_scan(self, msg):
+        with self._lock:
+            self._scan = msg
+
+    def _score_scan(self):
+        with self._lock:
+            scan, matcher = self._scan, self._matcher
+        if scan is None or matcher is None:
+            return
+        try:  # the lidar's own pose in the map at the time of the scan, so no mount offset is needed
+            t = self._tf.lookup_transform("map", scan.header.frame_id, Time.from_msg(scan.header.stamp)).transform
+        except TransformException:
+            return  # not there yet: the next tick tries again, with this scan or a newer one
+        with self._lock:
+            if self._scan is scan:
+                self._scan = None
+        pose = (t.translation.x, t.translation.y, _yaw(t.rotation))
+        fit = matcher.score(pose, mount=(0.0, 0.0, 0.0), ranges=scan.ranges, angle_min=scan.angle_min,
+                            angle_increment=scan.angle_increment, range_min=scan.range_min, range_max=scan.range_max)
+        self.health.observe_scan(self.clock(), fit)
 
     def _on_camera_check(self, msg):
         try:
@@ -183,7 +216,10 @@ class RosExecutor:
         self._health_pub.publish(String(data=json.dumps(self.localization_report())))
 
     def _on_map(self, msg):
+        matcher = MapMatcher(msg.data, width=msg.info.width, height=msg.info.height, resolution=msg.info.resolution,
+                             origin_x=msg.info.origin.position.x, origin_y=msg.info.origin.position.y)
         with self._lock:
+            self._matcher = matcher
             self._map = OccupancyView(
                 msg.data,
                 msg.info.width,
@@ -327,6 +363,10 @@ class RosExecutor:
         if not arrived((stop.x, stop.y), (pose[0], pose[1])):
             self.last_navigate_note = f"Nav2 reported the goal reached, but the robot is {gap:.2f} m from the stop"
             return False
+        if self.scan_check:  # everything above trusts the AMCL pose; this asks the lidar
+            fault = self.health.arrival_verdict(self.clock, time.sleep)
+            if fault:
+                return self._fault(fault)
         return True
 
     def photo(self, stop):

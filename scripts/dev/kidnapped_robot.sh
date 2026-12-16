@@ -4,6 +4,7 @@
 # Usage:  scripts/dev/kidnapped_robot.sh OUT.jsonl SET...     sets: standing straight driving global tags
 # Run the mission sets (standing straight driving) before global and tags, or in a call of their own: in the run of
 # 2026-12-16, Nav2 aborted every goal that came after the relocalization sets. Trials are appended to OUT.jsonl.
+# KIDNAP_CODE=src/vlm_nav runs the probe on the mission code in that directory instead of the code built into the image.
 set -euo pipefail
 if [ $# -lt 2 ]; then
   echo "usage: $0 OUT.jsonl SET..." >&2
@@ -23,9 +24,14 @@ sleep 50
 docker exec -d "$name" /entrypoint.sh bash -c 'ros2 launch vlm_nav_bringup navigation.launch.py > /tmp/nav.log 2>&1'
 sleep 70
 docker cp "$here/kidnapped_robot.py" "$name:/tmp/kidnapped_robot.py"
+docker exec "$name" mkdir /tmp/code
+if [ -n "${KIDNAP_CODE:-}" ]; then
+  docker cp "$KIDNAP_CODE/vlm_nav" "$name:/tmp/code/vlm_nav"
+fi
 status=0
 docker exec -e REPEATS="${REPEATS:-1}" -e ONLY_MOVES="${ONLY_MOVES:-}" "$name" /entrypoint.sh \
-  python3 -u /tmp/kidnapped_robot.py run /tmp/trials.jsonl "$@" || status=$?
+  bash -c 'PYTHONPATH=/tmp/code:$PYTHONPATH exec python3 -u /tmp/kidnapped_robot.py run /tmp/trials.jsonl "$@"' \
+  probe "$@" || status=$?
 docker cp "$name:/tmp/trials.jsonl" "$out.part"
 cat "$out.part" >> "$out"
 rm "$out.part"

@@ -17,11 +17,17 @@ Three rules, with the limits set from the measurements in docs/localization_heal
 - spread: the uncertainty above passes SPREAD_M (position) or YAW_SPREAD_RAD (heading). It used to be AMCL's
   covariance alone.
 
+A fourth rule does not use the odometry, because a robot that is picked up and put down changes neither AMCL nor the
+odometry (docs/kidnapped_robot.md, docs/scan_map_check.md):
+- scan: less than MIN_FIT of the lidar scan lands on the map's walls when it is drawn at the AMCL pose, for FIT_BAD_S.
+  The same fit is checked once more before a stop counts as reached (`arrival_verdict`).
+
 A fault latches. Motion is refused while it is set. The operator's position confirmation clears it, and the baselines
 restart from now, so a fault that is still there trips again within STALE_S.
 """
 
 import math
+import statistics
 import threading
 
 STALE_S = 2.0
@@ -39,6 +45,13 @@ WARN_M = 0.4
 WARN_GAP_M = 0.15  # below the 0.25 m goal tolerance: the warning comes before the pose in use is wrong
 WARN_TURN_RAD = 0.25
 OK, UNCERTAIN, LOST = "ok", "uncertain", "lost"
+# The scan rule. At 45 places in the simulated warehouse the fit at the true pose was 0.79 or more, and its median 1 m
+# or 90 degrees off was 0.11 or less (docs/scan_map_check.md).
+MIN_FIT = 0.55
+FIT_BAD_S = 1.5
+FIT_MIN_SCANS = 3
+FIT_GAP_S = 2.0  # low scans further apart than this are not one episode
+ARRIVAL_WAIT_S = 3.0
 
 
 def _wrap(angle):
@@ -59,6 +72,8 @@ class LocalizationHealth:
         self._amcl_odom = None  # (x, y, yaw) of the odometry at that update
         self._odom = None  # (x, y, yaw) of the latest odometry
         self._spread = None  # (position metres, heading radians) from AMCL's covariance
+        self._scans = []  # (time, fit or None) of the recent scans
+        self._low = None  # (first time, last time, count) of the current run of low fits
 
     def observe_odom(self, x, y, yaw):
         with self._lock:
@@ -78,6 +93,47 @@ class LocalizationHealth:
                         self.fault = f"AMCL jumped {jump:.2f} m while the odometry moved {odom_moved:.2f} m"
             self._amcl = (now, x, y, yaw)
             self._amcl_odom = self._odom
+
+    @staticmethod
+    def _mismatch(fit):
+        return (f"the lidar does not match the map at the robot's position: {fit:.0%} of the scan fits, "
+                f"at least {MIN_FIT:.0%} is expected. The robot may have been moved")
+
+    def observe_scan(self, now, fit):
+        """One scan scored against the map at the AMCL pose. `fit` is None when there was too little to judge."""
+        with self._lock:
+            self._scans = [s for s in self._scans if now - s[0] < 10.0] + [(now, fit)]
+            if fit is None or fit >= MIN_FIT:
+                self._low = None
+                return
+            if self._low is None or now - self._low[1] > FIT_GAP_S:
+                self._low = (now, now, 1)
+            else:
+                self._low = (self._low[0], now, self._low[2] + 1)
+            first, last, count = self._low
+            if not self.fault and count >= FIT_MIN_SCANS and last - first >= FIT_BAD_S:
+                self.fault = self._mismatch(fit)
+
+    def arrival_verdict(self, clock, pause, wait_s=ARRIVAL_WAIT_S):
+        """The fault reason, or '' when scans taken from now on agree that the robot is where AMCL says.
+
+        `clock` and `pause` are injected so the rule can be tested without waiting."""
+        since = clock()
+        while True:
+            pause(0.1)
+            with self._lock:
+                if self.fault:
+                    return self.fault
+                fresh = [fit for at, fit in self._scans if at > since]
+            fits = [fit for fit in fresh if fit is not None]
+            if len(fits) >= FIT_MIN_SCANS or clock() - since > wait_s:
+                break
+        with self._lock:
+            if not fresh:
+                self.fault = "no lidar scan could be checked against the map, so the arrival cannot be confirmed"
+            elif fits and statistics.median(fits) < MIN_FIT:
+                self.fault = self._mismatch(statistics.median(fits))
+            return self.fault
 
     def _uncertainty(self):
         """(position metres, heading radians, moved since AMCL's update, turned since it). Call with the lock held."""
@@ -145,6 +201,7 @@ class LocalizationHealth:
         """The operator confirmed the position: clear the fault and restart the baselines from now."""
         with self._lock:
             self.fault = ""
+            self._low = None
             if self._amcl is not None and self._odom is not None:
                 self._amcl = (now, self._amcl[1], self._amcl[2], self._amcl[3])
                 self._amcl_odom = self._odom

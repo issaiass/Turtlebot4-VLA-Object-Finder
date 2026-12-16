@@ -591,11 +591,17 @@ class MissionService:
                 mission.log.append("agent.decision", {"text": text, "reason": reason})
                 mission.move(State.PAUSED)
         if mission.state is State.RUNNING:
-            self.executor.go_home()
+            got_home = self.executor.go_home()
             timeout = getattr(self.executor, "last_navigate_timeout", "")
             if timeout and mission.state is State.RUNNING:  # it may still be moving: the operator decides
                 mission.log.append("agent.decision", {"text": f"On the way home: {timeout}. The mission waits for "
                                                       "the operator.", "reason": WAYPOINT_UNREACHABLE})
+                mission.move(State.PAUSED)
+            fault = getattr(self.executor, "last_navigate_fault", "")
+            if fault and not got_home and mission.state is State.RUNNING:
+                note = getattr(self.executor, "last_navigate_note", "")
+                mission.log.append("agent.decision", {"text": f"Localization lost on the way home: {note}. The mission "
+                                                      "waits for the operator.", "reason": fault})
                 mission.move(State.PAUSED)
         if mission.state is State.RUNNING:
             mission.move(State.REPORTING)
