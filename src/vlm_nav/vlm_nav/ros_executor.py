@@ -41,6 +41,7 @@ from vlm_nav.start_position_client import StartPositionClient
 
 FRESH_SECONDS = 2.0
 ACTION_TIMEOUT = 120.0
+CANCEL_WAIT_SECONDS = 10.0  # how long a timed-out goal has to end after it is asked to
 GOAL_SUCCEEDED = 4  # action_msgs/GoalStatus
 POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal result
 GOAL_CANCELED = 5
@@ -52,6 +53,16 @@ UNCERTAINTY_PERIOD_S = 0.2
 # 30-B: the project behaviour tree for route stops, as installed in the Nav2 container. VLM_BT_XML="" turns it off
 # (Nav2's default tree then drives every goal).
 BEHAVIOR_TREE = "/ws/install/vlm_nav_bringup/share/vlm_nav_bringup/config/behavior_trees/vlm_navigate_to_pose.xml"
+
+
+class _DriveTimeout(Exception):
+    """A navigation goal was not answered or did not finish in time. The text is for the operator."""
+
+
+def _cancel_if_accepted(future):
+    handle = future.result()
+    if handle is not None and handle.accepted:
+        handle.cancel_goal_async()
 
 
 def _yaw(orientation):
@@ -88,6 +99,7 @@ class RosExecutor:
         self.last_navigate_note = ""
         self.last_navigate_fault = ""  # LOCALIZATION_LOST when the last navigate stopped for it
         self.last_navigate_refusal = ""  # WAYPOINT_IN_KEEP_OUT when the last navigate was refused for the stop's place
+        self.last_navigate_timeout = ""  # what happened when the last navigate ran out of time, for the operator
         self._lock = threading.Lock()
         rclpy.init()
         self.node = Node("mission_executor")
@@ -237,16 +249,30 @@ class RosExecutor:
         deadline = self.clock() + ACTION_TIMEOUT
         while not future.done():
             if self.clock() > deadline:
-                raise RejectedInput(WAYPOINT_UNREACHABLE, "Nav2 did not answer in time.")
+                raise _DriveTimeout(self._cancel_timed_out(handle, future))
             if self.health.check(self.clock()):
                 self._wait(handle.cancel_goal_async())
                 return None
             time.sleep(0.05)
         return future.result()
 
+    def _cancel_timed_out(self, handle, future):
+        """Cancel a goal that ran out of time and wait for it to end. Returns what to tell the operator."""
+        handle.cancel_goal_async()
+        deadline = self.clock() + CANCEL_WAIT_SECONDS
+        while not future.done():
+            if self.clock() > deadline:
+                return (f"the drive did not finish in {ACTION_TIMEOUT:.0f} s and Nav2 did not confirm that it "
+                        "stopped: the robot may still be moving, press STOP")
+            time.sleep(0.05)
+        with self._lock:
+            self._goal = None
+        return f"the drive did not finish in {ACTION_TIMEOUT:.0f} s and was cancelled"
+
     def navigate(self, stop):
         self.last_navigate_fault = ""
         self.last_navigate_refusal = ""
+        self.last_navigate_timeout = ""
         try:
             check_keepout(stop.x, stop.y, self.areas)  # before anything is sent to Nav2
         except RejectedInput as refused:
@@ -260,12 +286,23 @@ class RosExecutor:
         goal = NavigateToPose.Goal()
         goal.pose = _pose(stop.x, stop.y, stop.yaw)
         goal.behavior_tree = self.behavior_tree  # empty: Nav2 uses its default tree
-        handle = self._wait(self._nav.send_goal_async(goal))
+        sent = self._nav.send_goal_async(goal)
+        try:
+            handle = self._wait(sent)
+        except RejectedInput:
+            sent.add_done_callback(_cancel_if_accepted)  # Nav2 may still accept it, with nobody waiting on the drive
+            self.last_navigate_timeout = self.last_navigate_note = (
+                f"Nav2 did not answer the drive request in {ACTION_TIMEOUT:.0f} s; it is cancelled if accepted later")
+            return False
         if not handle.accepted:
             return False
         with self._lock:
             self._goal = handle
-        outcome = self._wait_goal(handle)
+        try:
+            outcome = self._wait_goal(handle)
+        except _DriveTimeout as timeout:  # an unconfirmed goal stays in _goal, so STOP can cancel it again
+            self.last_navigate_timeout = self.last_navigate_note = str(timeout)
+            return False
         with self._lock:
             self._goal = None
         if outcome is None:  # cancelled by the fault

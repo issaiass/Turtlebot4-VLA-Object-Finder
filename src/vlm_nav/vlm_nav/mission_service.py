@@ -39,6 +39,7 @@ from vlm_nav.reasons import (
     TOOL_ARG_INVALID,
     TOOL_ARG_OUT_OF_BOUNDS,
     WAYPOINT_OUT_OF_BOUNDS,
+    WAYPOINT_UNREACHABLE,
 )
 from vlm_nav.report import build_report, summary_prompt
 from vlm_nav.run_record import RunRecorder
@@ -591,6 +592,12 @@ class MissionService:
                 mission.move(State.PAUSED)
         if mission.state is State.RUNNING:
             self.executor.go_home()
+            timeout = getattr(self.executor, "last_navigate_timeout", "")
+            if timeout and mission.state is State.RUNNING:  # it may still be moving: the operator decides
+                mission.log.append("agent.decision", {"text": f"On the way home: {timeout}. The mission waits for "
+                                                      "the operator.", "reason": WAYPOINT_UNREACHABLE})
+                mission.move(State.PAUSED)
+        if mission.state is State.RUNNING:
             mission.move(State.REPORTING)
         if mission.state is not State.PAUSED:  # a correction approved before Stop still runs after Resume
             self.clear_correction(mission)
@@ -635,6 +642,12 @@ class MissionService:
                 self.journal.record(mission.id, "robot", "rejected", reason=fault, detail={"stop_id": stop.id})
                 return (f"Localization lost before stop {stop.id}: {note}. The mission waits for the operator; "
                         "Resume visits this stop again.", fault)
+            timeout = getattr(self.executor, "last_navigate_timeout", "")
+            if timeout:  # out of time is not unreachable: the stop stays pending, and Resume visits it again
+                self.journal.record(mission.id, "robot", "rejected", reason=WAYPOINT_UNREACHABLE,
+                                    detail={"stop_id": stop.id})
+                return (f"Stop {stop.id}: {timeout}. The mission waits for the operator; Resume visits this stop "
+                        "again.", WAYPOINT_UNREACHABLE)
             stop.status = "unreachable"  # 31-RP.2: no route reaches this stop
             reason = getattr(self.executor, "last_navigate_refusal", "") or "WAYPOINT_UNREACHABLE"  # 30-Z: keep-out
             self.journal.record(mission.id, "robot", "rejected", reason=reason, detail={"stop_id": stop.id})

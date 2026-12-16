@@ -75,11 +75,12 @@ spread of 0.16 to 0.67 m, that is, confident and wrong. It should not be used as
 
 ## Defects found on the way
 
-Neither is fixed here; this task was the measurement.
+This task was the measurement. The first was fixed afterwards; the second is open.
 
-1. **A drive longer than 120 s leaves the mission in `running` and the Nav2 goal alive.** `RosExecutor._wait_goal`
-   raises on `ACTION_TIMEOUT` without cancelling the goal, and `gateway._run_safely` swallows the `RejectedInput`. Seen
-   once (the robot was still moving afterwards). It does not need a kidnapping, only a slow drive.
+1. **Fixed (2026-12-16): a drive longer than 120 s left the mission in `running` and the Nav2 goal alive.**
+   `RosExecutor._wait_goal` raised on `ACTION_TIMEOUT` without cancelling the goal, and `gateway._run_safely` swallowed
+   the `RejectedInput`. The goal is now cancelled and the mission pauses (`test_goal_timeout.py`). It did not need a
+   kidnapping, only a slow drive.
 2. **A failed stop can show the previous drive's reason.** `RosExecutor.navigate` clears `last_navigate_fault` and
    `last_navigate_refusal` at the start but not `last_navigate_note`.
 
