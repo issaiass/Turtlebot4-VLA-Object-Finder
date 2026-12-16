@@ -548,7 +548,7 @@ As a developer, I want the page tested in a real browser.
 | Tasks | 39-T.6 Roles: a reviewer sees the data and has no control that changes anything | Done |
 | Tasks | 39-T.7 Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Done |
 | Tasks | 39-T.8 Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Done |
-| Tasks | 39-T.9 Run the tests in CI | Pending |
+| Tasks | 39-T.9 Run the tests in CI | Done 2026-12-16 (job `browser` in `.github/workflows/ci.yml`; green on GitHub in run 49846645323 at `bb49d74`: 70 passed, 1 expected failure) |
 
 ## Epic 40: OpenAPI description (Done)
 

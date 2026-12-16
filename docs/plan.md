@@ -1519,7 +1519,7 @@ simulator. Playwright (Python) drives Chromium. Built 2026-12-16, 49 tests; only
 | 39-T.6 | Roles: a reviewer sees the data and has no control that changes anything | Done 2026-12-16 (6 tests: a reviewer sees the mission; Run, STOP, Create and Save settings are refused with 403; no manual drive card. **Finding:** the page still shows a reviewer Create, the microphone and Run; kept as a strict expected failure until the page hides or disables them) |
 | 39-T.7 | Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Done 2026-12-16 (6 tests: gateway unreachable, a stop that cannot be reached, a plan with a place not on the map, an empty task, speech service down, microphone refused) |
 | 39-T.8 | Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Done 2026-12-16 (6 tests: Chromium's fake microphone into a stand-in speech service, the text fills the box and creates nothing; photos tab; replay event by event; no sideways scroll at 320 and 390 px on the login and all four tabs) |
-| 39-T.9 | Run the tests in CI | Pending (job `browser` added to `.github/workflows/ci.yml`, with screenshots and traces uploaded on a failure; it has not run on GitHub yet, so this closes on the first green run after a push) |
+| 39-T.9 | Run the tests in CI | Done 2026-12-16 (job `browser` in `.github/workflows/ci.yml`; green on GitHub in run 49846645323 at `bb49d74`: 70 passed, 1 expected failure) |
 
 ### Done when
 
