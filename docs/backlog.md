@@ -39,14 +39,14 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Done** | 9 | 0 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Done** | 11 | 0 | 9 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
-| 37 | Localization accuracy and recovery | a developer, I want localization error and recovery measured | **In progress** | 3 | 6 | 0 |
+| 37 | Localization accuracy and recovery | a developer, I want localization error and recovery measured | **In progress** | 6 | 3 | 0 |
 | 38 | Live updates on the operator page | an operator, I want the page to show changes as they happen | **Pending** | 0 | 4 | 0 |
 | 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **In progress** | 8 | 1 | 0 |
 | 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Done** | 3 | 0 | 0 |
 | 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **235** | **19** | **44** |
+| | **Total (lowest-level items)** | | | **238** | **16** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -516,9 +516,9 @@ As a developer, I want localization error and recovery measured.
 | 37.1 SLAM and localization accuracy report | 37-A.1 Fixed routes, including one that returns to its start so a loop can close; record the true pose, the SLAM pose and the AMCL pose on each run | Done |
 | 37.1 SLAM and localization accuracy report | 37-A.2 Script for absolute trajectory error (ATE) and relative pose error (RPE) against the true pose, with unit tests | Done |
 | 37.1 SLAM and localization accuracy report | 37-A.3 Report over several runs: ATE and RPE for SLAM and AMCL, map error against the world, and the effect of loop closure; limits stated | Done |
-| 37.2 Kidnapped-robot test | 37-K.1 Script that moves the robot in the simulator to a new pose without telling the localization | Pending |
-| 37.2 Kidnapped-robot test | 37-K.2 Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Pending |
-| 37.2 Kidnapped-robot test | 37-K.3 Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Pending |
+| 37.2 Kidnapped-robot test | 37-K.1 Script that moves the robot in the simulator to a new pose without telling the localization | Done |
+| 37.2 Kidnapped-robot test | 37-K.2 Measure whether the health monitor detects it, how long it takes, and that the robot stops and the mission pauses | Done |
+| 37.2 Kidnapped-robot test | 37-K.3 Try recovery (global re-localization or an AprilTag sighting) and record success rate and time over several poses | Done |
 | 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.1 Switch to let Nav2 use the EKF pose, off by default, with one owner for each transform | Pending |
 | 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.2 Same routes with the switch off and on: pose error, goal error and failed drives; keep it only if the numbers support it | Pending |
 | 37.3 EKF in the Nav2 loop and AprilTag correction while driving | 37-F.3 AprilTag correction while the robot drives: corrections accepted and refused, and pose error before and after | Pending |
