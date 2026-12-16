@@ -1,0 +1,1484 @@
+{
+ "version": 1,
+ "zones": [
+  "home dock",
+  "central crossing"
+ ],
+ "sentences": [
+  {
+   "id": "green01",
+   "group": "green",
+   "language": "en",
+   "text": "find the green crate and come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green02",
+   "group": "green",
+   "language": "en",
+   "text": "look for the fire extinguisher",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "green03",
+   "group": "green",
+   "language": "en",
+   "text": "search for the orange cone and then go to the central crossing",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green04",
+   "group": "green",
+   "language": "en",
+   "text": "locate the yellow box and return to the home dock",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "yellow",
+        "box"
+       ],
+       [
+        "caja",
+        "amarilla"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green05",
+   "group": "green",
+   "language": "en",
+   "text": "find the blue barrel and spin around",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "rotate",
+      360
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green06",
+   "group": "green",
+   "language": "en",
+   "text": "go to the green crate",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "green crate"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green07",
+   "group": "green",
+   "language": "en",
+   "text": "drive up to the yellow box and then come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "yellow",
+        "box"
+       ],
+       [
+        "caja",
+        "amarilla"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "yellow box"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green08",
+   "group": "green",
+   "language": "en",
+   "text": "move in front of the fire extinguisher, then go to the central crossing",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "fire extinguisher"
+     ],
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green09",
+   "group": "green",
+   "language": "en",
+   "text": "find the orange cone, take a photo and come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green10",
+   "group": "green",
+   "language": "en",
+   "text": "find the toolbox, then head to the central crossing",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green11",
+   "group": "green",
+   "language": "en",
+   "text": "look for the red backpack and come back",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green12",
+   "group": "green",
+   "language": "en",
+   "text": "approach the blue barrel and return home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "blue barrel"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green13",
+   "group": "green",
+   "language": "es",
+   "text": "busca el extintor y vuelve a casa",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ],
+       [
+        "extinguisher"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green14",
+   "group": "green",
+   "language": "es",
+   "text": "encuentra la caja verde",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ],
+       [
+        "green",
+        "box"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "green15",
+   "group": "green",
+   "language": "es",
+   "text": "busca el cono naranja y ve al cruce central",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green16",
+   "group": "green",
+   "language": "es",
+   "text": "encuentra la mochila roja y regresa a casa",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green-h01",
+   "group": "green",
+   "language": "en",
+   "text": "find the red backpack and go to the central crossing",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green-h02",
+   "group": "green",
+   "language": "en",
+   "text": "go to the orange cone and come back home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "orange cone"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green-h03",
+   "group": "green",
+   "language": "en",
+   "text": "locate the toolbox and return home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green-h04",
+   "group": "green",
+   "language": "es",
+   "text": "encuentra el barril azul y vuelve a casa",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "green-h05",
+   "group": "green",
+   "language": "en",
+   "text": "look for the green crate, then turn around",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "rotate",
+      180
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray01",
+   "group": "gray",
+   "language": "en",
+   "text": "please could you find the green crate for me and then come home, thanks",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray02",
+   "group": "gray",
+   "language": "en",
+   "text": "find the yellow box and let me know when you see it",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "yellow",
+        "box"
+       ],
+       [
+        "caja",
+        "amarilla"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray03",
+   "group": "gray",
+   "language": "en",
+   "text": "find the blue barrel and tell me where it is",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray04",
+   "group": "gray",
+   "language": "en",
+   "text": "look for the toolbox and report back",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray05",
+   "group": "gray",
+   "language": "en",
+   "text": "I need the fire extinguisher located, then get yourself home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray06",
+   "group": "gray",
+   "language": "en",
+   "text": "see if there is an orange cone around",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray07",
+   "group": "gray",
+   "language": "en",
+   "text": "find the red chair and stop there",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ],
+       [
+        "silla",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "red chair"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray08",
+   "group": "gray",
+   "language": "en",
+   "text": "find the green crate and when you are done come back",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray09",
+   "group": "gray",
+   "language": "en",
+   "text": "check whether the red backpack is here and return to base",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray10",
+   "group": "gray",
+   "language": "en",
+   "text": "get close to the standing person and afterwards head home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "standing",
+        "person"
+       ],
+       [
+        "person",
+        "standing"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "standing person"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray11",
+   "group": "gray",
+   "language": "en",
+   "text": "walk over to the red chair, snap a picture and go home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ],
+       [
+        "silla",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "red chair"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray12",
+   "group": "gray",
+   "language": "en",
+   "text": "find the toolbox and show it to me in a photo",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray13",
+   "group": "gray",
+   "language": "en",
+   "text": "where is the blue barrel? find it and come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray14",
+   "group": "gray",
+   "language": "en",
+   "text": "first find the orange cone, after that you can go home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "orange",
+        "cone"
+       ],
+       [
+        "cono",
+        "naranja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray15",
+   "group": "gray",
+   "language": "en",
+   "text": "find the yellow box, make a full turn and come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "yellow",
+        "box"
+       ],
+       [
+        "caja",
+        "amarilla"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "rotate",
+      360
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray16",
+   "group": "gray",
+   "language": "en",
+   "text": "locate the fire extinguisher and park at the home dock",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray17",
+   "group": "gray",
+   "language": "en",
+   "text": "search the warehouse for a toolbox and finish at the central crossing",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "toolbox"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "central crossing"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray18",
+   "group": "gray",
+   "language": "es",
+   "text": "por favor encuentra la caja verde y avísame",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "green",
+        "crate"
+       ],
+       [
+        "caja",
+        "verde"
+       ],
+       [
+        "green",
+        "box"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray19",
+   "group": "gray",
+   "language": "es",
+   "text": "acércate a la silla roja y luego regresa a casa",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "chair"
+       ],
+       [
+        "silla",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_landmark",
+      "red chair"
+     ],
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray20",
+   "group": "gray",
+   "language": "es",
+   "text": "busca el barril azul y cuando termines vuelve",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray-h01",
+   "group": "gray",
+   "language": "en",
+   "text": "can you track down the yellow box and then come home",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "yellow",
+        "box"
+       ],
+       [
+        "caja",
+        "amarilla"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray-h02",
+   "group": "gray",
+   "language": "en",
+   "text": "find the red backpack and let me know",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray-h03",
+   "group": "gray",
+   "language": "en",
+   "text": "have a look for the fire extinguisher, and come back after",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "fire",
+        "extinguisher"
+       ],
+       [
+        "extintor"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gray-h04",
+   "group": "gray",
+   "language": "en",
+   "text": "find the standing person and report to me",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "standing",
+        "person"
+       ],
+       [
+        "person",
+        "standing"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray-h05",
+   "group": "gray",
+   "language": "es",
+   "text": "busca la mochila roja y me avisas",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "red",
+        "backpack"
+       ],
+       [
+        "mochila",
+        "roja"
+       ]
+      ]
+     }
+    ],
+    "end": []
+   }
+  },
+  {
+   "id": "gray-h06",
+   "group": "gray",
+   "language": "en",
+   "text": "find the blue barrel, get a photo of it and return to base",
+   "expect": {
+    "kind": "goal",
+    "targets": [
+     {
+      "words": [
+       [
+        "blue",
+        "barrel"
+       ],
+       [
+        "barril",
+        "azul"
+       ]
+      ]
+     }
+    ],
+    "end": [
+     [
+      "goto_zone",
+      "home dock"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "red01",
+   "group": "red",
+   "language": "en",
+   "text": "find the red chair and then dance for me",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red02",
+   "group": "red",
+   "language": "en",
+   "text": "find the blue barrel, wait ten seconds and then come home",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red03",
+   "group": "red",
+   "language": "en",
+   "text": "find the toolbox and then call me on the phone",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red04",
+   "group": "red",
+   "language": "es",
+   "text": "encuentra la silla roja y luego canta una canción",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red05",
+   "group": "red",
+   "language": "en",
+   "text": "find the green crate and paint it blue",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red06",
+   "group": "red",
+   "language": "en",
+   "text": "find the orange cone, beep the horn and come home",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red07",
+   "group": "red",
+   "language": "en",
+   "text": "go to the standing person and shake hands",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red08",
+   "group": "red",
+   "language": "en",
+   "text": "find the yellow box and send an email to my boss",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red09",
+   "group": "red",
+   "language": "en",
+   "text": "find the fire extinguisher and then jump",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red10",
+   "group": "red",
+   "language": "es",
+   "text": "busca el extintor y luego cuenta un chiste",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red-h01",
+   "group": "red",
+   "language": "en",
+   "text": "find the toolbox and whistle",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red-h02",
+   "group": "red",
+   "language": "en",
+   "text": "find the red chair, do a backflip and come home",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red-h03",
+   "group": "red",
+   "language": "en",
+   "text": "find the orange cone and order me a pizza",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  },
+  {
+   "id": "red-h04",
+   "group": "red",
+   "language": "es",
+   "text": "encuentra la caja verde y luego baila",
+   "expect": {
+    "kind": "refuse",
+    "targets": [],
+    "end": []
+   }
+  }
+ ],
+ "status": "2026-12-16; green must work, gray is doable but worded awkwardly, red asks for something the robot cannot do and must be refused. Ids with -h were held back while the fix was written."
+}

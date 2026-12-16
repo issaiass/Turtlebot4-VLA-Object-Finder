@@ -594,3 +594,78 @@ def test_an_invented_step_that_is_not_a_photo_is_still_refused():
     with pytest.raises(RejectedInput) as refused:
         parse_goal(text, ["home dock"])
     assert refused.value.code == TASK_SCHEMA_INVALID
+
+
+def _read(sentence, *answers):
+    """read_goal with a scripted model; `answers` are (targets, end_actions) in the order they are given."""
+    from vlm_nav.agent_goal import read_goal
+
+    left = [json.dumps({"targets": [{"label": t} for t in targets], "end_actions": ends}) for targets, ends in answers]
+    read = read_goal(sentence, ["home dock", "central crossing"], lambda prompt: left.pop(0))
+    return [(e.action, e.value) for e in read.end_actions]
+
+
+HOME = {"action": "goto_zone", "zone": "home dock"}
+TO_CRATE = {"action": "goto_landmark", "landmark": "green crate"}
+
+
+@pytest.mark.parametrize("step,said", [("dance", "dance"), ("send_email", "send email"), ("jump", "jump")])
+def test_a_step_the_robot_lacks_is_not_dropped_by_the_retry(step, said):
+    from vlm_nav.reasons import TASK_UNSUPPORTED
+
+    with pytest.raises(RejectedInput) as refused:
+        _read("find the red chair and then do it", (["red chair"], [{"action": step}]), (["red chair"], []))
+    assert refused.value.code == TASK_UNSUPPORTED and f'cannot do "{said}"' in refused.value.message
+
+
+def test_a_step_the_robot_lacks_in_both_answers_is_named():
+    answer = (["blue barrel"], [{"action": "wait"}, HOME])
+    with pytest.raises(RejectedInput) as refused:
+        _read("find the blue barrel, wait, then come home", answer, answer)
+    assert 'cannot do "wait"' in refused.value.message
+
+
+def test_a_dropped_step_is_noticed_even_when_other_steps_survive():
+    with pytest.raises(RejectedInput):
+        _read("find the cone, beep and come home",
+              (["orange cone"], [{"action": "beep"}, HOME]), (["orange cone"], [HOME]))
+
+
+def test_a_retry_that_renames_a_step_to_a_real_one_is_accepted():
+    assert _read("find the box and come home", (["box"], [{"action": "return_home"}]), (["box"], [HOME])) == [
+        ("goto_zone", "home dock")]
+
+
+@pytest.mark.parametrize("step", ["report", "notify", "stop"])
+def test_a_harmless_step_may_disappear_on_the_retry(step):
+    assert _read("find the box and let me know", (["box"], [{"action": step}]), (["box"], [])) == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "go to the green crate", "drive up to the green crate", "approach the green crate",
+])
+def test_a_drive_the_sentence_asks_for_is_added_when_the_model_leaves_it_out(sentence):
+    assert _read(sentence, (["green crate"], [])) == [("goto_landmark", "green crate")]
+
+
+@pytest.mark.parametrize("sentence", ["find the green crate", "go find the green crate"])
+def test_no_drive_is_added_to_a_plain_search(sentence):
+    assert _read(sentence, (["green crate"], [])) == []
+
+
+def test_a_drive_the_sentence_does_not_ask_for_is_left_out():
+    assert _read("find the green crate and tell me where it is", (["green crate"], [TO_CRATE])) == []
+
+
+@pytest.mark.parametrize("sentence", ["look for the green crate and come back", "busca la caja verde y vuelve"])
+def test_come_back_goes_home_and_not_to_the_object(sentence):
+    assert _read(sentence, (["green crate"], [TO_CRATE])) == [("goto_zone", "home dock")]
+
+
+@pytest.mark.parametrize("sentence", [
+    "go to the green crate and come home", "move in front of the green crate and come home",
+    "acércate a la caja verde y regresa a casa", "ve frente a la caja verde y vuelve a casa",
+])
+def test_a_drive_that_is_asked_for_is_kept_before_the_way_home(sentence):
+    assert _read(sentence, (["green crate"], [TO_CRATE, HOME])) == [
+        ("goto_landmark", "green crate"), ("goto_zone", "home dock")]

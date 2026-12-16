@@ -976,7 +976,7 @@ verify.
    `docker run --rm --network none --entrypoint bash -v "$PWD":/ws:ro vlm-workshop-ros:local -lc 'source /opt/ros/jazzy/setup.bash; cd /ws && PYTHONPATH=/ws/src/vlm_nav python3 -m pytest -q -p no:cacheprovider src/vlm_nav/test'`.
    Last run (2026-12-16): 1429 passed, 8 skipped (the browser tests are left out here). The 8 skip because the ROS image lacks `qdrant_client` (it is in the
    search image), an OpenCV with `ArucoDetector`, and `node` (the flow graph logic is tested with it); they run in the
-   project `.venv` (1513 passed, 1 skipped, 1 expected failure there, browser tests included).
+   project `.venv` (1537 passed, 1 skipped, 1 expected failure there, browser tests included).
 
 **Browser tests of the operator page.** `PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest src/vlm_nav/test/e2e`
 starts the real gateway on a free port with the mock robot, opens the page in Chromium (Playwright) and tests the PIN
@@ -1116,7 +1116,7 @@ Then use `./.venv/bin/python` in place of `python3` in every command below.
 PYTHONPATH=src/vlm_nav ./.venv/bin/python -m pytest -q -p no:cacheprovider src/vlm_nav/test
 ```
 
-Expected: 1513 passed, 1 skipped, 1 expected failure in about 8 minutes (last full run, 2026-12-16, in `.venv`, browser
+Expected: 1537 passed, 1 skipped, 1 expected failure in about 8 minutes (last full run, 2026-12-16, in `.venv`, browser
 tests included). The mission report now has one page per landmark, with the photo taken at the sighting. A failure names the module; run that file alone
 with `-k` to see the reason.
 

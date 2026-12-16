@@ -207,8 +207,39 @@ def unsupported_request(instruction):
     return None
 
 
+# Words that ask the robot to end up at an object, and words that ask it to come back.
+_APPROACH_VERB = r"\b(?:go|head|drive|move|walk|navigate|get|come)\s+(?:up\s+|over\s+|close\s+|closer\s+)?" \
+                 r"(?:to|in\s+front\s+of|next\s+to|near)\b|\bapproach\b"
+_APPROACH = re.compile(_APPROACH_VERB + r"|\bin\s+front\s+of\b|\bclose(?:r)?\s+to\b|\b(?:up|over)\s+to\b|"
+                       r"\b(?:stop|park|wait)\s+(?:there|at|by)\b|\b(?:reach|visit)\b|ac[eé]rca|\bfrente\s+a|\bhasta\b|"
+                       r"\b(?:ve|ir|camina|dir[ií]gete|llega|p[aá]rate)\b.*\b(?:a|al|junto)\b", re.IGNORECASE)
+_COME_BACK = re.compile(r"\b(?:come|go|get|head)\s+(?:\w+\s+)?(?:back|home)\b|\breturn\b|\b(?:vuelve|regresa)\b",
+                        re.IGNORECASE)
+
+
+def _with_the_drive_asked_for(ends, targets, instruction, notes):
+    """The end actions with a drive to an object exactly when the sentence asks for one.
+
+    The small model gets this wrong both ways: "go to the green crate" came back with no drive, and "look for the
+    backpack and come back" came back as a drive to the backpack instead of home.
+    """
+    kept = list(ends)
+    if not _APPROACH.search(instruction):
+        kept = [end for end in ends if end.action != "goto_landmark"]
+        for end in ends:
+            if end.action == "goto_landmark":
+                described = describe_end_action(end)
+                notes.append(f"The goal had a step the sentence does not ask for ({described}); left out.")
+    elif len(targets) == 1 and not any(end.action == "goto_landmark" for end in ends):
+        named = r"(?:" + _APPROACH_VERB + r")\s+(?:(?:the|a|an)\s+)?" + re.escape(targets[0].label) + r"\b"
+        if re.search(named, instruction, re.IGNORECASE):
+            kept = [EndAction("goto_landmark", targets[0].name), *kept]
+            notes.append(f'The sentence asks to go to the {targets[0].label}; that step was added.')
+    return kept
+
+
 def _asked_for(end, sentence_words, instruction):
-    """Whether the sentence gives any reason for this end action. Landmarks are always accepted: they name a target."""
+    """Whether the sentence gives any reason for this zone or rotation. Drives to a target are judged separately."""
     if end.action == "goto_zone":
         named = bool(words_in(end.value) & sentence_words)
         # "come home" gives no zone: it supports a trip to a zone whose name says it is home, and to no other
@@ -239,6 +270,15 @@ def _without_invented_relations(targets, sentence_words, notes):
     return fixed
 
 
+def _with_the_way_home(goal, zones, instruction):
+    """"come back" names no zone: when the sentence says it and no zone step survived, the home zone is the last one."""
+    home = next(iter(zone.lower() for zone in zones if HOME_ZONE_WORDS & words_in(zone)), "")
+    if not home or not _COME_BACK.search(instruction) or any(e.action == "goto_zone" for e in goal.end_actions):
+        return goal
+    note = f'The sentence asks to come back; "{home}" was added as the last step.'
+    return replace(goal, end_actions=(*goal.end_actions, EndAction("goto_zone", home)), notes=(*goal.notes, note))
+
+
 def keep_what_was_asked(goal, instruction):
     """The goal without end actions or relations that the sentence does not ask for, with a note for each.
 
@@ -253,10 +293,41 @@ def keep_what_was_asked(goal, instruction):
         else:
             notes.append(f"The goal had a step the sentence does not ask for ({describe_end_action(end)}); left out.")
     targets = _without_invented_relations(goal.targets, sentence_words, notes)
+    kept = _with_the_drive_asked_for(kept, targets, instruction, notes)
     used = set().union(*(words_in(" ".join((t.label, *t.attributes))) for t in targets))
     for word in sorted((sentence_words & STATE_SENTENCE_WORDS) - used):
         notes.append(f'The sentence says "{word}" but the goal does not use it; check the goal before approving.')
     return MissionGoal(tuple(targets), tuple(kept), tuple(notes))
+
+
+# Steps a model may write that ask for nothing extra: every mission ends with a report to the operator.
+HARMLESS_STEPS = frozenset(("report", "report_back", "notify", "inform", "finish", "done", "stop"))
+
+
+def _steps_of(answer):
+    """The action names of the end actions in a raw model answer, lower case; empty when it cannot be read."""
+    clean = (answer or "").strip().strip("`")
+    try:
+        data = json.loads(clean[clean.find("{") :])
+        ends = data.get("end_actions") or []
+        return [str(e.get("action", "")).strip().lower().replace(" ", "_") for e in ends if isinstance(e, dict)]
+    except (AttributeError, TypeError, ValueError):
+        return []
+
+
+def _steps_the_robot_lacks(steps):
+    known = {*END_ACTIONS, *LANDMARK_ACTION_NAMES, *PHOTO_ACTIONS, *HARMLESS_STEPS,
+             *(name.replace(" ", "_") for name in TURN_AROUND)}
+    return [step for step in steps if step and step not in known]
+
+
+def _cannot_do(steps, zones):
+    named = ", ".join(dict.fromkeys(" ".join(step.replace("_", " ").split())[:60] for step in steps))
+    return RejectedInput(
+        TASK_UNSUPPORTED,
+        f'The robot finds objects, goes to the places in its zone list ({", ".join(zones)}) and turns on the spot. '
+        f'It cannot do "{named}". Say only what to find and where to go afterwards.',
+    )
 
 
 def _example_sentence(zones):
@@ -289,18 +360,28 @@ def read_goal(instruction, zones, ask):
     prompt = goal_prompt(instruction, zones)
     answer = ask(prompt)
     try:
-        return keep_what_was_asked(parse_goal(answer, zones), instruction)
+        return _with_the_way_home(keep_what_was_asked(parse_goal(answer, zones), instruction), zones, instruction)
     except RejectedInput as first:
         if first.code not in (TASK_SCHEMA_INVALID, TASK_LANDMARK_UNKNOWN):
             raise
         reason = first.message
+    first_steps = _steps_of(answer)
+    lacking = _steps_the_robot_lacks(first_steps)
     try:
         goal = parse_goal(ask(retry_prompt(prompt, answer, reason)), zones)
     except RejectedInput as second:
+        if lacking:
+            raise _cannot_do(lacking, zones)
         raise RejectedInput(second.code, f"{second.message} Name what to find, for example {_example_sentence(zones)}.")
     goal = MissionGoal(goal.targets, goal.end_actions,
                        (f"The first answer was refused ({reason}); a second answer was used.", *goal.notes))
-    return keep_what_was_asked(goal, instruction)
+    goal = _with_the_way_home(keep_what_was_asked(goal, instruction), zones, instruction)
+    # A second answer may rename a step ("return_home" to goto_zone). It may not make one disappear: asked again, the
+    # model deletes what it cannot say, and "find the chair and then dance" became a mission to find the chair.
+    asked_steps = [step for step in first_steps if step not in PHOTO_ACTIONS and step not in HARMLESS_STEPS]
+    if lacking and len(goal.end_actions) < len(asked_steps):
+        raise _cannot_do(lacking, zones)
+    return goal
 
 
 def parse_goal(text, zones):

@@ -7,7 +7,8 @@
   const button = $('speak');
   if (!button) return;
   const audio = $('speech-audio');
-  const MAX_WAITING = 4;  // the robot can be faster than the voice: older sentences are dropped, not saved up
+  const TRIES = 3;  // a sentence whose speech request fails is asked for again before read aloud gives up
+  const RETRY_MS = 700;
   const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
   const WORDS = {
@@ -141,9 +142,24 @@
         audio.onerror = resolve;
       });
       await audio.play();
+      // Paused from outside (a call, a headset button): no "ended" will come, and the queue must not wait for it.
+      audio.onpause = () => { if (audio.paused) finish(); };
       await ended;
     } finally {
+      audio.onpause = null;
       URL.revokeObjectURL(url);
+    }
+  }
+
+  async function sayWithRetries(text, mine) {
+    for (let attempt = 1; mine === turn; attempt += 1) {
+      try {
+        await say(text, mine);
+        return;
+      } catch (error) {
+        if (attempt >= TRIES) throw error;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      }
     }
   }
 
@@ -154,7 +170,7 @@
       while (on && waiting.length) {
         const mine = turn;
         try {
-          await say(waiting.shift(), mine);
+          await sayWithRetries(waiting.shift(), mine);
         } catch (error) {
           if (mine !== turn) continue;
           complain('Read aloud is off: ' + (error.message || 'speech output failed.'));
@@ -166,9 +182,8 @@
     }
   }
 
-  function add(text) {
+  function add(text) {  // first in, first out, with no limit: every sentence is said, even if the voice falls behind
     waiting.push(text);
-    if (waiting.length > MAX_WAITING) waiting.shift();
     drain();
   }
 
