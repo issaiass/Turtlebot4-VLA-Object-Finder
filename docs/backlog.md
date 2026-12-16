@@ -41,12 +41,12 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
 | 37 | Localization accuracy and recovery | a developer, I want localization error and recovery measured | **In progress** | 3 | 6 | 0 |
 | 38 | Live updates on the operator page | an operator, I want the page to show changes as they happen | **Pending** | 0 | 4 | 0 |
-| 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **In progress** | 8 | 1 | 0 |
+| 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **Done** | 9 | 0 | 0 |
 | 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Done** | 3 | 0 | 0 |
 | 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **235** | **19** | **44** |
+| | **Total (lowest-level items)** | | | **236** | **18** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -534,7 +534,7 @@ As an operator, I want the page to show changes as they happen.
 | Tasks | 38-L.3 Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Pending |
 | Tasks | 38-L.4 Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Pending |
 
-## Epic 39: Browser end-to-end tests (In progress)
+## Epic 39: Browser end-to-end tests (Done)
 
 As a developer, I want the page tested in a real browser.
 
@@ -548,7 +548,7 @@ As a developer, I want the page tested in a real browser.
 | Tasks | 39-T.6 Roles: a reviewer sees the data and has no control that changes anything | Done |
 | Tasks | 39-T.7 Failures: gateway unreachable, mission failed, rejected input, voice not connected, microphone refused | Done |
 | Tasks | 39-T.8 Voice with a fake microphone, photo search and replay tabs, and phone width with no horizontal scroll | Done |
-| Tasks | 39-T.9 Run the tests in CI | Done 2026-12-16 (job `browser` in `.github/workflows/ci.yml`; green on GitHub in run 49846645323 at `bb49d74`: 70 passed, 1 expected failure) |
+| Tasks | 39-T.9 Run the tests in CI | Done |
 
 ## Epic 40: OpenAPI description (Done)
 
