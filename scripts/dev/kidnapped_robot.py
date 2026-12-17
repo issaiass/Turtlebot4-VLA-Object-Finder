@@ -4,7 +4,7 @@ Runs inside a container that holds both the simulator and the navigation stack: 
 one with no network, so the robot of the workshop stack is never touched. It teleports the robot and drives it.
 
   kidnapped_robot.py move DX DY DYAW_DEG   move the robot by this much in Gazebo and tell the localization nothing
-  kidnapped_robot.py run OUT.jsonl SET...  run trial sets (standing, straight, driving, global, tags),
+  kidnapped_robot.py run OUT.jsonl SET...  run trial sets (standing, straight, driving, healthy, global, tags),
                                            one JSON line per trial
 
 The true pose is the Gazebo pose of the robot model (/ground_truth/poses), which is in the same frame as the map.
@@ -31,6 +31,7 @@ MOVES = [("none", (0, 0, 0)), ("0.5 m", (0, 0.5, 0)), ("1 m", (0, 1.0, 0)), ("2 
 GLOBAL_POSES = [(-3.0, -1.0, 90), (-3.0, 1.0, 0), (1.0, 0.0, 180), (0.0, 1.5, -90), (-4.0, 0.0, 45), (-6.0, -8.0, -90)]
 TAG_OFFSETS_M = [0.5, 1.0, 1.4, 2.0, 3.0]
 
+HEALTHY_GOALS = [(-3.0, 1.5), (0.0, 1.5), (-4.5, 0.5), (-6.0, -4.0), (3.0, 1.5), (-2.0, -3.0)]  # nobody moves the robot
 IDLE_S = 15.0
 MISSION_LIMIT_S = 180.0
 MOVE_AFTER_M = 1.5
@@ -147,7 +148,7 @@ def place(truth, x, y, yaw):
     raise RuntimeError(f"could not reach a good start state: truth {truth.pose}, AMCL {truth.amcl}")
 
 
-def mission_trial(executor, service, truth, label, move, kind):
+def mission_trial(executor, service, truth, label, move, kind, goal=STOP):
     """`kind`: standing (moved before the mission), straight (the same, already facing the stop, with the tag localizer
     paused because it would see tag 0) or driving (moved after MOVE_AFTER_M of the drive)."""
     pids = localizer_pids() if kind == "straight" else []
@@ -156,13 +157,13 @@ def mission_trial(executor, service, truth, label, move, kind):
     for pid in pids:
         os.kill(pid, signal.SIGSTOP)
     try:
-        return _mission_trial(executor, service, truth, label, move, kind)
+        return _mission_trial(executor, service, truth, label, move, kind, goal)
     finally:
         for pid in pids:
             os.kill(pid, signal.SIGCONT)
 
 
-def _mission_trial(executor, service, truth, label, move, kind):
+def _mission_trial(executor, service, truth, label, move, kind, goal):
     while_driving = kind == "driving"
     from vlm_nav.mission import State, Stop
 
@@ -182,7 +183,7 @@ def _mission_trial(executor, service, truth, label, move, kind):
     mission = service.create(f"kidnapped-robot trial: {label}")
     mission.move(State.PLANNING)
     mission.move(State.APPROVING)
-    mission.stops = [Stop(id=1, x=STOP[0], y=STOP[1], yaw=STOP[2], reason="trial stop")]
+    mission.stops = [Stop(id=1, x=goal[0], y=goal[1], yaw=0.0, reason="trial stop")]
     service.approve(mission.id)
     executor.last_navigate_note = ""  # navigate() does not clear it, and a trial must not report the last one's
     raised = []
@@ -229,8 +230,8 @@ def _mission_trial(executor, service, truth, label, move, kind):
         "mission_state": mission.state.value, "stop_status": stop.status, "timed_out": timed_out,
         "raised": raised[0] if raised else "",
         "note": executor.last_navigate_note, "seconds": round(seconds, ndigits=1),
-        "true_distance_to_stop_m": round(math.dist(truth.pose[:2], STOP[:2]), ndigits=2),
-        "believed_distance_to_stop_m": round(math.dist(truth.amcl[:2], STOP[:2]), ndigits=2),
+        "true_distance_to_stop_m": round(math.dist(truth.pose[:2], goal[:2]), ndigits=2),
+        "believed_distance_to_stop_m": round(math.dist(truth.amcl[:2], goal[:2]), ndigits=2),
     }
     if raised:
         executor.cancel()  # the goal is still running in Nav2
@@ -349,6 +350,9 @@ def main():
             if name in ("standing", "straight", "driving"):
                 trials += [lambda m=m, k=name: mission_trial(executor, service, truth, m[0], m[1], k)
                            for m in moves]
+            elif name == "healthy":
+                trials += [lambda g=g: mission_trial(executor, service, truth, f"none, to {g}", (0, 0, 0), "healthy", g)
+                           for g in HEALTHY_GOALS]
             elif name == "global":
                 trials += [lambda p=p: global_trial(executor, truth, *p) for p in GLOBAL_POSES]
             elif name == "tags":

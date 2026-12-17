@@ -73,7 +73,7 @@ def feed(health, scores, start=0.0, step=0.5):
 
 def test_a_fit_that_stays_low_is_a_fault():
     h = LocalizationHealth()
-    feed(h, [0.1] * 4)
+    feed(h, [0.1] * 5)
     assert "lidar does not match the map" in h.fault
 
 
@@ -92,13 +92,24 @@ def test_two_low_scans_far_apart_are_not_a_fault():
 
 def test_confirming_the_position_restarts_the_count():
     h = LocalizationHealth()
-    feed(h, [0.1] * 4)
-    h.acknowledge(2.0)
-    feed(h, [0.1] * 3, start=2.0)
+    feed(h, [0.1] * 5)
+    h.acknowledge(2.5)
+    feed(h, [0.1] * 3, start=2.5)
     assert h.fault == ""
 
 
-def arrival(health, scores_after):
+def test_the_dip_of_a_moving_robot_is_not_a_fault_but_the_same_fit_at_a_stop_is():
+    h = LocalizationHealth()
+    feed(h, [0.45] * 20)
+    assert h.fault == ""
+    assert "lidar does not match" in arrival(h, [0.45] * 3)
+
+
+def test_scans_from_while_the_robot_was_braking_do_not_count():
+    assert arrival(LocalizationHealth(), [0.2, 0.2, 0.9, 0.9, 0.9], settle_s=1.0) == ""
+
+
+def arrival(health, scores_after, settle_s=0.0):
     """Run the arrival check with `scores_after` arriving one by one, 0.5 s apart, after the robot arrived at t=10."""
     now, waiting = [10.0], list(scores_after)
 
@@ -107,7 +118,7 @@ def arrival(health, scores_after):
         if waiting:
             health.observe_scan(now[0], waiting.pop(0))
 
-    return health.arrival_verdict(lambda: now[0], pause)
+    return health.arrival_verdict(lambda: now[0], pause, settle_s=settle_s)
 
 
 def test_arrival_with_a_good_fit_passes():

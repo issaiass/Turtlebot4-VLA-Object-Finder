@@ -19,8 +19,9 @@ Three rules, with the limits set from the measurements in docs/localization_heal
 
 A fourth rule does not use the odometry, because a robot that is picked up and put down changes neither AMCL nor the
 odometry (docs/kidnapped_robot.md, docs/scan_map_check.md):
-- scan: less than MIN_FIT of the lidar scan lands on the map's walls when it is drawn at the AMCL pose, for FIT_BAD_S.
-  The same fit is checked once more before a stop counts as reached (`arrival_verdict`).
+- scan: less than MIN_FIT_MOVING of the lidar scan lands on the map's walls when it is drawn at the AMCL pose, for
+  FIT_BAD_S. The limit is low because a moving robot with a correct pose scores far below a still one. Before a stop
+  counts as reached the robot is still, and the stricter MIN_FIT_ARRIVAL applies (`arrival_verdict`).
 
 A fault latches. Motion is refused while it is set. The operator's position confirmation clears it, and the baselines
 restart from now, so a fault that is still there trips again within STALE_S.
@@ -45,10 +46,12 @@ WARN_M = 0.4
 WARN_GAP_M = 0.15  # below the 0.25 m goal tolerance: the warning comes before the pose in use is wrong
 WARN_TURN_RAD = 0.25
 OK, UNCERTAIN, LOST = "ok", "uncertain", "lost"
-# The scan rule. At 45 places in the simulated warehouse the fit at the true pose was 0.79 or more, and its median 1 m
-# or 90 degrees off was 0.11 or less (docs/scan_map_check.md).
-MIN_FIT = 0.55
-FIT_BAD_S = 1.5
+# The scan rule, from measurements in the simulated warehouse (docs/scan_map_check.md). At the true pose a still robot
+# scored 0.60 or more on the test route, a moving one dipped to 0.43. The median 1 m or 90 degrees off was about 0.10.
+MIN_FIT_MOVING = 0.35
+MIN_FIT_ARRIVAL = 0.55
+FIT_BAD_S = 2.0
+ARRIVAL_SETTLE_S = 1.0
 FIT_MIN_SCANS = 3
 FIT_GAP_S = 2.0  # low scans further apart than this are not one episode
 ARRIVAL_WAIT_S = 3.0
@@ -95,15 +98,15 @@ class LocalizationHealth:
             self._amcl_odom = self._odom
 
     @staticmethod
-    def _mismatch(fit):
+    def _mismatch(fit, limit):
         return (f"the lidar does not match the map at the robot's position: {fit:.0%} of the scan fits, "
-                f"at least {MIN_FIT:.0%} is expected. The robot may have been moved")
+                f"at least {limit:.0%} is expected. The robot may have been moved")
 
     def observe_scan(self, now, fit):
         """One scan scored against the map at the AMCL pose. `fit` is None when there was too little to judge."""
         with self._lock:
             self._scans = [s for s in self._scans if now - s[0] < 10.0] + [(now, fit)]
-            if fit is None or fit >= MIN_FIT:
+            if fit is None or fit >= MIN_FIT_MOVING:
                 self._low = None
                 return
             if self._low is None or now - self._low[1] > FIT_GAP_S:
@@ -112,13 +115,13 @@ class LocalizationHealth:
                 self._low = (self._low[0], now, self._low[2] + 1)
             first, last, count = self._low
             if not self.fault and count >= FIT_MIN_SCANS and last - first >= FIT_BAD_S:
-                self.fault = self._mismatch(fit)
+                self.fault = self._mismatch(fit, limit=MIN_FIT_MOVING)
 
-    def arrival_verdict(self, clock, pause, wait_s=ARRIVAL_WAIT_S):
+    def arrival_verdict(self, clock, pause, wait_s=ARRIVAL_WAIT_S, settle_s=ARRIVAL_SETTLE_S):
         """The fault reason, or '' when scans taken from now on agree that the robot is where AMCL says.
 
         `clock` and `pause` are injected so the rule can be tested without waiting."""
-        since = clock()
+        since = clock() + settle_s  # scans from while the robot was still braking do not count
         while True:
             pause(0.1)
             with self._lock:
@@ -131,8 +134,8 @@ class LocalizationHealth:
         with self._lock:
             if not fresh:
                 self.fault = "no lidar scan could be checked against the map, so the arrival cannot be confirmed"
-            elif fits and statistics.median(fits) < MIN_FIT:
-                self.fault = self._mismatch(statistics.median(fits))
+            elif fits and statistics.median(fits) < MIN_FIT_ARRIVAL:
+                self.fault = self._mismatch(statistics.median(fits), limit=MIN_FIT_ARRIVAL)
             return self.fault
 
     def _uncertainty(self):
