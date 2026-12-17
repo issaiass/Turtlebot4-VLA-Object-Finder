@@ -89,3 +89,38 @@ def test_the_pose_that_was_asked_for_is_still_checked_against_the_stop(robot):
     amcl.answers_with = (3.0, 0.0)
     assert executor.navigate(STOP) is False
     assert "2.00 m from the stop" in executor.last_navigate_note
+
+
+# --- the note that says why a stop failed must belong to this drive -----------------------------------------------
+
+def test_a_note_from_the_last_drive_is_gone_after_a_good_one(robot):
+    executor, amcl = robot
+    executor.last_navigate_note = "Nav2 reported the goal reached, but the robot is 1.10 m from the stop"
+    amcl.answers_with = (1.1, 0.0)
+    assert executor.navigate(STOP) is True
+    assert executor.last_navigate_note == ""
+
+
+def test_nav2_not_ready_says_so_and_not_what_happened_last_time(robot):
+    executor, _ = robot
+    executor.last_navigate_note = "no robot pose after the goal"
+    executor._nav.server_is_ready.return_value = False
+    assert executor.navigate(STOP) is False
+    assert "not ready" in executor.last_navigate_note
+
+
+def test_a_goal_nav2_refuses_says_so(robot):
+    executor, _ = robot
+    executor.last_navigate_note = "no robot pose after the goal"
+    executor._wait = lambda _future: SimpleNamespace(accepted=False)
+    assert executor.navigate(STOP) is False
+    assert "did not accept" in executor.last_navigate_note
+
+
+def test_a_goal_nav2_gives_up_on_says_so_with_its_status(robot):
+    executor, _ = robot
+    executor.last_navigate_note = "no robot pose after the goal"
+    executor.health.verdict.return_value = ""
+    executor._wait_goal = lambda _handle: SimpleNamespace(status=6)
+    assert executor.navigate(STOP) is False
+    assert "status 6" in executor.last_navigate_note

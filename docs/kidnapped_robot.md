@@ -75,14 +75,16 @@ spread of 0.16 to 0.67 m, that is, confident and wrong. It should not be used as
 
 ## Defects found on the way
 
-This task was the measurement. The first was fixed afterwards; the second is open.
+This task was the measurement. Both were fixed afterwards.
 
 1. **Fixed (2026-12-16): a drive longer than 120 s left the mission in `running` and the Nav2 goal alive.**
    `RosExecutor._wait_goal` raised on `ACTION_TIMEOUT` without cancelling the goal, and `gateway._run_safely` swallowed
    the `RejectedInput`. The goal is now cancelled and the mission pauses (`test_goal_timeout.py`). It did not need a
    kidnapping, only a slow drive.
-2. **A failed stop can show the previous drive's reason.** `RosExecutor.navigate` clears `last_navigate_fault` and
-   `last_navigate_refusal` at the start but not `last_navigate_note`.
+2. **Fixed (2026-12-17): a failed stop could show the previous drive's reason.** `RosExecutor.navigate` cleared
+   `last_navigate_fault` and `last_navigate_refusal` at the start but not `last_navigate_note`. It now clears it, and
+   the three failures that had no note (Nav2 not ready, goal not accepted, drive ended with a failure status) say what
+   happened (`test_arrival_pose.py`).
 
 ## What would close the gap
 
