@@ -30,6 +30,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from rclpy.time import Time
 from sensor_msgs.msg import Image, LaserScan
 from std_msgs.msg import Float32, String
+from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from vlm_nav.arrival import arrived, distance
@@ -47,6 +48,7 @@ ACTION_TIMEOUT = 120.0
 CANCEL_WAIT_SECONDS = 10.0  # how long a timed-out goal has to end after it is asked to
 GOAL_SUCCEEDED = 4  # action_msgs/GoalStatus
 POSE_WAIT_SECONDS = 2.0  # how long to wait for a pose newer than the goal result
+POSE_REQUEST_SECONDS = 0.5  # AMCL publishes only when the robot moves: after this long it is asked for a pose
 GOAL_CANCELED = 5
 HEALTH_TOPIC = "/vlm_nav/localization_health"
 HEALTH_PERIOD_S = 0.2  # 5 Hz: at 0.2 m/s a 1 s delay is 0.2 m of pose error (33-U.3)
@@ -144,6 +146,7 @@ class RosExecutor:
             self.node.create_timer(SCAN_CHECK_PERIOD_S, self._score_scan)
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
+        self._nomotion = self.node.create_client(Empty, "/request_nomotion_update")
         self._start_position = StartPositionClient(self.node)
         self._executor = MultiThreadedExecutor()
         self._executor.add_node(self.node)
@@ -349,12 +352,16 @@ class RosExecutor:
         # Nav2 says the goal is reached; the robot's own pose must agree (a stop is done only when the robot is there).
         finished = self.clock()
         deadline = finished + POSE_WAIT_SECONDS
+        ask_at = finished + POSE_REQUEST_SECONDS
         pose = None
         while self.clock() < deadline:
             with self._lock:
                 pose = self._pose
             if pose is not None and pose[2] >= finished:
                 break
+            if self.clock() >= ask_at:  # the robot may have stopped before Nav2 reported: then no pose comes by itself
+                self._nomotion.call_async(Empty.Request())
+                ask_at = self.clock() + POSE_REQUEST_SECONDS
             time.sleep(0.05)
         if pose is None or pose[2] < finished:
             self.last_navigate_note = "no robot pose after the goal"
