@@ -86,7 +86,7 @@ This task was the measurement. The first was fixed afterwards; the second is ope
 
 ## What would close the gap
 
-Not built or measured; proposals in the order of expected value.
+The first was built and measured afterwards: [scan_map_check.md](scan_map_check.md). The others are proposals.
 
 1. Score the live scan against the map at the AMCL pose, before a stop is marked done and while driving. This is
    independent of the odometry, which is what the current rules lack.

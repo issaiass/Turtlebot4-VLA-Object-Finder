@@ -2701,3 +2701,9 @@ Of 54 trials with a move, 18 raised a health fault and paused, 14 reached the st
 with the robot 0.77 to 8.08 m away**, 5 paused as unreachable and 1 was left running. None of the 18 mid-drive moves was
 detected. A tag sighting recovered 6 of 6 up to 1.4 m and 0 of 4 from 2 m; global relocalization recovered 1 of 12.
 Method, limits and two defects found: [kidnapped_robot.md](kidnapped_robot.md).
+
+## Lidar scan against the map (2026-12-16, simulation)
+
+The kidnapped-robot trials again, with the scan-to-map check in `RosExecutor`. Of 54 trials with a move, 52 paused with a
+localization fault and **none marked its stop done in the wrong place** (before: 18 and 16). Of 24 drives with no move
+that reached the check, 2 were paused as false alarms. Method and limits: [scan_map_check.md](scan_map_check.md).

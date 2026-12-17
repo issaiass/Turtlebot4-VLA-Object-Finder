@@ -142,6 +142,7 @@ services:
       PIN_HASH: ${PIN_HASH:-}  # required by the gateway; it exits with a message if empty
       REVIEWER_PIN_HASH: ${REVIEWER_PIN_HASH:-}  # optional: a second PIN for a read-only reviewer session
       GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      VLM_SCAN_CHECK: ${VLM_SCAN_CHECK:-1}  # 0: do not check the lidar scan against the map (docs/scan_map_check.md)
       AGENT_URL: http://127.0.0.1:8091  # the agent bridge in the application container (host networking)
       AUDIO_URL: http://127.0.0.1:8090  # speech-to-text for push-to-talk (the audio service, host networking)
       NAVIGATOR_URL: http://127.0.0.1:${WEB_PORT:-8000}  # the navigator page, reached through the PIN session
