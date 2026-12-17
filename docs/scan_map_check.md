@@ -52,7 +52,9 @@ The 27 are the 9 controls and 18 drives to six other goals, three times each. Th
 - Simulation, one map, a clean lidar. The limits must be measured again on the real robot and on any other map. A place
   with much that is not on the map (pallets, people) will score lower.
 - Only missions that drive through `RosExecutor` have the arrival check. Agent missions and the Navigator tab do not.
-- `no robot pose after the goal` can fail a stop the robot did reach. Not caused or fixed by this work.
+- The `no robot pose after the goal` failures in the table above were a separate bug, fixed afterwards: AMCL publishes
+  only when the robot moves, and is now asked for a pose. Rerun with the fix: 17 of 18 drives to the six goals done
+  (the other one aborted in Nav2), all 9 controls done, all 54 moves paused, no stop marked done in the wrong place.
 
 ## Run it again
 
