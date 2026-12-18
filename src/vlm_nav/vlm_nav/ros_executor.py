@@ -312,12 +312,14 @@ class RosExecutor:
         self.last_navigate_fault = ""
         self.last_navigate_refusal = ""
         self.last_navigate_timeout = ""
+        self.last_navigate_note = ""  # the reason of an earlier drive is not this drive's reason
         try:
             check_keepout(stop.x, stop.y, self.areas)  # before anything is sent to Nav2
         except RejectedInput as refused:
             self.last_navigate_refusal, self.last_navigate_note = refused.code, refused.message
             return False
         if not self._nav.server_is_ready():
+            self.last_navigate_note = "Nav2 is not ready to take a drive request"
             return False
         fault = self.health.check(self.clock())
         if fault:  # 30-L.2: the robot does not move on a position it cannot trust
@@ -334,6 +336,7 @@ class RosExecutor:
                 f"Nav2 did not answer the drive request in {ACTION_TIMEOUT:.0f} s; it is cancelled if accepted later")
             return False
         if not handle.accepted:
+            self.last_navigate_note = "Nav2 did not accept the drive request"
             return False
         with self._lock:
             self._goal = handle
@@ -348,7 +351,10 @@ class RosExecutor:
             return self._fault(self.health.check(self.clock()))
         if outcome.status != GOAL_SUCCEEDED:
             fault = self.health.verdict(self.clock, time.sleep)  # a failed goal can be the localization's doing
-            return self._fault(fault) if fault else False
+            if fault:
+                return self._fault(fault)
+            self.last_navigate_note = f"Nav2 ended the drive without reaching the stop (status {outcome.status})"
+            return False
         # Nav2 says the goal is reached; the robot's own pose must agree (a stop is done only when the robot is there).
         finished = self.clock()
         deadline = finished + POSE_WAIT_SECONDS

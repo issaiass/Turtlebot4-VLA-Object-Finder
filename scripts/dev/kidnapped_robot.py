@@ -185,7 +185,7 @@ def _mission_trial(executor, service, truth, label, move, kind, goal):
     mission.move(State.APPROVING)
     mission.stops = [Stop(id=1, x=goal[0], y=goal[1], yaw=0.0, reason="trial stop")]
     service.approve(mission.id)
-    executor.last_navigate_note = ""  # navigate() does not clear it, and a trial must not report the last one's
+    executor.last_navigate_note = ""  # older code kept the last one's
     raised = []
 
     def run():
