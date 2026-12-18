@@ -399,6 +399,37 @@ paths:
           content: {application/x-ndjson: {schema: {$ref: "#/components/schemas/Event"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "409": {$ref: "#/components/responses/Conflict"}
+  /api/stream:
+    get:
+      tags: [missions]
+      summary: Server-sent events, in place of polling (plan 38-L).
+      description: >
+        A stream that stays open. Event `mission` carries one `Event` as JSON, and its SSE `id` is the event number, so a
+        browser that reconnects sends it back as `Last-Event-ID` and misses nothing (that header wins over `since`).
+        Events `status` and `position` carry the bodies of `GET /api/status` and `GET /api/position`, once at the start
+        and again when they change. Event `ping` is sent every 5 s when nothing else was, so a page can tell a quiet
+        gateway from a gone one. The stream ends when the session does. At most 8 streams are open at once (429 `STREAM_LIMIT`); the page then asks every second, as before.
+      x-role: any
+      parameters:
+        - name: mission
+          in: query
+          description: The mission whose events to send. Without it only `status` and `position` are sent.
+          schema: {type: string}
+        - name: since
+          in: query
+          description: Only events with a number above this one (default 0 gives all).
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: Last-Event-ID
+          in: header
+          description: Set by the browser on a reconnect.
+          schema: {type: integer, minimum: 0}
+      responses:
+        "200":
+          description: A stream of `text/event-stream`.
+          content: {text/event-stream: {schema: {type: string}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/Refused"}
+        "429": {$ref: "#/components/responses/Refused"}
   /api/missions/{mission_id}/rejections:
     get:
       tags: [missions]
@@ -1026,6 +1057,7 @@ components:
         - CAMERA_FLOOR_MISMATCH
         - LOCALIZATION_LOST
         - NOT_FOUND
+        - STREAM_LIMIT
         - VOICE_NOT_CONNECTED
         - VOICE_FAILED
         - AUDIO_TYPE

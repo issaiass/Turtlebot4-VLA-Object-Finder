@@ -98,7 +98,7 @@ def test_the_error_codes_include_every_reason_code(spec):
     assert reasons.ALL_CODES <= listed
     assert listed - reasons.ALL_CODES == {
         "NOT_FOUND", "VOICE_NOT_CONNECTED", "VOICE_FAILED", "AUDIO_TYPE", "AUDIO_SIZE", "EMPTY_QUERY", "BAD_FILTER",
-        "NO_MISSION", "NAVIGATOR_UNREACHABLE",
+        "NO_MISSION", "NAVIGATOR_UNREACHABLE", "STREAM_LIMIT",
     }
 
 

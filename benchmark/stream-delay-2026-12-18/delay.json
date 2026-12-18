@@ -1,0 +1,20 @@
+{
+  "polling": {
+    "events": 60,
+    "shown": 60,
+    "missing": 0,
+    "median_ms": 624,
+    "p95_ms": 960,
+    "max_ms": 1002,
+    "min_ms": 14
+  },
+  "stream": {
+    "events": 60,
+    "shown": 60,
+    "missing": 0,
+    "median_ms": 1,
+    "p95_ms": 2,
+    "max_ms": 4,
+    "min_ms": 0
+  }
+}

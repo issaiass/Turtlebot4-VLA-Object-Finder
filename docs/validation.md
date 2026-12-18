@@ -2707,3 +2707,37 @@ Method, limits and two defects found: [kidnapped_robot.md](kidnapped_robot.md).
 The kidnapped-robot trials again, with the scan-to-map check in `RosExecutor`. Of 54 trials with a move, 52 paused with a
 localization fault and **none marked its stop done in the wrong place** (before: 18 and 16). Of 24 drives with no move
 that reached the check, 2 were paused as false alarms. Method and limits: [scan_map_check.md](scan_map_check.md).
+
+## Live updates on the operator page (plan 38-L, 2026-12-18)
+
+The page asks for mission events every 1 s and for status and position every 5 s. The gateway now also offers
+`GET /api/stream` (server-sent events), and the page uses it whenever it can. The time from an event being logged to the
+page showing it, 60 events each at random moments (`scripts/dev/stream_delay.py`; data in
+`benchmark/stream-delay-2026-12-18/delay.json`):
+
+| | Median | 95th percentile | Longest |
+|---|---|---|---|
+| Polling every 1 s | 624 ms | 960 ms | 1002 ms |
+| Stream | 1 ms | 2 ms | 4 ms |
+
+No event was missing in either run. The polling figure is what the 1 s timer allows; the stream figure is the real page
+in Chromium against the gateway on the same machine, so **it leaves out the network**: over Wi-Fi or a phone the stream
+costs one network trip, and polling costs that plus up to 1 s.
+
+What the tests check (`test_event_stream.py`, `test_e2e_stream.py`): no stream without a session; a reviewer may read it;
+a reconnect with the last event number gets what it missed, once; the number of open streams is capped at 8 and a
+closed or logged-out one frees its place; 8 streams that nobody reads do not slow 2000 appended events or Stop; the page
+shows every event once over the stream alone, and polls when the stream is blocked, refused or dropped. The session-end
+and resume rules, and the page's use of the stream, were also run against a broken version and failed there.
+
+Two faults of the first version, found by the existing browser test of an unreachable gateway and by thinking through
+what polling used to do for free: (1) a stream that kept failing reported an error every second, and each error restarted
+the 5 s fallback timers before they could fire, so the page never learned the gateway was gone; the timers are now
+started once. (2) While the stream is open the page does not poll, so a gateway that went silent without closing the
+connection would have left the last status on screen for good; the gateway now sends a `ping` event every 5 s, and the
+page falls back to polling after 12 s without any event (tested with a shortened limit).
+
+Limits. One stream holds one gateway thread for as long as it is open, which is why there is a cap; a client that stops
+reading without closing keeps its place until the connection times out. The "robot pose" of the plan is the start
+position report: the live pose of the robot is not sent. One side fix: the event log took an event's number outside its
+lock, so two threads appending at once could store event 6 before 5, and a reader that had seen 6 would never see 5.

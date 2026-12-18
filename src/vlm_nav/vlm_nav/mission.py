@@ -7,6 +7,7 @@ The navigator and the web bridge use it to run missions and to stream events.
 import enum
 import itertools
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 
@@ -155,12 +156,24 @@ class EventLog:
         self._clock = clock
         self._events = []
         self._seq = itertools.count(1)
+        self._changed = threading.Condition()
 
     def append(self, event_type, payload=None):
-        """Add an event with the next sequence number."""
-        event = Event(self.mission_id, next(self._seq), event_type, dict(payload or {}), self._clock())
-        self._events.append(event)
+        """Add an event with the next sequence number.
+
+        The number is taken inside the lock: two threads appending at once must not store 6 before 5, because a reader
+        that has seen 6 asks for what comes after it and would never get 5."""
+        with self._changed:
+            event = Event(self.mission_id, next(self._seq), event_type, dict(payload or {}), self._clock())
+            self._events.append(event)
+            self._changed.notify_all()
         return event
+
+    def wait_after(self, seq, timeout):
+        """Wait until there is an event after `seq`, or `timeout` seconds. Holds no lock while waiting."""
+        with self._changed:
+            if not self._events or self._events[-1].seq <= seq:
+                self._changed.wait(timeout)
 
     def since(self, seq=0):
         """Return the events after sequence number `seq`, so a reconnecting client misses nothing."""

@@ -121,6 +121,10 @@ class Gateway:
         sessions._tokens.clear()
 
     def stop(self):
+        self.forget_sessions()  # a process that stops drops its open streams; the lingering threads of this one end
+        deadline = time.monotonic() + 5
+        while self.app.config["stream_slots"].open and time.monotonic() < deadline:
+            time.sleep(0.05)
         self.server.shutdown()
         self.thread.join(5)
 
