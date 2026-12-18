@@ -5,6 +5,8 @@
 # Run the mission sets (standing straight driving) before global and tags, or in a call of their own: in the run of
 # 2026-12-16, Nav2 aborted every goal that came after the relocalization sets. Trials are appended to OUT.jsonl.
 # KIDNAP_CODE=src/vlm_nav runs the probe on the mission code in that directory instead of the code built into the image.
+# PROBE=agent_arrival_probe.py runs that probe of this folder instead (sets: healthy standing driving, see its docstring).
+# VLM_SCAN_CHECK=0 starts the probe's gateway without the lidar check: the baseline of the arrival checks.
 set -euo pipefail
 if [ $# -lt 2 ]; then
   echo "usage: $0 OUT.jsonl SET..." >&2
@@ -23,14 +25,19 @@ docker exec -d "$name" /entrypoint.sh bash -c 'ros2 launch vlm_nav_sim sim.launc
 sleep 50
 docker exec -d "$name" /entrypoint.sh bash -c 'ros2 launch vlm_nav_bringup navigation.launch.py > /tmp/nav.log 2>&1'
 sleep 70
+probe="${PROBE:-kidnapped_robot.py}"
 docker cp "$here/kidnapped_robot.py" "$name:/tmp/kidnapped_robot.py"
+if [ "$probe" != kidnapped_robot.py ]; then
+  docker cp "$here/$probe" "$name:/tmp/$probe"
+fi
 docker exec "$name" mkdir /tmp/code
 if [ -n "${KIDNAP_CODE:-}" ]; then
   docker cp "$KIDNAP_CODE/vlm_nav" "$name:/tmp/code/vlm_nav"
 fi
 status=0
-docker exec -e REPEATS="${REPEATS:-1}" -e ONLY_MOVES="${ONLY_MOVES:-}" "$name" /entrypoint.sh \
-  bash -c 'PYTHONPATH=/tmp/code:$PYTHONPATH exec python3 -u /tmp/kidnapped_robot.py run /tmp/trials.jsonl "$@"' \
+docker exec -e REPEATS="${REPEATS:-1}" -e ONLY_MOVES="${ONLY_MOVES:-}" -e VLM_SCAN_CHECK="${VLM_SCAN_CHECK:-1}" \
+  -e PROBE_FILE="$probe" "$name" /entrypoint.sh \
+  bash -c 'PYTHONPATH=/tmp/code:$PYTHONPATH exec python3 -u "/tmp/$PROBE_FILE" run /tmp/trials.jsonl "$@"' \
   probe "$@" || status=$?
 docker cp "$name:/tmp/trials.jsonl" "$out.part"
 cat "$out.part" >> "$out"

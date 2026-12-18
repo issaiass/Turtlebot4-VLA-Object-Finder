@@ -218,3 +218,34 @@ def test_a_failed_sensor_reading_is_an_outcome_not_a_crash():
     report = AgentLoop(executor, ["red chair"], clock=lambda: 0.0).run("find the red chair")
     assert report.status == "done"
     assert any(e["kind"] == "tool_error" for e in report.log)
+
+
+class LostRobot(WorldExecutor):
+    """A robot whose drive ends with the lidar disagreeing with the map: it says why and stops the mission."""
+
+    last_navigate_note = ""
+    drives = 0
+
+    def navigate(self, target):
+        self.drives += 1
+        self.last_navigate_note = "the lidar does not match the map at the robot's position"
+        self.request_stop()
+        return False
+
+
+def test_a_drive_that_the_lidar_refuses_stops_the_mission_and_the_log_says_why():
+    world = make_world([("red chair", (9.0, 3.0))])
+    executor = LostRobot(world, (0.0, 0.0), scripted_model(["red chair"]))
+    report = AgentLoop(executor, ["red chair"], clock=lambda: 0.0).run("find the red chair")
+    assert report.status == "stopped"
+    refusals = [e for e in report.log if e["kind"] == "rejected" and e.get("reason") == "TASK_NAVIGATION_FAILED"]
+    assert refusals and "the lidar does not match the map" in refusals[0]["message"]
+    assert executor.drives == 1  # it did not drive on to a second viewpoint
+
+
+def test_a_failed_drive_without_a_reason_is_logged_as_before():
+    world = make_world([("red chair", (9.0, 3.0))], blocked=[(3.0, 0.0), (3.0, 3.0), (3.0, 6.0)])
+    executor = WorldExecutor(world, (0.0, 0.0), scripted_model(["red chair"]))
+    report = AgentLoop(executor, ["red chair"], clock=lambda: 0.0).run("find the red chair")
+    refusals = [e for e in report.log if e["kind"] == "rejected" and e.get("reason") == "TASK_NAVIGATION_FAILED"]
+    assert all(e["message"] in ("viewpoint unreachable", "navigation failed") for e in refusals)

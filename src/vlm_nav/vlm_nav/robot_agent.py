@@ -37,10 +37,12 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, Image, LaserScan
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 from tf2_geometry_msgs import do_transform_point
 from tf2_ros import Buffer, TransformListener
 
 from vlm_nav import detection_marks, retention
+from vlm_nav.arrival import ARRIVAL_SERVICE, verdict as arrival_verdict
 from vlm_nav.areas import read_areas
 from vlm_nav.agent_loop import AgentLoop
 from vlm_nav.agent_goal import query_text
@@ -111,6 +113,7 @@ from vlm_nav.start_position_client import StartPositionClient
 GOAL_SUCCEEDED = 4
 # action_msgs/GoalStatus values -> outcome names used by navigate (escape.should_back_out)
 GOAL_OUTCOMES = {4: "succeeded", 5: "canceled", 6: "aborted"}
+ARRIVAL_ANSWER_S = 10.0  # the gateway waits for new scans (about 4 s at most) before it answers
 MAP_FRAME = "map"
 BASE_FRAME = "base_link"  # the navigator's base_frame parameter
 
@@ -203,6 +206,8 @@ class RobotExecutor(Node):
         self._odom_xy = None
         self.create_subscription(Odometry, "/odom", self._on_odom, qos_profile=10)
         self._spin = ActionClient(self, Spin, "/spin")
+        self._arrival = self.create_client(Trigger, ARRIVAL_SERVICE)  # served by the gateway: does the lidar agree?
+        self.last_navigate_note = ""  # why the last drive did not arrive, for the mission's event log
         self._executor = MultiThreadedExecutor()
         self._executor.add_node(self)
         threading.Thread(target=self._executor.spin, daemon=True).start()
@@ -361,13 +366,48 @@ class RobotExecutor(Node):
         except Exception:  # noqa: BLE001 - the dashboard must never stop a mission from starting
             pass
 
-    @property
-    def pose(self):
+    def _pose_or_none(self):
         try:
             t = self.tf.lookup_transform(MAP_FRAME, BASE_FRAME, Time(), timeout=Duration(seconds=1)).transform
             return (t.translation.x, t.translation.y)
         except Exception:
-            return (0.0, 0.0)
+            return None
+
+    @property
+    def pose(self):
+        return self._pose_or_none() or (0.0, 0.0)
+
+    def _ask_lidar(self):
+        """Why the lidar does not match the map where the robot is, or ''. Asks the gateway, which scores every scan."""
+        if not self._arrival.service_is_ready():
+            return ""  # the gateway runs without the lidar check (VLM_SCAN_CHECK=0), or is not up
+        try:
+            answer = self._wait_for(self._arrival.call_async(Trigger.Request()), timeout=ARRIVAL_ANSWER_S)
+        except TimeoutError:
+            return "the lidar check did not answer, so the arrival cannot be confirmed"
+        return "" if answer.success else answer.message
+
+    def _arrived(self, target):
+        """Nav2 says the drive succeeded. True when the robot's own pose and the lidar agree.
+
+        A lidar that disagrees means the robot is not where it believes: it stops the mission, because a lost robot
+        must not drive on to the next viewpoint. A drive that merely ends short of the target is an ordinary failure."""
+        lost = []
+
+        def ask_lidar():
+            reason = self._ask_lidar()
+            if reason:
+                lost.append(reason)
+            return reason
+
+        reason = arrival_verdict(target, self._pose_or_none(), ask_lidar=ask_lidar)
+        if not reason:
+            return True
+        self.last_navigate_note = reason
+        self.get_logger().warning(f"navigate: not arrived at ({target[0]:.2f}, {target[1]:.2f}): {reason}")
+        if lost:
+            self.request_stop()
+        return False
 
     def _save_no_target(self, label, bgr, kind, message):
         """Keep the frame of a look that found no usable target (diagnostics only; capped; never raises)."""
@@ -608,10 +648,11 @@ class RobotExecutor(Node):
             where = f"({target[0]:.2f}, {target[1]:.2f})"
             self.get_logger().warning(f"navigate: {where} is in the keep-out area {keepout!r}; refused")
             return False
+        self.last_navigate_note = ""
         start = self._odom_xy
         outcome = self._navigate_once(target)
         if outcome == "succeeded":
-            return True
+            return self._arrived(target)
         now = self._odom_xy
         moved = math.hypot(now[0] - start[0], now[1] - start[1]) if start and now else float("inf")
         if self._stop or not should_back_out(outcome, moved, self._backouts):
@@ -624,7 +665,7 @@ class RobotExecutor(Node):
         if self.back_out() <= 0.0:
             return False
         time.sleep(3.0)  # let the costmap clear the spot the robot has just left
-        return self._navigate_once(target) == "succeeded"
+        return self._navigate_once(target) == "succeeded" and self._arrived(target)
 
     def _navigate_once(self, target):
         """One Nav2 drive. Returns its outcome name.

@@ -138,7 +138,9 @@ class RemoteAgentExecutor:
         return tuple(target) if target else None
 
     def navigate(self, target):
-        return bool(self._call("POST", "/navigate", {"x": float(target[0]), "y": float(target[1])})["ok"])
+        answer = self._call("POST", "/navigate", {"x": float(target[0]), "y": float(target[1])})
+        self.last_navigate_note = str(answer.get("note") or "")  # why it did not arrive, when the robot knows
+        return bool(answer["ok"])
 
     def rotate(self, degrees):
         return bool(self._call("POST", "/rotate", {"degrees": float(degrees)})["ok"])

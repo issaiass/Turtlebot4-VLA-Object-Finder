@@ -12,7 +12,8 @@ from vlm_nav.mission import Stop
 importlib.import_module("vlm_nav.scan_match")  # loads numpy before the module mock below, which would unload it again
 
 ROS_MODULES = [
-    "cv2", "rclpy", "rclpy.action", "rclpy.executors", "rclpy.node", "rclpy.qos", "rclpy.time", "cv_bridge",
+    "cv2", "rclpy", "rclpy.action", "rclpy.callback_groups", "rclpy.executors", "rclpy.node", "rclpy.qos",
+    "rclpy.time", "cv_bridge",
     "nav2_msgs", "nav2_msgs.action", "nav_msgs", "nav_msgs.msg", "geometry_msgs", "geometry_msgs.msg", "sensor_msgs",
     "sensor_msgs.msg", "std_msgs", "std_msgs.msg", "std_srvs", "std_srvs.srv", "tf2_ros",
     "vlm_nav.start_position_client",
@@ -124,3 +125,19 @@ def test_a_goal_nav2_gives_up_on_says_so_with_its_status(robot):
     executor._wait_goal = lambda _handle: SimpleNamespace(status=6)
     assert executor.navigate(STOP) is False
     assert "status 6" in executor.last_navigate_note
+
+
+# --- the answer the agent robot and the Navigator ask for after their own drives ---------------------------------
+
+def test_the_arrival_service_says_yes_when_the_scans_agree(robot):
+    executor, _ = robot
+    executor.health.arrival_verdict.return_value = ""
+    answer = executor._on_arrival_check(_request=None, response=SimpleNamespace(success=None, message=None))
+    assert (answer.success, answer.message) == (True, "")
+
+
+def test_the_arrival_service_says_why_when_the_scans_do_not_agree(robot):
+    executor, _ = robot
+    executor.health.arrival_verdict.return_value = "the lidar does not match the map"
+    answer = executor._on_arrival_check(_request=None, response=SimpleNamespace(success=None, message=None))
+    assert (answer.success, answer.message) == (False, "the lidar does not match the map")

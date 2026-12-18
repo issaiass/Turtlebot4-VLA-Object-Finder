@@ -187,3 +187,17 @@ def test_bridge_error_text_reaches_the_agent_log():
         assert "Insufficient valid depth" in str(error.value)
     finally:
         server.shutdown()
+
+
+def test_why_a_drive_did_not_arrive_reaches_the_client(bridge):
+    robot, client = bridge
+    robot.last_navigate_note = "the lidar does not match the map at the robot's position"
+    robot.stopped = True  # this robot refuses the goal
+    assert client.navigate((2.0, 3.0)) is False
+    assert client.last_navigate_note == "the lidar does not match the map at the robot's position"
+
+
+def test_a_robot_without_a_reason_gives_the_client_an_empty_one(bridge):
+    _robot, client = bridge
+    assert client.navigate((2.0, 3.0)) is True
+    assert client.last_navigate_note == ""

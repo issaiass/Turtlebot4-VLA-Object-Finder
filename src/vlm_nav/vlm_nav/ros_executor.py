@@ -24,16 +24,17 @@ from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
+from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import Image, LaserScan
 from std_msgs.msg import Float32, String
-from std_srvs.srv import Empty
+from std_srvs.srv import Empty, Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from vlm_nav.arrival import arrived, distance
+from vlm_nav.arrival import ARRIVAL_SERVICE, NO_POSE, arrived, distance, too_far
 from vlm_nav.localization import LocalizationHealth
 from vlm_nav.classify import classification_prompt
 from vlm_nav.perception import InferenceClient
@@ -144,6 +145,10 @@ class RosExecutor:
             self._tf_listener = TransformListener(self._tf, self.node)
             self.node.create_subscription(LaserScan, "/scan", self._on_scan, qos_profile_sensor_data)
             self.node.create_timer(SCAN_CHECK_PERIOD_S, self._score_scan)
+            # The agent robot and the Navigator drive on their own and ask here whether a drive really arrived.
+            # The answer waits for new scans, which the timer above scores: another group, or it would block that timer.
+            self.node.create_service(Trigger, ARRIVAL_SERVICE, self._on_arrival_check,
+                                     callback_group=ReentrantCallbackGroup())
         self._path = ActionClient(self.node, ComputePathToPose, "/compute_path_to_pose")
         self._nav = ActionClient(self.node, NavigateToPose, "/navigate_to_pose")
         self._nomotion = self.node.create_client(Empty, "/request_nomotion_update")
@@ -173,6 +178,11 @@ class RosExecutor:
     def _on_scan(self, msg):
         with self._lock:
             self._scan = msg
+
+    def _on_arrival_check(self, _request, response):
+        fault = self.health.arrival_verdict(self.clock, time.sleep)
+        response.success, response.message = not fault, fault
+        return response
 
     def _score_scan(self):
         with self._lock:
@@ -370,11 +380,10 @@ class RosExecutor:
                 ask_at = self.clock() + POSE_REQUEST_SECONDS
             time.sleep(0.05)
         if pose is None or pose[2] < finished:
-            self.last_navigate_note = "no robot pose after the goal"
+            self.last_navigate_note = NO_POSE
             return False
-        gap = distance((stop.x, stop.y), (pose[0], pose[1]))
         if not arrived((stop.x, stop.y), (pose[0], pose[1])):
-            self.last_navigate_note = f"Nav2 reported the goal reached, but the robot is {gap:.2f} m from the stop"
+            self.last_navigate_note = too_far(distance((stop.x, stop.y), (pose[0], pose[1])))
             return False
         if self.scan_check:  # everything above trusts the AMCL pose; this asks the lidar
             fault = self.health.arrival_verdict(self.clock, time.sleep)

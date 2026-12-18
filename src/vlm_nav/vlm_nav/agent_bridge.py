@@ -192,7 +192,7 @@ def create_bridge(executor, token, zones=None):
         data = body()
         with motion:
             ok = executor.navigate((float(data["x"]), float(data["y"])))
-        return jsonify({"ok": bool(ok)})
+        return jsonify({"ok": bool(ok), "note": str(getattr(executor, "last_navigate_note", "") or "")})
 
     @app.post("/rotate")
     def rotate():
