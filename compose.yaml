@@ -120,7 +120,8 @@ services:
       # http://127.0.0.1:8000/ sends the browser here: the dashboard is the Navigator tab of the operator page
       NAVIGATOR_PAGE_URL: '${NAVIGATOR_PAGE_URL:-https://${LAN_HOST:-127.0.0.1}:${GATEWAY_PORT:-8443}/#navigator}'
     command: [ros2, launch, vlm_nav_bringup, navigation.launch.py, 'web_port:=${WEB_PORT:-8000}', 'mapping:=${MAPPING:-false}',
-              'depth_layer:=${DEPTH_LAYER:-true}', 'foxglove:=${FOXGLOVE:-false}', 'foxglove_teleop:=${FOXGLOVE_TELEOP:-false}']
+              'depth_layer:=${DEPTH_LAYER:-true}', 'foxglove:=${FOXGLOVE:-false}', 'foxglove_teleop:=${FOXGLOVE_TELEOP:-false}',
+              'nav_pose:=${NAV_POSE:-amcl}']
     healthcheck:
       test: [CMD, curl, -fsS, 'http://127.0.0.1:${WEB_PORT:-8000}/status']
       interval: 10s

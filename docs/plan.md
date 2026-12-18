@@ -1477,8 +1477,8 @@ approval. The error script and the first recorded drives are done.
 
 | Task | Work | Status |
 |---|---|---|
-| 37-F.1 | Switch to let Nav2 use the EKF pose, off by default, with one owner for each transform | Pending |
-| 37-F.2 | Same routes with the switch off and on: pose error, goal error and failed drives; keep it only if the numbers support it | Pending |
+| 37-F.1 | Switch to let Nav2 use the EKF pose, off by default, with one owner for each transform | Done 2026-12-18 (launch argument `nav_pose` (amcl or ekf), compose `NAV_POSE`; with `ekf` the EKF publishes `map -> odom` dated 0.1 s ahead and AMCL's transform is off; `pose_source.py`, [ekf_in_nav2.md](ekf_in_nav2.md)) |
+| 37-F.2 | Same routes with the switch off and on: pose error, goal error and failed drives; keep it only if the numbers support it | Done 2026-12-18 in simulation: healthy drives, 18 each: no difference (goal error 0.222 and 0.234 m, 18 of 18 arrivals both); AMCL stopped for 3.5 s mid-drive, 12 each: Nav2 on AMCL ends within 0.25 m in 0 of 12, on the EKF in 10 of 12, but the localization monitor still refuses every arrival. Kept as a switch, off by default; the first run with the EKF aborted 3 of 18 drives on a transform that was not dated ahead (fixed) |
 | 37-F.3 | AprilTag correction while the robot drives: corrections accepted and refused, and pose error before and after | Pending |
 
 ### Done when

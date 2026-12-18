@@ -13,6 +13,7 @@ from launch_ros.actions import Node
 from vlm_nav.agent_bridge import restart_needed
 from vlm_nav.areas import add_filters, cruise_mps, filter_servers, map_geometry, read_areas, write_masks
 from vlm_nav.camera_check import RESULT_FILE, explain, run_at_launch
+from vlm_nav.pose_source import NAV_POSE_CHOICES, DEFAULT_NAV_POSE, localization_settings
 
 
 def without_depth_layer(params):
@@ -56,6 +57,8 @@ def launch_navigation(context):
     sim = Path(get_package_share_directory('vlm_nav_sim'))
     params = str(share/'config/nav2.yaml')
     mapping = LaunchConfiguration('mapping').perform(context) == 'true'
+    # Plan 37-F: which estimate Nav2 steers by. Mapping has no AMCL and no EKF, so the choice does not apply there.
+    pose_source = localization_settings('amcl' if mapping else LaunchConfiguration('nav_pose').perform(context))
     depth_layer = LaunchConfiguration('depth_layer').perform(context) == 'true'
     check_nodes = []
     if not mapping and LaunchConfiguration('camera_check').perform(context) == 'true':
@@ -95,16 +98,17 @@ def launch_navigation(context):
         if name == 'map_server' and not mapping:
             extra['yaml_filename'] = str(sim/'maps'/'warehouse.yaml')
         if name == 'amcl':
-            extra.update({'initial_pose.x': -3.0, 'initial_pose.y': -1.0})
+            extra.update(pose_source['amcl'])
         nodes.append(Node(package=package, executable=executable, name=name,
                           parameters=[params, extra], remappings=remap, output='screen'))
         names.append(name)
-    if not mapping and LaunchConfiguration('ekf').perform(context) == 'true':
-        # A second pose estimate for comparison with AMCL (plan 33-F). It publishes no transform, so Nav2 is unaffected.
+    if not mapping and (LaunchConfiguration('ekf').perform(context) == 'true' or pose_source['ekf_needed']):
+        # The EKF (plan 33-F). By default it publishes no transform and is a second estimate beside AMCL; with
+        # nav_pose:=ekf it publishes map -> odom instead of AMCL (plan 37-F), and the pose_source settings say so.
         nodes.append(Node(package='vlm_nav', executable='ekf_inputs', name='ekf_inputs', output='screen'))
         nodes.append(Node(package='robot_localization', executable='ekf_node', name='ekf_filter_node',
-                          parameters=[str(share/'config/ekf.yaml')], remappings=[('odometry/filtered', '/ekf/filtered')],
-                          output='screen'))
+                          parameters=[str(share/'config/ekf.yaml')] + ([pose_source['ekf']] if pose_source['ekf'] else []),
+                          remappings=[('odometry/filtered', '/ekf/filtered')], output='screen'))
     if not mapping and LaunchConfiguration('apriltag').perform(context) == 'true':
         # Position corrections from AprilTag markers at known places (plan 33-K). Size = the black square of the tag.
         nodes.append(Node(package='apriltag_ros', executable='apriltag_node', name='apriltag',
@@ -165,6 +169,8 @@ def generate_launch_description():
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('ekf', default_value='true', choices=['true', 'false']),
+        # Plan 37-F: ekf = Nav2 steers by the EKF pose (the EKF publishes map -> odom, AMCL does not).
+        DeclareLaunchArgument('nav_pose', default_value=DEFAULT_NAV_POSE, choices=list(NAV_POSE_CHOICES)),
         DeclareLaunchArgument('apriltag', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('camera_check', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false']),
