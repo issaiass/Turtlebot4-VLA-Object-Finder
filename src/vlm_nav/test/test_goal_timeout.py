@@ -12,8 +12,8 @@ from vlm_nav.mission import State, Stop
 from vlm_nav.mission_service import MissionService
 
 ROS_MODULES = [
-    "cv2", "rclpy", "rclpy.action", "rclpy.executors", "rclpy.node", "rclpy.qos", "cv_bridge", "nav2_msgs",
-    "nav2_msgs.action", "nav_msgs", "nav_msgs.msg", "geometry_msgs", "geometry_msgs.msg", "sensor_msgs",
+    "cv2", "rclpy", "rclpy.action", "rclpy.callback_groups", "rclpy.executors", "rclpy.node", "rclpy.qos", "cv_bridge",
+    "nav2_msgs", "nav2_msgs.action", "nav_msgs", "nav_msgs.msg", "geometry_msgs", "geometry_msgs.msg", "sensor_msgs",
     "sensor_msgs.msg", "std_msgs", "std_msgs.msg", "std_srvs", "std_srvs.srv", "vlm_nav.start_position_client",
     "rclpy.time", "tf2_ros",
 ]

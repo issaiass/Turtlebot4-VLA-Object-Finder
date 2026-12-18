@@ -75,6 +75,7 @@ class LoopReport:
     log: list = field(default_factory=list)
 
 
+NAV_REASON = "TASK_NAVIGATION_FAILED"
 # Outcomes of a failed move, mapped to the reason codes the journal records.
 FAILURE_REASONS = {
     "navigation failed": "TASK_NAVIGATION_FAILED",
@@ -496,7 +497,9 @@ class AgentLoop:
             return failure
         reason = FAILURE_REASONS.get(outcome)
         if reason:
-            self._log("rejected", reason=reason, message=outcome)
+            note = getattr(self.executor, "last_navigate_note", "")  # why the drive did not arrive, when it is known
+            said = f"{outcome}: {note}" if note and reason == NAV_REASON else outcome
+            self._log("rejected", reason=reason, message=said)
         return outcome
 
     def _limit_search(self, searching):

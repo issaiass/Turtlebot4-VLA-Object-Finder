@@ -28,6 +28,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener
 from vlm_nav import detection_marks
+from vlm_nav.arrival import ARRIVAL_SERVICE, verdict as arrival_verdict
 from vlm_nav_msgs.action import VlmNavigate
 from vlm_nav_msgs.srv import GetReadiness
 
@@ -47,6 +48,14 @@ from .perception import (
 from .search import viewpoints
 from .start_position import CHECK as START_CHECK, StartPosition
 from .start_position_client import CONFIRM_SERVICE
+
+
+ARRIVAL_ANSWER_S = 10.0  # the gateway waits for new scans (about 4 s at most) before it answers
+
+
+class ArrivalRefused(Exception):
+    """The lidar does not match the map where the robot believes it is. The request ends: a lost robot must not drive
+    on to the next viewpoint, and the search's skip-an-unreachable-viewpoint rule must not apply."""
 
 
 class SearchCancelled(Exception):
@@ -149,6 +158,7 @@ class Navigator(Node):
         )
         self.create_service(GetReadiness, "/vlm_nav/readiness", self.readiness, callback_group=self.cb)
         self.create_service(Trigger, CONFIRM_SERVICE, self.confirm_start_position, callback_group=self.cb)
+        self.arrival = self.create_client(Trigger, ARRIVAL_SERVICE, callback_group=self.cb)  # served by the gateway
         self.create_timer(1.0, self.poll, callback_group=self.cb, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.get_logger().info("VLM navigator started; readiness is checked before each goal.")
 
@@ -379,6 +389,38 @@ class Navigator(Node):
             raise SearchCancelled("Navigation stopped; cancellation confirmed.")
         if terminal.status != GoalStatus.STATUS_SUCCEEDED or terminal.result.error_code != 0:
             raise PerceptionError("Navigation failed.")
+        self.confirm_arrival(gx, gy)
+
+    def ask_lidar(self):
+        """Why the lidar does not match the map where the robot is, or ''. Asks the gateway, which scores every scan."""
+        if not self.arrival.service_is_ready():
+            return ""  # the gateway runs without the lidar check (VLM_SCAN_CHECK=0), or is not up
+        try:
+            answer = self.wait(self.arrival.call_async(Trigger.Request()), ARRIVAL_ANSWER_S)
+        except TimeoutError:
+            return "the lidar check did not answer, so the arrival cannot be confirmed"
+        return "" if answer.success else answer.message
+
+    def confirm_arrival(self, gx, gy):
+        """Nav2 says the drive succeeded: the robot's own pose and the lidar must agree. Raises when they do not."""
+        lost = []
+
+        def ask_lidar():
+            reason = self.ask_lidar()
+            if reason:
+                lost.append(reason)
+            return reason
+
+        try:
+            xy, _yaw = self.robot_xy()
+            there = (float(xy[0]), float(xy[1]))
+        except Exception:  # noqa: BLE001 - no transform is "no pose", which the verdict names
+            there = None
+        reason = arrival_verdict((float(gx), float(gy)), there, ask_lidar=ask_lidar)
+        if lost:
+            raise ArrivalRefused(reason)
+        if reason:
+            raise PerceptionError(reason)
 
     def capture(self, handle):
         # Never reuse an image from before the preceding turn/translation.
