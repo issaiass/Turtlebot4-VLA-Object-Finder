@@ -23,6 +23,21 @@ all times paused 8 of 9 missions in which nobody had touched the robot.
 The operator clears the fault as for any localization fault, by confirming the position. `VLM_SCAN_CHECK=0` in `.env`
 turns the check off (the gateway has to be recreated).
 
+### Agent missions and the Navigator tab
+
+They drive with their own Nav2 clients, so they ask the gateway instead of scoring scans a second time. The gateway
+serves a `std_srvs/Trigger` service, `/vlm_nav/arrival_check`; it answers when the same rule as above (settle 1 s, then
+the median fit) has run on new scans, and says why when it fails. One place keeps the fault, so the status bar, the
+planned missions and the confirm-the-position button all see it.
+
+| After Nav2 says the drive succeeded | If it fails |
+|---|---|
+| The robot's own pose is more than 0.5 m from the target | The drive failed, like any other failed drive. The agent carries on, the Navigator skips that viewpoint. |
+| The lidar does not match the map | The agent mission **stops** and pauses, with the reason in its event log. The Navigator request is aborted, and the search does not go on to the next viewpoint. |
+| The gateway serves no check (`VLM_SCAN_CHECK=0`, or it is not up) | No lidar check; the drive is judged by its pose alone, as before. |
+
+Each drive of an agent mission now takes 2 to 4 s longer, for the scans.
+
 ## Results
 
 The same 63 trials as [kidnapped_robot.md](kidnapped_robot.md): six moves and a control, standing and mid-drive, three times.
@@ -51,16 +66,43 @@ The 27 are the 9 controls and 18 drives to six other goals, three times each. Th
 - It detects, it does not recover. A person still has to tell the robot where it is, or a tag has to.
 - Simulation, one map, a clean lidar. The limits must be measured again on the real robot and on any other map. A place
   with much that is not on the map (pallets, people) will score lower.
-- Only missions that drive through `RosExecutor` have the arrival check. Agent missions and the Navigator tab do not.
+- The check is only as good as the gateway being up: with no answer from it, an agent or Navigator drive is judged by
+  its pose alone (when no service is offered), or refused (when the service is offered and does not answer in 10 s).
 - The `no robot pose after the goal` failures in the table above were a separate bug, fixed afterwards: AMCL publishes
   only when the robot moves, and is now asked for a pose. Rerun with the fix: 17 of 18 drives to the six goals done
   (the other one aborted in Nav2), all 9 controls done, all 54 moves paused, no stop marked done in the wrong place.
+
+## Results for agent missions
+
+The real agent robot (`RobotExecutor`) and the gateway's executor in one simulator, one drive from the dock to
+(1.0, 0.0), the robot moved before the drive (standing) or after 1.5 m of it (driving). One trial per move, so these
+are 12 trials, not a rate. `scripts/dev/agent_arrival_probe.py`; data in `benchmark/agent-arrival-check-2026-12-18/`.
+
+| The robot was moved (12 trials) | Check off (before) | Check on (after) |
+|---|---|---|
+| **Reported arrived, robot 0.7 to 7.9 m from the goal** | **9** | **0** |
+| Reported arrived, robot within 0.5 m | 3 | 1 |
+| Refused, mission stopped, reason given | 0 | 10 |
+| Not run (Gazebo did not move the robot) | 0 | 1 |
+
+One of the 10 refusals was a false alarm: after the 0.5 m move during the drive the robot was 0.25 m from the goal.
+Of 6 untouched drives to six goals, 1 was refused (fit 48%, robot 0.25 m from the goal), the same kind of false alarm as
+for planned missions. The Navigator tab is not in this table: its goals need the vision model, which the isolated
+simulator does not have. Its decision code is tested with stubbed ROS (`test_navigator_arrival.py`), and the service
+it calls is the one measured here.
 
 ## Run it again
 
 ```bash
 KIDNAP_CODE=src/vlm_nav scripts/dev/kidnapped_robot.sh /tmp/trials.jsonl standing straight driving
 KIDNAP_CODE=src/vlm_nav REPEATS=3 scripts/dev/kidnapped_robot.sh /tmp/trials.jsonl healthy
+```
+
+Agent missions (about 20 minutes a run; `VLM_SCAN_CHECK=0` gives the baseline):
+
+```bash
+PROBE=agent_arrival_probe.py KIDNAP_CODE=src/vlm_nav scripts/dev/kidnapped_robot.sh /tmp/agent.jsonl healthy
+PROBE=agent_arrival_probe.py KIDNAP_CODE=src/vlm_nav scripts/dev/kidnapped_robot.sh /tmp/agent.jsonl standing driving
 ```
 
 The trials behind this page: `benchmark/scan-map-check-2026-12-16/trials.jsonl`. In one repeat Nav2 aborted all seven
