@@ -39,6 +39,7 @@
   function showApp(signedIn) {
     const wasInLogin = $('login').contains(document.activeElement);
     $('login').hidden = signedIn;
+    if (!signedIn) delete document.body.dataset.role;  // the next sign-in may be another role
     $('app').hidden = !signedIn;
     $('logout').hidden = !signedIn;
     setPill(signedIn ? 'connected' : 'locked', signedIn ? 'ok' : '');
@@ -108,6 +109,7 @@
     $('sb-localization').title = loc && !loc.healthy ? loc.fault : (loc ?
       (loc.level === 'uncertain' ? 'The pose may be off' + sure + ': AMCL is slow to update or unsure.'
         : 'AMCL agrees with the odometry' + sure) : '');
+    if (status.role) document.body.dataset.role = status.role;  // mission.css hides what a reviewer cannot do
     barPill('sb-role', 'role: ' + (status.role || '?'), status.role === 'reviewer' ? 'warn' : '');
     $('sb-role').title = status.role === 'reviewer' ? 'Read only: this session cannot change anything.' : '';
     const id = state.mission ? state.mission.id : status.active_mission;

@@ -27,14 +27,30 @@ def test_a_reviewer_sees_the_mission_and_its_stops(planned):
     assert "reviewer" in page.inner_text("#sb-role")
 
 
-@pytest.mark.parametrize("button, path", [("#run", "/run"), ("#stop", "/stop")])
-def test_a_reviewers_click_on_a_mission_control_is_refused(planned, button, path):
+def post(page, path, body=None):
+    """The status code of a request the page itself would send, made without its buttons (some are hidden)."""
+    return page.evaluate(
+        """async ([path, body]) => (await fetch(path, {method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})).status""",
+        [path, body])
+
+
+def test_a_reviewers_stop_button_is_there_and_is_refused(planned):
+    """STOP stays on the page: it is the one control nobody should have to look for. The gateway refuses it."""
     server, page = planned
     state_is(page, "running")
     mission_id = server.service.active or next(iter(server.service.missions))
-    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(path)) as answer:
-        page.click(button)
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/stop")) as answer:
+        page.click("#stop")
     assert answer.value.status == 403
+    assert server.service.get(mission_id).state.value == "running"
+
+
+def test_a_reviewers_run_is_refused_by_the_gateway(planned):
+    server, page = planned
+    state_is(page, "running")
+    mission_id = server.service.active or next(iter(server.service.missions))
+    assert post(page, f"/api/missions/{mission_id}/run") == 403
     assert server.service.get(mission_id).state.value == "running"
 
 
@@ -42,22 +58,18 @@ def test_a_reviewer_cannot_create_a_mission(gateway, new_page):
     server = gateway()
     page = new_page()
     sign_in(page, server.url, pin=REVIEWER_PIN)
-    page.fill("#text", "check the dock")
-    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/missions")) as answer:
-        page.click("#compose button[type=submit]")
-    assert answer.value.status == 403
+    assert post(page, "/api/missions", {"text": "check the dock", "language": "en"}) == 403
     assert not server.service.missions
 
 
 def test_a_reviewer_cannot_save_settings(gateway, new_page):
     page = new_page()
     sign_in(page, gateway().url, pin=REVIEWER_PIN)
-    page.click("#tab-link-reports")
-    page.fill("#report-recipient", "someone@example.com")
-    page.fill("#sender-address", "robot@example.com")
-    with page.expect_response(lambda r: r.request.method != "GET" and "/api/settings" in r.url) as answer:
-        page.click("#settings button[type=submit]")
-    assert answer.value.status == 403
+    status = page.evaluate(
+        """async () => (await fetch('/api/settings', {method: 'PUT', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({recipient: 'someone@example.com', sender: 'robot@example.com'})})).status""")
+    assert status == 403
 
 
 def test_a_reviewer_gets_no_manual_drive(gateway, new_page):
@@ -67,9 +79,29 @@ def test_a_reviewer_gets_no_manual_drive(gateway, new_page):
     assert page.is_hidden("#manual-card")
 
 
-@pytest.mark.xfail(strict=True, reason="page gap (39-T.6): a reviewer is shown Create, the microphone and Run")
+# Every control that sends a request only an operator may make. STOP stays: see the test above.
+CHANGING_CONTROLS = [
+    "#compose button[type=submit]", "#mic", "#approve", "#deny", "#run", "#resume", "#end", "#handoff-approve",
+    "#handoff-deny", "#action-approve", "#action-deny", "#action-all", "#correction-send", "#correction-approve",
+    "#correction-deny", "#report", "#send-button", "#nav-send", "#position-confirm", "#settings button[type=submit]",
+]
+
+
 def test_a_reviewer_is_shown_no_control_that_changes_anything(planned):
     _, page = planned
     state_is(page, "running")
+    page.wait_for_function("document.body.dataset.role === 'reviewer'")
+    shown = [c for c in CHANGING_CONTROLS if not page.is_hidden(c) and not page.is_disabled(c)]
+    assert shown == []
+
+
+def test_an_operator_still_has_every_one_of_them_in_the_page(planned, new_page):
+    """Hiding is for the reviewer only: each control is in the page for an operator, shown by its own rules."""
+    server, _ = planned
+    page = new_page()
+    sign_in(page, server.url)
+    state_is(page, "running")
+    assert page.evaluate("document.body.dataset.role") == "operator"
     for control in ("#compose button[type=submit]", "#mic", "#run"):
-        assert page.is_hidden(control) or page.is_disabled(control)
+        assert page.is_visible(control)
+    assert all(page.query_selector(c) is not None for c in CHANGING_CONTROLS)
