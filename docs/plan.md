@@ -1489,16 +1489,16 @@ limits, and the 18-trial benchmark still passes with any change that is kept.
 ## 38. Live updates on the operator page (added 2026-12-14)
 
 Added at the owner's request. The mission page asks for new data on a timer: mission events every 1 s, status and robot
-position every 5 s. The gateway will push these instead. The camera stream is already continuous and does not change.
-Proposed: server-sent events, since the data goes one way and commands stay as they are. Nothing here is built or
-measured yet.
+position every 5 s. The gateway now pushes these instead (built and measured 2026-12-18). The camera stream is already
+continuous and does not change. Server-sent events, since the data goes one way and commands stay as they are. Polling
+stays as the fallback.
 
 | Task | Work | Status |
 |---|---|---|
-| 38-L.1 | Gateway route that streams mission events, status and robot pose as server-sent events, behind the same PIN session and roles, with a limit on open streams | Pending |
-| 38-L.2 | The page reads the stream, reconnects without losing events (last event number), and falls back to polling | Pending |
-| 38-L.3 | Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Pending |
-| 38-L.4 | Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Pending |
+| 38-L.1 | Gateway route that streams mission events, status and robot pose as server-sent events, behind the same PIN session and roles, with a limit on open streams | Done 2026-12-18 (`GET /api/stream`, `event_stream.py`: events with their number as the id, `status` and `position` when they change, a `ping` every 5 s, at most 8 open streams; "robot pose" is the start-position report, as the page polled it; the event log now numbers events inside its lock) |
+| 38-L.2 | The page reads the stream, reconnects without losing events (last event number), and falls back to polling | Done 2026-12-18 (`EventSource` in `mission.js`; the timers run only while the stream is not open; an event already taken is ignored; events of another mission are ignored; 12 s without any event and it polls again) |
+| 38-L.3 | Tests: no access without a session, reconnect without gaps, a slow or closed client does not delay a mission or Stop | Done 2026-12-18 (14 server tests and 6 browser tests: blocked, refused and dropped streams; the main ones were run against a broken version and failed) |
+| 38-L.4 | Measure the delay from event to page, with polling and with the stream; record it in `docs/validation.md` | Done 2026-12-18 (60 events each: median 624 ms with polling, 1 ms with the stream) |
 
 ### Done when
 

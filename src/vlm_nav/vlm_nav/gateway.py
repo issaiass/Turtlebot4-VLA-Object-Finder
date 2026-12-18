@@ -22,6 +22,7 @@ Routes (all JSON; errors carry a reason code):
   GET  /api/missions/<id>/report.pdf       the built PDF, to read before it is sent
   POST /api/missions/<id>/send        {recipient, confirmed: true}
   GET  /api/missions/<id>/events?since=N   NDJSON, one event per line
+  GET  /api/stream?mission=ID    server-sent events: mission events (resumable), status and position (plan 38-L)
   GET  /api/journal/<id>
   GET  /api/missions/<id>/debug   zip: mission, events, journal, photo hashes
   GET  /api/replay                 stored missions that can be replayed, newest first
@@ -46,7 +47,7 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_file, send_from_directory
 
-from vlm_nav import navigator_proxy, photo_pages
+from vlm_nav import event_stream, navigator_proxy, photo_pages
 from vlm_nav.debug_bundle import build_bundle
 from vlm_nav.report import sha256_file
 from vlm_nav.mission import State
@@ -65,6 +66,7 @@ ERROR_STATUS = {
 }
 
 
+STREAM_LIMIT = "STREAM_LIMIT"  # an answer of the gateway only, like NOT_FOUND: it is not a reason a mission rejects
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 COOKIE_RUN_ALLOWANCE_S = 60 * 60  # longer than the 40-minute mission limit
 APPROVE_ACTIONS_UNASKED = False  # per-action approval is off unless a mission asks for it
@@ -220,9 +222,7 @@ def create_app(
         response.headers["Set-Cookie"] = session_cookie("", 0)
         return response
 
-    @app.get("/api/status")
-    @require_session
-    def api_status():
+    def status_body(role):
         report = service.start_position()
         trusted = report is None or bool(report.get("trusted"))
         localization = service.localization()  # 30-L: the robot does not move while AMCL and the odometry disagree
@@ -233,19 +233,22 @@ def create_app(
             reason = str(localization.get("fault", ""))
         else:
             reason = ""
-        return jsonify(
-            {
-                "ok": True,
-                "active_mission": service.active,
-                "missions": [m.id for m in service.missions.values()][-20:],
-                "agent": agent_executor is not None,
-                "mode": mode,
-                "role": sessions.role(request.cookies.get("vlm_session")),
-                "robot": {"ready": trusted and healthy, "reason": reason},
-                "localization": localization,
-                "camera_check": service.camera_check(),  # 34-C: the start check of the camera (None for a mock run)
-            }
-        )
+        return {
+            "ok": True,
+            "active_mission": service.active,
+            "missions": [m.id for m in service.missions.values()][-20:],
+            "agent": agent_executor is not None,
+            "mode": mode,
+            "role": role,
+            "robot": {"ready": trusted and healthy, "reason": reason},
+            "localization": localization,
+            "camera_check": service.camera_check(),  # 34-C: the start check of the camera (None for a mock run)
+        }
+
+    @app.get("/api/status")
+    @require_session
+    def api_status():
+        return jsonify(status_body(sessions.role(request.cookies.get("vlm_session"))))
 
     @app.get("/api/missions/<mission_id>/audit")
     @require_session
@@ -326,12 +329,39 @@ def create_app(
         )
         return jsonify({"ended": True, "was_active": was})
 
+    def position_body():
+        report = service.start_position()
+        return {"supported": False, "trusted": True} if report is None else {"supported": True, **report}
+
     @app.get("/api/position")
     @require_session
     def api_position():
         """Whether the robot's assumed start position is trusted. `supported` is False without that check."""
-        report = service.start_position()
-        return jsonify({"supported": False, "trusted": True} if report is None else {"supported": True, **report})
+        return jsonify(position_body())
+
+    stream_slots = app.config["stream_slots"] = event_stream.Slots()  # how many are open: the tests wait for zero
+
+    @app.get("/api/stream")
+    @require_session
+    def api_stream():
+        """Server-sent events (plan 38-L): the events of one mission, and the status and position when they change.
+
+        `mission` is optional. A reconnecting browser sends Last-Event-ID, which wins over `since`."""
+        mission = service.get(request.args["mission"]) if request.args.get("mission") else None
+        header = request.headers.get("Last-Event-ID", "")
+        since = int(header) if header.isdigit() else int(request.args.get("since", 0))
+        if not stream_slots.take():
+            message = "Too many live streams are open. The page falls back to asking every second."
+            return jsonify({"error": {"code": STREAM_LIMIT, "message": message}}), 429
+        token = request.cookies.get("vlm_session")
+        role = sessions.role(token)
+        feed = event_stream.Feed(
+            mission.log if mission else None, since,
+            state=lambda: {"status": status_body(role), "position": position_body()},
+            alive=lambda: sessions.valid(token), slots=stream_slots,
+        )
+        return Response(feed, mimetype="text/event-stream",
+                        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.post("/api/position/confirm")
     @require_session

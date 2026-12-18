@@ -4,7 +4,7 @@
   const NODES = window.flowLogic.NODES;  // static/flow.js: the logic is shared with the replay and the tests
   const $ = (id) => document.getElementById(id);
   const state = { mission: null, seq: 0, timer: null, events: [], sent: false, agent: false,
-    positionTimer: null, statusTimer: null };
+    positionTimer: null, statusTimer: null, signedIn: false };
   window.missionView = { mission: () => state.mission };  // read by the map view
   const TABS = ['mission', 'navigator', 'reports', 'photos'];
 
@@ -51,13 +51,16 @@
     // Keyboard users: land on the PIN field when locked, and keep their place when the form disappears.
     if (!signedIn) $('pin').focus();
     else if (wasInLogin) { const link = document.querySelector('#tabs a[aria-selected="true"]') || document.querySelector('#tabs a'); if (link) link.focus(); }
+    state.signedIn = signedIn;
     clearInterval(state.positionTimer);
     clearInterval(state.statusTimer);
+    if (!signedIn) closeStream();
     if (signedIn) {
       loadSettings(); connect(); loadPosition(); showTab();
       refreshStatusBar();
       state.positionTimer = setInterval(loadPosition, 5000);
       state.statusTimer = setInterval(refreshStatusBar, 5000);
+      openStream();
     }
   }
 
@@ -95,6 +98,11 @@
   async function refreshStatusBar() {
     const status = await api('GET', '/api/status').catch(() => null);
     if (!status) { barPill('sb-mode', 'gateway not reachable', 'bad'); return; }
+    await applyStatus(status);
+  }
+
+  // The status body comes from a poll or from the stream: the same function shows both.
+  async function applyStatus(status, withLastEvent = true) {
     barPill('sb-mode', 'mode: ' + (status.mode || '?'), status.mode === 'mock' ? 'warn' : 'ok');
     const robot = status.robot || { ready: true, reason: '' };
     barPill('sb-robot', robot.ready ? 'robot: ready' : 'robot: not ready', robot.ready ? 'ok' : 'bad');
@@ -112,7 +120,11 @@
     if (status.role) document.body.dataset.role = status.role;  // mission.css hides what a reviewer cannot do
     barPill('sb-role', 'role: ' + (status.role || '?'), status.role === 'reviewer' ? 'warn' : '');
     $('sb-role').title = status.role === 'reviewer' ? 'Read only: this session cannot change anything.' : '';
-    const id = state.mission ? state.mission.id : status.active_mission;
+    if (withLastEvent) await refreshLastEvent(status.active_mission);
+  }
+
+  async function refreshLastEvent(activeMission) {
+    const id = state.mission ? state.mission.id : activeMission;
     if (!id) { $('sb-event').textContent = 'No event yet.'; return; }
     const journal = await api('GET', '/api/journal/' + encodeURIComponent(id)).catch(() => null);
     $('sb-event').textContent = journal ? lastEventText(journal.entries || []) : 'No event yet.';
@@ -575,20 +587,105 @@
         { credentials: 'same-origin' });
       if (!response.ok) return;
       const lines = (await response.text()).split('\n').filter(Boolean);
-      for (const line of lines) {
-        const event = JSON.parse(line);
-        state.seq = Math.max(state.seq, event.seq);
-        state.events.push(event);
-        if (event.type !== 'agent.idle') addTimeline(event);
-        document.dispatchEvent(new CustomEvent('missionevent', { detail: event }));  // readaloud.js
-        if (event.type === 'tool.result' && event.payload.tool === 'send' && event.payload.ok) state.sent = true;
-      }
+      for (const line of lines) takeEvent(JSON.parse(line));
       if (lines.length) await refreshMission();
     } catch (err) {
       setPill('reconnecting…', 'warn');
     } finally {
       polling = false;
     }
+  }
+
+  // One mission event, from the poll or from the stream. Events are numbered: one that was already taken is ignored,
+  // so the stream and the poll can overlap (a reconnect, or the moment one hands over to the other).
+  function takeEvent(event) {
+    // Only this mission's events: the stream of the mission before it may still be open for a moment.
+    if (!state.mission || event.mission_id !== state.mission.id || event.seq <= state.seq) return false;
+    state.seq = event.seq;
+    state.events.push(event);
+    if (event.type !== 'agent.idle') addTimeline(event);
+    document.dispatchEvent(new CustomEvent('missionevent', { detail: event }));  // readaloud.js
+    if (event.type === 'tool.result' && event.payload.tool === 'send' && event.payload.ok) state.sent = true;
+    return true;
+  }
+
+  // ---- live stream (plan 38-L) ---------------------------------------------
+  // The gateway pushes mission events, the status and the position. The timers stay as the fallback: they run whenever
+  // the stream is not open, and stop while it is. The browser reconnects by itself and sends the number of the last
+  // event it got, so nothing is missed; a refusal (too many streams, no session) leaves the timers running.
+  const live = { source: null, open: false, refresh: null, heard: 0, watchdog: null, polling: false };
+  const silenceMs = () => window.STREAM_SILENCE_MS || 12000;  // the gateway pings every 5 s; the tests shorten this
+
+  function closeStream() {
+    if (live.source) live.source.close();
+    clearInterval(live.watchdog);
+    live.source = null;
+    live.open = false;
+  }
+
+  // A gateway that goes away without closing the connection (a phone that left the Wi-Fi) sends nothing and raises no
+  // error. While the stream is open the page does not poll, so without this it would go on showing the last status.
+  function watchSilence() {
+    clearInterval(live.watchdog);
+    live.watchdog = setInterval(() => {
+      if (!live.open || Date.now() - live.heard < silenceMs()) return;
+      closeStream();
+      syncTimers();  // polling takes over, and says "not reachable" if that is the case
+      setTimeout(openStream, 5000);  // and the stream is tried again
+    }, 1000);
+  }
+
+  function openStream() {
+    closeStream();
+    if (!window.EventSource || !state.signedIn) return;
+    let url = '/api/stream';
+    if (state.mission && state.mission.id) {
+      url += '?mission=' + encodeURIComponent(state.mission.id) + '&since=' + state.seq;
+    }
+    const source = new EventSource(url);
+    live.source = source;
+    live.heard = Date.now();
+    watchSilence();
+    const heard = () => { live.heard = Date.now(); };
+    source.addEventListener('open', () => { heard(); live.open = true; syncTimers(); });
+    source.addEventListener('error', () => { live.open = false; syncTimers(); });
+    source.addEventListener('ping', heard);
+    source.addEventListener('mission', (message) => {
+      heard();
+      if (takeEvent(JSON.parse(message.data))) refreshSoon();
+    });
+    // The status changes every second (it carries an age), so the last-event line is not fetched with each one.
+    source.addEventListener('status', (message) => { heard(); applyStatus(JSON.parse(message.data), false); });
+    source.addEventListener('position', (message) => { heard(); showPosition(JSON.parse(message.data)); });
+  }
+
+  // Several events arrive together: the mission and the last-event line are fetched once for all of them.
+  function refreshSoon() {
+    clearTimeout(live.refresh);
+    live.refresh = setTimeout(() => {
+      if (state.mission && state.mission.id) refreshMission();
+      refreshLastEvent(null);
+    }, 100);
+  }
+
+  // The timers run while the stream is not open, and only then. A stream that keeps failing reports an error every second:
+  // the timers are started once and left alone, or each error would restart them before they ever fired.
+  function syncTimers() {
+    if (state.signedIn && !live.open) {
+      if (live.polling) return;
+      live.polling = true;
+      clearInterval(state.timer);
+      clearInterval(state.positionTimer);
+      clearInterval(state.statusTimer);
+      if (state.mission) state.timer = setInterval(pollEvents, 1000);
+      state.positionTimer = setInterval(loadPosition, 5000);
+      state.statusTimer = setInterval(refreshStatusBar, 5000);
+      return;
+    }
+    live.polling = false;
+    clearInterval(state.timer);
+    clearInterval(state.positionTimer);
+    clearInterval(state.statusTimer);
   }
 
   async function refreshMission() {
@@ -619,6 +716,7 @@
   function startPolling() {
     clearInterval(state.timer);
     state.timer = setInterval(pollEvents, 1000);
+    openStream();  // follow this mission's events live; the timer above keeps running until the stream is open
   }
 
   // After login: is the agent connected, and is a mission already active (for example after a page reload)?
@@ -665,6 +763,7 @@
 
   $('logout').addEventListener('click', async () => {
     await api('POST', '/api/logout').catch(() => {});
+    closeStream();
     clearInterval(state.timer);
     showApp(false);
   });
