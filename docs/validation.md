@@ -2678,7 +2678,7 @@ closing, 0.017 to 0.025 m without (run 1: 2803 wall cells against 2215). Whether
 
 Full runs the same day: `.venv` 1484 passed, 1 skipped, 1 expected failure; ROS container 1429 passed, 8 skipped (no Playwright there, the browser files are left out). The CI job `browser` is written and has not run on GitHub yet.
 
-Three findings in the page, recorded and not changed: (1) after the server forgets a login, the page still shows the app with "connected"; the next action only gives the toast "Log in with your PIN first." (2) A Resume pressed while the stopped run is still unwinding is undone (the mission pauses again); the test waits for the run to let go. (3) A reviewer is shown Create, the microphone and Run; the server refuses them with 403, and the check that they are hidden is the expected failure. No test uses the simulator or a real robot, and only Chromium was used.
+Three findings in the page, recorded and not changed: (1) after the server forgets a login, the page still shows the app with "connected"; the next action only gives the toast "Log in with your PIN first." (2) A Resume pressed while the stopped run is still unwinding is undone (the mission pauses again); the test waits for the run to let go. (3) A reviewer is shown Create, the microphone and Run; the server refuses them with 403, and the check that they are hidden is the expected failure (fixed 2026-12-18: the page now hides every control a reviewer cannot use, except STOP, and the check is a normal test). No test uses the simulator or a real robot, and only Chromium was used.
 
 ## 2026-12-16 Navigator dashboard moved into the operator page
 

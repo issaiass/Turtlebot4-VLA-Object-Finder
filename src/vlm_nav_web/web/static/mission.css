@@ -186,3 +186,11 @@ button.info { min-height: 24px; width: 24px; height: 24px; padding: 0; margin-le
   background: transparent; color: var(--muted); font: italic 600 .8rem/1 Georgia, serif; cursor: help; }
 
 #speak[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+/* A reviewer reads. Every control whose request the gateway would refuse with 403 is not shown (STOP stays: it is the
+   one control nobody should have to look for, and the gateway answers it). The gateway is what enforces this. */
+body[data-role="reviewer"] :is(#compose button[type="submit"], #mic, #approve, #deny, #run, #resume, #end,
+  #handoff-approve, #handoff-deny, #action-approve, #action-deny, #action-all, #correction-send, #correction-approve,
+  #correction-deny, #report, #send-button, #nav-send, #position-confirm, #settings button[type="submit"]) {
+  display: none;
+}
