@@ -182,6 +182,12 @@ def test_only_the_simulation_application_turns_the_check_on():
 def test_the_simulation_spawns_where_localization_starts():
     """The check compares odometry with zero, so the spawn pose and the assumed pose must be the same."""
     simulation = (SRC / "vlm_nav_sim" / "launch" / "sim.launch.py").read_text(encoding="utf-8")
-    navigation = (SRC / "vlm_nav_bringup" / "launch" / "navigation.launch.py").read_text(encoding="utf-8")
-    assert "'initial_pose.x': -3.0, 'initial_pose.y': -1.0" in navigation
+    from vlm_nav.pose_source import INITIAL_POSE, localization_settings
+
+    # The launch file takes the start pose from pose_source (plan 37-F), for AMCL in both modes and for the EKF.
+    for choice in ("amcl", "ekf"):
+        amcl = localization_settings(choice)["amcl"]
+        assert (amcl["initial_pose.x"], amcl["initial_pose.y"]) == (-3.0, -1.0) == INITIAL_POSE[:2]
+    assert "pose_source['amcl']" in (SRC / "vlm_nav_bringup" / "launch" / "navigation.launch.py").read_text(
+        encoding="utf-8")
     assert "'-x', '-3.0', '-y', '-1.0'" in simulation

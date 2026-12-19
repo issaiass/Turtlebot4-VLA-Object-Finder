@@ -2741,3 +2741,23 @@ Limits. One stream holds one gateway thread for as long as it is open, which is 
 reading without closing keeps its place until the connection times out. The "robot pose" of the plan is the start
 position report: the live pose of the robot is not sent. One side fix: the event log took an event's number outside its
 lock, so two threads appending at once could store event 6 before 5, and a reader that had seen 6 would never see 5.
+
+## Nav2 steering by the EKF pose (plan 37-F, 2026-12-18, simulation)
+
+`navigation.launch.py nav_pose:=ekf` makes the EKF publish `map -> odom` in place of AMCL. Same six goals from the dock,
+with the default and with the switch, through the real agent robot and Nav2 in a throwaway container. Method, tables and
+limits: [ekf_in_nav2.md](ekf_in_nav2.md); recordings in `benchmark/ekf-in-nav2-2026-12-18/`.
+
+| | Nav2 on AMCL | Nav2 on the EKF |
+|---|---|---|
+| Healthy drives (18 each): arrivals reported | 18 | 18 |
+| Healthy drives: goal error, mean / worst | 0.222 / 0.324 m | 0.234 / 0.313 m |
+| AMCL stopped 3.5 s mid-drive (12 each): within 0.25 m of the goal | 0 | 10 |
+| The same: arrivals reported | 0 | 0 |
+
+No gain on healthy drives; with AMCL stopped, Nav2 on AMCL gives up about a second after the stop and Nav2 on the EKF
+finishes the drive. The arrivals are refused in both because the localization monitor (`localization.py`) treats an AMCL
+that has been silent for 2 s while the robot moved as a fault; with the EKF steering that rule is the owner's to change,
+and it was not. Found on the way: the first run with the EKF aborted 3 of 18 drives, "Lookup would require extrapolation
+into the future", because `map -> odom` carried the filter's own time; dating it 0.1 s ahead fixed it (0 of 18 after).
+The switch stays off by default.

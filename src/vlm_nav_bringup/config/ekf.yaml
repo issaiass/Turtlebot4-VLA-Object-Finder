@@ -2,7 +2,8 @@
 # Fuses wheel odometry (forward speed, yaw rate), the IMU (yaw rate) and the AMCL pose (position, heading) in the map
 # frame. The inputs come through vlm_nav ekf_inputs, which gives them covariances the filter can use.
 # publish_tf is false on purpose: AMCL owns map -> odom, and a second publisher would make the transform jump.
-# The result is /ekf/filtered. Nav2 does not use it (yet): it is a second estimate to compare with AMCL.
+# The result is /ekf/filtered. By default Nav2 does not use it: it is a second estimate to compare with AMCL. With
+# the launch argument nav_pose:=ekf (plan 37-F) navigation.launch.py turns publish_tf on and AMCL's own transform off.
 ekf_filter_node:
   ros__parameters:
     use_sim_time: true

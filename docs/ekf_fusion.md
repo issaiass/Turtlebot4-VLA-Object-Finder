@@ -1,8 +1,8 @@
 # EKF sensor fusion (plan tasks 33-F.1 to 33-F.3)
 
 A second pose estimate that fuses wheel odometry, an IMU and the AMCL pose in an extended Kalman filter, compared
-with AMCL and with wheel odometry alone against the robot's true pose. Nav2 does not use it (yet): AMCL still owns
-`map -> odom`.
+with AMCL and with wheel odometry alone against the robot's true pose. By default Nav2 does not use it: AMCL owns
+`map -> odom`. A launch switch lets Nav2 steer by it instead; what that does is in [ekf_in_nav2.md](ekf_in_nav2.md).
 
 ## What was built (33-F.1)
 
