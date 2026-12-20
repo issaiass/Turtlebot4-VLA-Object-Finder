@@ -65,6 +65,48 @@ robot.
 - The final error at tag 1 (0.10 to 0.12 m) is larger than at tag 0 and larger than an earlier run of the same test
   (0.04 to 0.06 m at tag 1). A single sighting carries up to 0.15 m of noise, so expect final errors of this size.
 
+## While the robot drives (plan 37-F.3, 2026-12-19, simulation)
+
+AMCL is told a pose wrong by 0.3 to 2.0 m (sideways), the position is confirmed, and the robot drives 1.8 m toward tag 0
+from 2.8 m away, with the tag localizer running or stopped. Two drives per case, with Nav2 on AMCL (default) and on the
+EKF (`nav_pose:=ekf`, [ekf_in_nav2.md](ekf_in_nav2.md)): 32 drives. Method: `scripts/dev/ekf_nav_probe.py`, set
+`tagdrive`; scoring `scripts/dev/tag_drive_report.py`; recordings in `benchmark/tag-while-driving-2026-12-19/`. "Within
+0.25 m" is the pose Nav2 steers by against Gazebo's true pose at the end of the drive.
+
+| Wrong by (m) | Within 0.25 m, localizer off | Within 0.25 m, localizer on | Corrections / sightings refused as too far (on) | Monitor stopped the mission (on) |
+|---|---|---|---|---|
+| 0.3 | 4 of 4 | 4 of 4 | 3 / 9 | 0 of 3 corrected drives |
+| 0.6 | 0 of 4 | 4 of 4 | 4 / 13 | 3 of 4 |
+| 1.0 | 0 of 4 | 3 of 4 | 3 / 9 | 2 of 3 |
+| 2.0 | 0 of 4 | 0 of 4 | 0 / 9 | none corrected |
+
+- **Corrected while driving: yes.** At 0.6 and 1.0 m the tag localizer got the pose back within 0.25 m in 7 of 8 drives,
+  against 0 of 8 without it (error at the end 0.01 to 0.07 m). The first correction came 2.5 to 2.9 s into the drive and
+  the pose was within 0.25 m 3.1 to 4.1 s in. Nav2 on AMCL and on the EKF behaved alike.
+- **Small errors need no tag.** At 0.3 m AMCL pulled itself in while driving, with or without the localizer (8 of 8).
+- **At 2 m wrong nothing was corrected, and the 1.5 m guard was not what stopped it.** All 9 sightings in these drives
+  were refused as "too far" (beyond 2.5 m): the tag never came into range, and the pose stayed 2.1 to 2.2 m wrong (it got
+  worse while driving). Why it never came into range was not looked at; my guess is that a robot that believes it is 2 m
+  off steers toward where it thinks the goal is, away from the tag. The guard itself (refuse a difference over 1.5 m) is
+  covered by unit tests only, not by a drive. It would also refuse a real error that large.
+- **One drive got no sighting at all** (EKF mode, 1.0 m, localizer on): no correction and no refusal, so the camera never
+  had the tag in range in time. Nav2 steers by the wrong pose, so a robot that is 1 m off starts by turning toward where
+  it thinks the goal is, away from the tag. Not examined further.
+- **The localization monitor reads a tag correction as a fault.** In 5 of the 7 corrected drives at 0.6 and 1.0 m
+  wrong, the monitor stopped the mission: "AMCL jumped 0.58 to 0.97 m while the odometry moved under 0.1 m" (30-L,
+  `localization.py`, rule `JUMP_M` = 0.5 m). The tag correction is a deliberate jump in AMCL's pose that the monitor does
+  not know about, so a correct fix ends the mission. By size of the correction: none of the 4 under 0.5 m (0.35 to
+  0.46 m) tripped it, and 5 of the 6 of 0.57 m or more did (the sixth ended on a lidar-check note instead). **Not
+  changed:** it is a safety rule and the owner's decision (for example: the localizer tells the monitor, or the monitor
+  accepts a jump that a tag confirms).
+- **First run, kept:** the wrong pose was given without confirming the position, and the monitor stopped 22 of the 24
+  drives with 0.6 m or more of offset on the injected jump itself, before any tag was in range
+  (`first_*_injection_trips_monitor.jsonl`). The probe now confirms the position after the injection, which models drift,
+  which is silent; a jump in one step is a different fault and the monitor catches it, as it should.
+- Arrivals are not scored here. The scan-against-map check (`scan_map_check.md`) also refused several drives that ended
+  within tolerance near the tag board ("the lidar does not match the map"); the boards are not in the saved map. Not
+  examined.
+
 ## Defects found on the way
 
 1. **Most sightings were dropped.** The localizer waited for the tag's transform inside its callback, on the thread that
@@ -75,8 +117,8 @@ robot.
 
 ## Limits
 
-- **Tested standing still.** The drift was given and corrected with the robot at rest. Sightings while driving were scored
-  for error only (28 sightings, most of them while turning at the dock), not as a drifted-pose correction.
+- **Standing still and driving are both tested now** (the section above), in simulation, one tag, one approach, two
+  drives per case. The drift was a sideways offset given in one step and then confirmed, not a slow drift.
 - **Simulation only.** Real printed tags, lighting, camera calibration, motion blur, mounting accuracy and
   the survey of the tag positions are untested. The tag places in `tags.yaml` are believed exactly; a wrong place
   makes the robot worse. The rule that rejects a difference over 1.5 m limits the damage, it does not remove it.
@@ -84,7 +126,8 @@ robot.
 - **The scene changed.** The two boards are obstacles in the default scene. The lidar and costmaps see them, the saved
   map does not. Benchmarks recorded before 2026-12-12 were measured without them.
 - **Not visible to the operator.** Corrections are on a topic and in a file in the container (lost when the container is
-  recreated); the gateway does not show them and the localization health of 30-L does not use them.
+  recreated); the gateway does not show them, and the localization health of 30-L does not know about them: it takes a
+  correction of 0.5 m or more for a fault (see above).
 - A correction re-initialises AMCL's particles around the new pose; Nav2 replans from it.
 - AMCL and the tag detector are both needed; with the detector off (`apriltag:=false`) the robot behaves as before.
 

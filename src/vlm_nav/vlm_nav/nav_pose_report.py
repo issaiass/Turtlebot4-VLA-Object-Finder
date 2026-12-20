@@ -68,3 +68,39 @@ def table(off, on):
     lines = ["| | Nav2 on AMCL | Nav2 on the EKF |", "|---|---|---|"]
     lines += [f"| {label} | {a} | {b} |" for label, a, b in rows]
     return "\n".join(lines)
+
+
+def tag_summary(records):
+    """The tag drives of scripts/dev/ekf_nav_probe.py (set `tagdrive`), grouped by offset and by localizer on or off.
+
+    Each group: drives, drives that ended within 0.25 m of the truth, drives with at least one correction, drives where
+    the localization monitor stopped the mission for a jump ("AMCL jumped"), the corrections and refusals in all, and
+    the mean error before and after the drive. Drives that did not run are counted in `invalid` and nothing else."""
+    drives = [r for r in records if r.get("set") == "tagdrive" and "invalid" not in r]
+    groups = {}
+    for d in drives:
+        groups.setdefault((d["offset_m"], d["localizer"]), []).append(d)
+    rows = []
+    for (offset, localizer), group in sorted(groups.items()):
+        rows.append({
+            "offset_m": offset, "localizer": localizer, "drives": len(group),
+            "right_at_end": sum(1 for d in group if d["right_at_end"]),
+            "corrected_drives": sum(1 for d in group if d["corrected"] > 0),
+            "monitor_jump": sum(1 for d in group if "AMCL jumped" in d.get("note", "")),
+            "corrections": sum(d["corrected"] for d in group), "refusals": sum(d["refused"] for d in group),
+            "error_before_m": sum(d["error_before_m"] for d in group) / len(group),
+            "error_after_m": sum(d["error_after_m"] for d in group) / len(group),
+        })
+    return {"invalid": sum(1 for r in records if "invalid" in r), "groups": rows}
+
+
+def tag_table(summary):
+    """Markdown for `tag_summary`."""
+    lines = ["| Wrong by (m) | Tag localizer | Drives | Ended within 0.25 m | Drives with a correction | "
+             "Corrections / refusals | Monitor stopped for a jump | Error before, after (m) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for g in summary["groups"]:
+        lines.append(f"| {g['offset_m']} | {g['localizer']} | {g['drives']} | {g['right_at_end']} | "
+                     f"{g['corrected_drives']} | {g['corrections']} / {g['refusals']} | {g['monitor_jump']} | "
+                     f"{g['error_before_m']:.2f}, {g['error_after_m']:.2f} |")
+    return "\n".join(lines)

@@ -2761,3 +2761,24 @@ that has been silent for 2 s while the robot moved as a fault; with the EKF stee
 and it was not. Found on the way: the first run with the EKF aborted 3 of 18 drives, "Lookup would require extrapolation
 into the future", because `map -> odom` carried the filter's own time; dating it 0.1 s ahead fixed it (0 of 18 after).
 The switch stays off by default.
+
+## AprilTag correction while the robot drives (plan 37-F.3, 2026-12-19, simulation)
+
+AMCL is told a pose 0.3 to 2.0 m wrong, the position is confirmed, and the robot drives 1.8 m toward tag 0 with the tag
+localizer running or stopped; 32 drives, Nav2 on AMCL and on the EKF. Tables and limits: the section "While the robot
+drives" of [tag_localization.md](tag_localization.md); recordings in `benchmark/tag-while-driving-2026-12-19/`.
+
+| Wrong by | Within 0.25 m at the end, localizer off | Localizer on |
+|---|---|---|
+| 0.3 m | 4 of 4 | 4 of 4 |
+| 0.6 m | 0 of 4 | 4 of 4 |
+| 1.0 m | 0 of 4 | 3 of 4 |
+| 2.0 m | 0 of 4 | 0 of 4 (the tag never came into range) |
+
+The tag localizer corrects a drifted pose while driving, to within 0.25 m, about 3 to 4 seconds into the drive. At 2 m
+wrong the robot never saw the tag in range and nothing was corrected (why was not looked at; the localizer's 1.5 m guard
+was not reached). And the localization monitor stops the mission
+on a correction of 0.5 m or more (5 of the 7 corrected drives at 0.6 and 1.0 m wrong): it takes the correction for an
+AMCL jump. That rule was not changed.
+Not run: the 18-trial mission benchmark of epic 11 (the defaults of the launch changed in structure for 37-F, though not in
+behavior, and were checked only by the 18 healthy drives and the 12 stalled ones of [ekf_in_nav2.md](ekf_in_nav2.md)).

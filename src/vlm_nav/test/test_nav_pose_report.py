@@ -55,3 +55,27 @@ def test_the_table_puts_the_two_modes_side_by_side(tmp_path):
     text = report.table(off, on)
     assert "| Nav2 on AMCL | Nav2 on the EKF |" in text
     assert "| Robot within 0.25 m of the goal | 1 of 2 | 1 of 1 |" in text
+
+
+def tag_drive(offset, localizer, *, before, after, corrected=0, refused=0, note=""):
+    return {"set": "tagdrive", "offset_m": offset, "localizer": localizer, "error_before_m": before,
+            "error_after_m": after, "right_at_end": after < 0.25, "corrected": corrected, "refused": refused,
+            "note": note}
+
+
+def test_tag_drives_are_grouped_by_offset_and_localizer():
+    records = [tag_drive(offset=0.6, localizer="on", before=0.6, after=0.04, corrected=1, refused=2,
+                         note="AMCL jumped 0.6 m while the odometry moved"),
+               tag_drive(offset=0.6, localizer="on", before=0.6, after=0.06, corrected=1),
+               tag_drive(offset=0.6, localizer="off", before=0.6, after=0.5),
+               tag_drive(offset=2.0, localizer="on", before=2.0, after=2.1, refused=3), {"invalid": "x"}, drive((1, 0))]
+    summary = report.tag_summary(records)
+    assert summary["invalid"] == 1
+    by_key = {(g["offset_m"], g["localizer"]): g for g in summary["groups"]}
+    on, off, far = by_key[(0.6, "on")], by_key[(0.6, "off")], by_key[(2.0, "on")]
+    assert (on["drives"], on["right_at_end"], on["corrected_drives"], on["monitor_jump"]) == (2, 2, 2, 1)
+    assert (on["corrections"], on["refusals"]) == (2, 2)
+    assert abs(on["error_after_m"] - 0.05) < 1e-9
+    assert (off["right_at_end"], off["corrected_drives"]) == (0, 0)
+    assert (far["right_at_end"], far["corrections"], far["refusals"]) == (0, 0, 3)  # refused, not corrected
+    assert "| 0.6 | on | 2 | 2 | 2 | 2 / 2 | 1 | 0.60, 0.05 |" in report.tag_table(summary)
