@@ -135,6 +135,7 @@ MPPI (not measured; it samples 2000 trajectories ten times a second).
   container failed from the first tick ("collision ahead" with nothing within 1 m on the lidar and no box in the
   world); a costmap clear and a new initial pose did not help. Why was not found. That run is kept as
   `first_run_rpp_crossings_two_blocked.jsonl` and is not used in the tables.
-- The 18-trial mission benchmark was not run for this change. The default launch path changed in structure (the file
+- The 18-trial mission benchmark was run afterwards on the merged code (2026-12-21): 11 of 18, with the cause most likely
+  elsewhere (README, "Run of 2026-12-21"). The default launch path changed in structure (the file
   is passed through `with_chosen_controller`), though the generated file for RPP is the same as before
   (`test_controllers.py`).

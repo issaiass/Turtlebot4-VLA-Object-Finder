@@ -1553,3 +1553,22 @@ which show that the page still behaves the same.
 ### Done when
 
 No hand-written page script is left in plain JavaScript and the browser tests pass.
+
+## 42. The 18-trial benchmark fell to 11 of 18 (found 2026-12-21)
+
+The benchmark of epic 11 was run on the merged code for the first time since 2026-12-07: 11 of 18 passed, where 18 of 18
+did before ([validation.md](validation.md), last section; [README](../README.md)). Five of the seven failures cite the
+lidar-versus-map arrival check. Section 36 says the 18 must hold for any change that is kept, so this is open until the
+cause is known.
+
+| Task | Work | Status |
+|---|---|---|
+| 42-B.1 | Run the 18 trials on the current code and record the failures from the journals | Done 2026-12-21 (11 of 18; `benchmark/mission-18-2026-12-21/`) |
+| 42-B.2 | Find the cause: the same 18 with `VLM_SCAN_CHECK=0` for comparison. Needs the owner's approval, because it switches a safety check off for the run | Pending (owner's decision; not run) |
+| 42-B.3 | Examine the two failures with no check message (red chair trial 2, orange cone trial 3) and the 0.29 m tag correction at the start of cone trial 3 | Pending |
+| 42-B.4 | Fix what the cause needs (for example a limit measured on the benchmark scene, or the two tag boards and the objects added to the map). A change to the check's limits is the owner's decision | Pending |
+| 42-B.5 | Re-run the 18 trials; the result must be back to 18 of 18 on defaults, or the cause is stated | Pending |
+
+### Done when
+
+The 18 trials pass on the shipped defaults again, or the owner accepts a stated lower result and the reason.
