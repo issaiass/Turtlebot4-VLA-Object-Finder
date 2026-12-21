@@ -200,6 +200,88 @@ def test_landmarks_persist_and_a_later_mission_finishes_without_searching(tmp_pa
     assert LandmarkStore(store_path).get("red chair").x == 3.0
 
 
+def rechecking_model(required):
+    """The scripted model, plus what the hint asks of it: drive to a remembered place, then look."""
+    base = scripted_model(required)
+
+    def decide(prompt):
+        for name in required:
+            if f'choose goto_landmark "{name}"' in prompt:
+                return json.dumps({"action": "goto_landmark", "args": {"landmark": name}})
+        if "Last observation: arrived" in prompt:
+            return json.dumps({"action": "look", "args": {}})
+        return base(prompt)
+
+    return decide
+
+
+def stored_chair(path, at):
+    from vlm_nav.memory import LandmarkStore
+
+    first = AgentLoop(
+        WorldExecutor(make_world([("red chair", at)]), (0.0, 0.0), scripted_model(["red chair"])), ["red chair"],
+        clock=lambda: 0.0, landmark_store=LandmarkStore(path),
+    )
+    assert first.run("find the red chair").status == "done"
+
+
+def later_mission(path, chair_at):
+    from vlm_nav.memory import LandmarkStore
+
+    world = make_world([("red chair", chair_at)])
+    loop = AgentLoop(
+        WorldExecutor(world, (0.0, 0.0), rechecking_model(["red chair"])), ["red chair"], clock=lambda: 0.0,
+        landmark_store=LandmarkStore(path), trust_stored=False,
+    )
+    return loop, loop.run("find the red chair")
+
+
+def test_a_remembered_landmark_is_not_found_until_it_is_seen_again(tmp_path):
+    stored_chair(tmp_path / "landmarks.json", (3.0, 0.0))
+    from vlm_nav.memory import LandmarkStore
+
+    loop = AgentLoop(
+        WorldExecutor(make_world([]), (0.0, 0.0), scripted_model(["red chair"])), ["red chair"], clock=lambda: 0.0,
+        landmark_store=LandmarkStore(tmp_path / "landmarks.json"), trust_stored=False,
+    )
+    assert loop.landmarks == {} and loop._missing() == ["red chair"]  # remembered, not found
+    assert set(loop.remembered) == {"red chair"}
+    assert 'choose goto_landmark "red chair"' in loop._next_step_hint()  # it is offered as a place to go and look
+    assert "may have moved" in loop._next_step_hint()
+
+
+def test_a_remembered_landmark_that_is_still_there_is_looked_at_and_counted(tmp_path):
+    from vlm_nav.memory import LandmarkStore
+
+    path = tmp_path / "landmarks.json"
+    stored_chair(path, (3.0, 0.0))
+    loop, report = later_mission(path, (3.0, 0.0))
+    assert report.status == "done"
+    assert any(entry.get("action") == "goto_landmark" or "goto_landmark" in str(entry) for entry in report.log)
+    kept = LandmarkStore(path).get("red chair")
+    assert kept.sightings == 2 and not kept.moved
+
+
+def test_a_remembered_landmark_that_moved_is_searched_for_and_marked_moved(tmp_path):
+    from vlm_nav.memory import LandmarkStore
+
+    path = tmp_path / "landmarks.json"
+    stored_chair(path, (3.0, 0.0))
+    loop, report = later_mission(path, (12.0, 6.0))
+    assert report.status == "done" and report.steps > 3  # the old place was empty: it had to search
+    kept = LandmarkStore(path).get("red chair")
+    assert kept.moved and (kept.x, kept.y) == pytest.approx((12.0, 6.0))
+    assert [(m["x"], m["y"]) for m in kept.moves] == [(3.0, 0.0)]
+    assert "may have moved" not in loop._next_step_hint()  # once seen, it is a find
+
+
+def test_the_stored_landmark_is_looked_at_only_once_per_mission(tmp_path):
+    path = tmp_path / "landmarks.json"
+    stored_chair(path, (3.0, 0.0))
+    loop, _ = later_mission(path, (12.0, 6.0))
+    assert sum(1 for entry in loop.log if entry.get("goto_landmark") == "red chair") <= 1
+
+
 def test_a_failed_sensor_reading_is_an_outcome_not_a_crash():
     from vlm_nav.perception import PerceptionError
 

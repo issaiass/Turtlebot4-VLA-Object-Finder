@@ -94,6 +94,7 @@ class AgentLoop:
     def __init__(
         self, executor, goal, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS, clock=time.monotonic, landmark_store=None,
         on_log=None, approve=None, correction=None, ask_sighting=None, tracer=None, mission_id=None, size_check=False,
+        trust_stored=True,
     ):
         """`goal` is a MissionGoal, or a plain list of object names (targets with no relation).
         `on_log` is called with each log entry as it happens, so the operator sees steps while the mission runs.
@@ -101,6 +102,9 @@ class AgentLoop:
         None, the default, runs the actions without asking.
         `correction()` returns the operator's approved correction, once, or None. It is asked at the top of each
         step (docs/correction_design.md); the loop reports how it ended through `on_log` (kind "correction").
+        `landmark_store` keeps every stored sighting. With `trust_stored` (the default) the landmarks of earlier
+        missions count as found and are not searched for. Without it (gateway missions, plan 29-M.4) they are only
+        remembered: the agent may drive to the old place, but a target counts as found only when it is seen again.
         """
         self.size_check = size_check  # plan 10.4: refuse a sighting whose measured size cannot be what was asked for
         self.tracer, self.mission_id = tracer, mission_id  # spans for each step, model call and tool (tracing.py)
@@ -135,10 +139,15 @@ class AgentLoop:
         self._search_until = None  # the deadline of the running search action
         self.landmarks = {}
         self.landmark_store = landmark_store
+        self.remembered = {}  # stored by an earlier mission, not seen in this one: a place to look again, not a find
+        self._rechecked = set()  # remembered names the agent has driven to in this mission
         if landmark_store is not None:
-            # Landmarks stored by an earlier mission are used directly: no need to search for them again.
             for landmark in landmark_store.all():
-                self.landmarks[landmark.name] = {"label": landmark.label, "x": landmark.x, "y": landmark.y}
+                place = {"label": landmark.label, "x": landmark.x, "y": landmark.y, "moved": landmark.moved}
+                if trust_stored:  # used directly: no need to search for them again
+                    self.landmarks[landmark.name] = place
+                else:
+                    self.remembered[landmark.name] = place
         self.history = []
         self.last_outcome = "start of mission"
         self.zones = sorted(z for z in executor.world.zones if envelope is None or z in envelope.zones)
@@ -158,6 +167,10 @@ class AgentLoop:
         self.log.append(entry)
         if self.on_log is not None:
             self.on_log(entry)
+
+    def _places(self):
+        """Where goto_landmark may go: what this mission found, and what an earlier one stored."""
+        return {**self.remembered, **self.landmarks}
 
     def _missing(self):
         return [name for name in self.required if name not in self.landmarks]
@@ -287,7 +300,7 @@ class AgentLoop:
             if correction.action not in ("goto_zone", "return_home") or not zone:
                 raise RejectedInput(TOOL_UNKNOWN, f'A correction "{correction.action}" has no meaning for the agent.')
             answer = json.dumps({"action": name, "args": {"zone": zone}})
-            action = parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+            action = parse_action(answer, zones=self.zones, landmarks=sorted(self._places()))
             if self.actions is not None and action.name not in self.actions:
                 raise RejectedInput(TOOL_UNKNOWN, f'Action "{action.name}" is outside the operating envelope.')
         except RejectedInput as error:
@@ -315,7 +328,7 @@ class AgentLoop:
         if action.name == "goto_zone":
             return f'goto_zone: drive to the zone "{action.args["zone"]}"'
         if action.name == "goto_landmark":
-            landmark = self.landmarks[action.args["landmark"]]
+            landmark = self._places()[action.args["landmark"]]
             where = f'({landmark["x"]:.1f}, {landmark["y"]:.1f})'
             return f'goto_landmark: drive to "{action.args["landmark"]}" at {where}'
         if action.name == "rotate":
@@ -422,7 +435,7 @@ class AgentLoop:
         prompt = action_prompt(
             instruction,
             self.zones,
-            sorted(self.landmarks),
+            sorted(self.landmarks),  # what was found: remembered places are in the hint, not in this list
             self.last_outcome,
             self.history,
             hint=self._next_step_hint(),
@@ -437,13 +450,20 @@ class AgentLoop:
                 self._log("tool_error", step=step, action="decide", message=str(error))
                 continue
             try:
-                action = parse_action(answer, zones=self.zones, landmarks=sorted(self.landmarks))
+                action = parse_action(answer, zones=self.zones, landmarks=sorted(self._places()))
                 if self.actions is not None and action.name not in self.actions:
                     raise RejectedInput(TOOL_UNKNOWN, f'Action "{action.name}" is outside the operating envelope.')
                 return action
             except RejectedInput as error:
                 self._log("rejected", step=step, attempt=attempt, reason=error.code, message=error.message)
                 prompt = prompt + f"\nYour last answer was rejected: {error.code}. {error.message} Answer again."
+        return None
+
+    def _remembered_target(self):
+        """A missing target that an earlier mission stored and this one has not driven to yet, or None."""
+        for name in self._missing():
+            if name in self.remembered and name not in self._rechecked:
+                return name
         return None
 
     def _next_step_hint(self):
@@ -457,6 +477,14 @@ class AgentLoop:
         if self.pending:
             name = next(iter(self.pending))
             return f'"{name}" is in view and not stored yet: choose remember with name "{name}".'
+        stale = self._remembered_target()
+        if stale:
+            place = self.remembered[stale]
+            moved = " It was seen to move before." if place.get("moved") else ""
+            return (
+                f'"{stale}" was stored by an earlier mission at ({place["x"]:.1f}, {place["y"]:.1f}) and may have '
+                f'moved.{moved} It is not found until you see it again: choose goto_landmark "{stale}", then look.'
+            )
         if not self._missing():
             remaining = self._remaining_end_actions()
             if remaining:
@@ -546,7 +574,10 @@ class AgentLoop:
             target = self.executor.zone(action.args["zone"])
             return "arrived" if target and self.executor.navigate(target) else "navigation failed"
         if action.name == "goto_landmark":
-            landmark = self.landmarks[action.args["landmark"]]
+            name = action.args["landmark"]
+            landmark = self._places()[name]
+            if name in self.remembered and name not in self.landmarks:
+                self._rechecked.add(name)
             return "arrived" if self.executor.navigate((landmark["x"], landmark["y"])) else "navigation failed"
         if action.name == "rotate":
             return "turned" if self.executor.rotate(action.args["degrees"]) else "rotation failed"

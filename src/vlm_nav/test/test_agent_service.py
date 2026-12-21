@@ -53,6 +53,35 @@ def test_agent_mission_goes_plan_approve_run_done(tmp_path):
     assert any("Goal met" in t for t in texts)
 
 
+def run_once(service, tmp_path, executor):
+    mission = service.create("find the red chair")
+    service.plan_agent(mission.id, list(ZONES))
+    service.approve(mission.id)
+    return mission, service.run_agent(mission.id, executor, tmp_path / "reports")
+
+
+def test_a_mission_stores_its_sighting_and_the_next_one_looks_again(tmp_path):
+    """Plan 29-M.4: with a store the sighting is kept; a later mission does not take it as found."""
+    from vlm_nav.memory import LandmarkStore
+
+    store = LandmarkStore(tmp_path / "landmarks.json")
+    service = MissionService(tmp_path, GoalPlanner(list(ZONES)), landmark_store=store)
+    first, report = run_once(service, tmp_path, agent_world(tmp_path))
+    assert report.status == "done" and store.get("red chair").sightings == 1
+    # The chair is gone from the world: a mission that trusted the store would finish without looking.
+    empty = WorldExecutor(MockWorld(zones=ZONES, viewpoints=GRID, objects=[], home=(0.0, 0.0)), (0.0, 0.0), find_model)
+    second, report = run_once(service, tmp_path, empty)
+    assert report.status != "done" and "red chair" not in second.landmarks
+    assert store.get("red chair").sightings == 1  # nothing new was seen, nothing changed
+
+
+def test_without_a_store_missions_keep_nothing_between_them(tmp_path):
+    service = MissionService(tmp_path, GoalPlanner(list(ZONES)))
+    assert service.landmark_store is None
+    run_once(service, tmp_path, agent_world(tmp_path))
+    assert not (tmp_path / "landmarks.json").exists()
+
+
 def test_agent_mission_that_cannot_finish_pauses_for_the_operator(tmp_path):
     service = MissionService(tmp_path, GoalPlanner(list(ZONES)))
     service.executor.plan = lambda p: (

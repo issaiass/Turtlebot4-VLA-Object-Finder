@@ -148,13 +148,15 @@ class MissionService:
     The robot is reached only through an executor (MockExecutor in tests, the ROS executor in the container).
     """
 
-    def __init__(self, store, executor, journal=None, clock=None, recording=None):
+    def __init__(self, store, executor, journal=None, clock=None, recording=None, landmark_store=None):
         self.store = Path(store)
         self.executor = executor
         self.journal = journal or Journal(self.store / "journal")
         self.tracer = Tracer(self.store / "traces")  # spans, journal first (plan 27-T)
         self.recorder = RunRecorder(self.store, self.journal)
         self.recording = recording  # mission id -> RunRecording (plan 29-B), or None: runs are not recorded
+        # A LandmarkStore (plan 29-M.4), or None: no sighting is kept between missions and no mission looks at one.
+        self.landmark_store = landmark_store
         self._camera_check_recorded = None  # checked_at of the last start check of the camera kept in the store
         self.missions = {}
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -361,6 +363,8 @@ class MissionService:
                 correction=take_correction, ask_sighting=ask_sighting if mission.sighting_policy == "ask" else None,
                 tracer=self.tracer, mission_id=mission.id,
                 size_check=os.environ.get("DEPTH_SIZE_CHECK", "0") == "1",  # plan 10.4, off unless chosen
+                landmark_store=self.landmark_store,
+                trust_stored=False,  # an earlier find may have moved: it is looked at again, never taken as found
             )
             loop.landmarks.update(mission.landmarks)  # a resumed mission keeps what it already found
 

@@ -75,7 +75,13 @@ def main(argv=None):
         from vlm_nav.run_recording import RunRecording
 
         recording = lambda mission_id: RunRecording(store, mission_id)  # noqa: E731 - one recorder per run
-    service = MissionService(store, executor, recording=recording)
+    landmark_store = None
+    if os.environ.get("LANDMARK_STORE", "0") == "1":  # plan 29-M.4: keep sightings between missions, off by default
+        from vlm_nav.memory import LandmarkStore
+        from vlm_nav.runindex import LANDMARK_FILE
+
+        landmark_store = LandmarkStore(store / LANDMARK_FILE)
+    service = MissionService(store, executor, recording=recording, landmark_store=landmark_store)
     agent = None
     if os.environ.get("AGENT_URL"):
         from vlm_nav.agent_client import RemoteAgentExecutor
