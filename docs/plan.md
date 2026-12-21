@@ -1141,14 +1141,14 @@ Not planned now. Would limit speed by the distance to a person, using the lidar.
 ### 32.5 Controller comparison (item 3)
 
 Added 2026-12-14 at the owner's request. Compares Nav2 local controllers in simulation, with section 31.1. Runs that
-move the robot need the operator's approval. Not built or measured yet.
+move the robot need the operator's approval. Done 2026-12-20: [controller_comparison.md](controller_comparison.md); RPP stays the default.
 
 | Task | Work | Status |
 |---|---|---|
-| 32-C.1 | Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Pending |
-| 32-C.2 | Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Pending |
-| 32-C.3 | Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Pending |
-| 32-C.4 | Record the report and state which controller the project uses and why; change the default only if the numbers support it | Pending |
+| 32-C.1 | Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Done 2026-12-20 (launch argument `controller` (rpp, dwb or mppi), compose `CONTROLLER`; `controllers.py`; DWB and MPPI at Nav2 defaults, not tuned) |
+| 32-C.2 | Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Done 2026-12-20 (`scripts/dev/controller_probe.py`; 18 route drives and 3 crossings with and without the box for each controller, each box drive in its own container) |
+| 32-C.3 | Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Done 2026-12-20 (`controller_metrics.py`, `test_controller_metrics.py`, `scripts/dev/controller_report.py`) |
+| 32-C.4 | Record the report and state which controller the project uses and why; change the default only if the numbers support it | Done 2026-12-20 (RPP stays: MPPI as fast and smoother but 1 failed route and 1 first-goal timeout in 27 drives; DWB slower and zigzags; the box scenario mostly tested the behavior tree, 1 of 9 reached the goal) |
 
 ### 32.6 Real-time timing (item 4, later option)
 

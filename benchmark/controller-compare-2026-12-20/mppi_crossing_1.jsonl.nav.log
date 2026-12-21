@@ -1,0 +1,629 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-21-00-54-00-281567-8b4870dccee6-330
+[INFO] [launch]: Default logging verbosity is set to INFO
+camera check passed
+[navigation.launch] camera check passed
+[INFO] [map_server-1]: process started with pid [344]
+[INFO] [costmap_filter_info_server-2]: process started with pid [345]
+[INFO] [map_server-3]: process started with pid [346]
+[INFO] [costmap_filter_info_server-4]: process started with pid [347]
+[INFO] [lifecycle_manager-5]: process started with pid [348]
+[INFO] [camera_check-6]: process started with pid [349]
+[INFO] [map_server-7]: process started with pid [350]
+[INFO] [amcl-8]: process started with pid [351]
+[INFO] [controller_server-9]: process started with pid [352]
+[INFO] [planner_server-10]: process started with pid [353]
+[INFO] [behavior_server-11]: process started with pid [354]
+[INFO] [bt_navigator-12]: process started with pid [355]
+[INFO] [velocity_smoother-13]: process started with pid [356]
+[INFO] [collision_monitor-14]: process started with pid [357]
+[INFO] [ekf_inputs-15]: process started with pid [358]
+[INFO] [ekf_node-16]: process started with pid [359]
+[INFO] [apriltag_node-17]: process started with pid [360]
+[INFO] [tag_localizer-18]: process started with pid [361]
+[INFO] [lifecycle_manager-19]: process started with pid [362]
+[INFO] [agent_bridge-20]: process started with pid [363]
+[INFO] [navigator-21]: process started with pid [364]
+[INFO] [web_bridge-22]: process started with pid [365]
+[costmap_filter_info_server-4] [INFO] [1797814445.597858023] [costmap_filter_info_server]: This is costmap filter info publisher
+[costmap_filter_info_server-2] [INFO] [1797814445.639345483] [costmap_filter_info_server]: This is costmap filter info publisher
+[behavior_server-11] [INFO] [1797814445.648501537] [behavior_server]: 
+[behavior_server-11] 	behavior_server lifecycle node launched. 
+[behavior_server-11] 	Waiting on external lifecycle transitions to activate
+[behavior_server-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[costmap_filter_info_server-4] [INFO] [1797814445.756160140] [speed_filter_info_server]: 
+[costmap_filter_info_server-4] 	speed_filter_info_server lifecycle node launched. 
+[costmap_filter_info_server-4] 	Waiting on external lifecycle transitions to activate
+[costmap_filter_info_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ekf_node-16] [INFO] [1797814445.765351584] [ekf_filter_node]: Waiting for clock to start...
+[amcl-8] [INFO] [1797814445.798017439] [amcl]: 
+[amcl-8] 	amcl lifecycle node launched. 
+[amcl-8] 	Waiting on external lifecycle transitions to activate
+[amcl-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[amcl-8] [INFO] [1797814445.798488525] [amcl]: Creating
+[lifecycle_manager-5] [INFO] [1797814445.806031931] [lifecycle_manager_costmap_filters]: Creating
+[lifecycle_manager-19] [INFO] [1797814445.806097456] [lifecycle_manager_navigation]: Creating
+[map_server-1] [INFO] [1797814445.841983185] [keepout_mask_server]: 
+[map_server-1] 	keepout_mask_server lifecycle node launched. 
+[map_server-1] 	Waiting on external lifecycle transitions to activate
+[map_server-1] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-1] [INFO] [1797814445.842091675] [keepout_mask_server]: Creating
+[lifecycle_manager-19] [INFO] [1797814445.842747313] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[bt_navigator-12] [INFO] [1797814445.849772487] [bt_navigator]: 
+[bt_navigator-12] 	bt_navigator lifecycle node launched. 
+[bt_navigator-12] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-12] [INFO] [1797814445.874854762] [bt_navigator]: Creating
+[costmap_filter_info_server-2] [INFO] [1797814445.899322326] [keepout_filter_info_server]: 
+[costmap_filter_info_server-2] 	keepout_filter_info_server lifecycle node launched. 
+[costmap_filter_info_server-2] 	Waiting on external lifecycle transitions to activate
+[costmap_filter_info_server-2] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-5] [INFO] [1797814445.944009765] [lifecycle_manager_costmap_filters]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[velocity_smoother-13] [INFO] [1797814445.956324979] [velocity_smoother]: 
+[velocity_smoother-13] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-13] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-3] [INFO] [1797814445.958605882] [speed_mask_server]: 
+[map_server-3] 	speed_mask_server lifecycle node launched. 
+[map_server-3] 	Waiting on external lifecycle transitions to activate
+[map_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-3] [INFO] [1797814445.959600828] [speed_mask_server]: Creating
+[controller_server-9] [INFO] [1797814445.975871003] [controller_server]: 
+[controller_server-9] 	controller_server lifecycle node launched. 
+[controller_server-9] 	Waiting on external lifecycle transitions to activate
+[controller_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[collision_monitor-14] [INFO] [1797814446.010438147] [collision_monitor]: 
+[collision_monitor-14] 	collision_monitor lifecycle node launched. 
+[collision_monitor-14] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-14] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-9] [INFO] [1797814446.032799246] [controller_server]: Creating controller server
+[planner_server-10] [INFO] [1797814446.046935792] [planner_server]: 
+[planner_server-10] 	planner_server lifecycle node launched. 
+[planner_server-10] 	Waiting on external lifecycle transitions to activate
+[planner_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-10] [INFO] [1797814446.068794788] [planner_server]: Creating
+[controller_server-9] [INFO] [1797814446.191400462] [local_costmap.local_costmap]: 
+[controller_server-9] 	local_costmap lifecycle node launched. 
+[controller_server-9] 	Waiting on external lifecycle transitions to activate
+[controller_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-9] [INFO] [1797814446.194812694] [local_costmap.local_costmap]: Creating Costmap
+[map_server-7] [INFO] [1797814446.254330283] [map_server]: 
+[map_server-7] 	map_server lifecycle node launched. 
+[map_server-7] 	Waiting on external lifecycle transitions to activate
+[map_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-7] [INFO] [1797814446.254444321] [map_server]: Creating
+[planner_server-10] [INFO] [1797814446.287387018] [global_costmap.global_costmap]: 
+[planner_server-10] 	global_costmap lifecycle node launched. 
+[planner_server-10] 	Waiting on external lifecycle transitions to activate
+[planner_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-19] [INFO] [1797814446.290114168] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-19] [INFO] [1797814446.290158067] [lifecycle_manager_navigation]: [34m[1mConfiguring map_server[0m[0m
+[map_server-7] [INFO] [1797814446.291626063] [map_server]: Configuring
+[map_server-7] [INFO] [1797814446.291678783] [map_io]: Loading yaml file: /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.yaml
+[map_server-7] [INFO] [1797814446.291890251] [map_io]: resolution: 0.03
+[map_server-7] [INFO] [1797814446.291899864] [map_io]: origin[0]: -15.1
+[map_server-7] [INFO] [1797814446.291903127] [map_io]: origin[1]: -25
+[map_server-7] [INFO] [1797814446.291906950] [map_io]: origin[2]: 0
+[map_server-7] [INFO] [1797814446.291909832] [map_io]: free_thresh: 0.1
+[map_server-7] [INFO] [1797814446.291912667] [map_io]: occupied_thresh: 0.65
+[map_server-7] [INFO] [1797814446.291916644] [map_io]: mode: trinary
+[map_server-7] [INFO] [1797814446.291919899] [map_io]: negate: 0
+[map_server-7] [INFO] [1797814446.292091413] [map_io]: Loading image_file: /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.pgm
+[map_server-7] [INFO] [1797814446.334159969] [map_io]: Read map /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.pgm: 1006 X 1674 map @ 0.03 m/cell
+[planner_server-10] [INFO] [1797814446.301806142] [global_costmap.global_costmap]: Creating Costmap
+[lifecycle_manager-19] [INFO] [1797814446.371378188] [lifecycle_manager_navigation]: [34m[1mConfiguring amcl[0m[0m
+[amcl-8] [INFO] [1797814446.372758936] [amcl]: Configuring
+[amcl-8] [INFO] [1797814446.372836798] [amcl]: initTransforms
+[lifecycle_manager-5] [INFO] [1797814446.448525670] [lifecycle_manager_costmap_filters]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-5] [INFO] [1797814446.448563192] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring keepout_mask_server[0m[0m
+[map_server-1] [INFO] [1797814446.450581803] [keepout_mask_server]: Configuring
+[map_server-1] [INFO] [1797814446.450636516] [map_io]: Loading yaml file: /tmp/areas_tx1rg9gt/keepout_mask.yaml
+[map_server-1] [INFO] [1797814446.450868825] [map_io]: resolution: 0.03
+[map_server-1] [INFO] [1797814446.450882373] [map_io]: origin[0]: -15.1
+[map_server-1] [INFO] [1797814446.450886314] [map_io]: origin[1]: -25
+[map_server-1] [INFO] [1797814446.450890017] [map_io]: origin[2]: 0
+[map_server-1] [INFO] [1797814446.450893078] [map_io]: free_thresh: 0.25
+[map_server-1] [INFO] [1797814446.450895920] [map_io]: occupied_thresh: 0.65
+[map_server-1] [INFO] [1797814446.450899813] [map_io]: mode: trinary
+[map_server-1] [INFO] [1797814446.450902941] [map_io]: negate: 0
+[map_server-1] [INFO] [1797814446.451047179] [map_io]: Loading image_file: /tmp/areas_tx1rg9gt/keepout_mask.pgm
+[amcl-8] [INFO] [1797814446.536931931] [amcl]: initPubSub
+[amcl-8] [INFO] [1797814446.583734175] [amcl]: Subscribed to map topic.
+[map_server-1] [INFO] [1797814446.584619197] [map_io]: Read map /tmp/areas_tx1rg9gt/keepout_mask.pgm: 1006 X 1674 map @ 0.03 m/cell
+[lifecycle_manager-5] [INFO] [1797814446.624043921] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring keepout_filter_info_server[0m[0m
+[costmap_filter_info_server-2] [INFO] [1797814446.625561743] [keepout_filter_info_server]: Configuring
+[lifecycle_manager-19] [INFO] [1797814446.641161524] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-9] [INFO] [1797814446.644595813] [controller_server]: Configuring controller interface
+[controller_server-9] [INFO] [1797814446.644623590] [controller_server]: getting progress checker plugins..
+[controller_server-9] [INFO] [1797814446.646660929] [controller_server]: getting goal checker plugins..
+[controller_server-9] [INFO] [1797814446.651698704] [controller_server]: Controller frequency set to 10.0000Hz
+[controller_server-9] [INFO] [1797814446.651756038] [local_costmap.local_costmap]: Configuring
+[controller_server-9] [INFO] [1797814446.700913347] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[lifecycle_manager-5] [INFO] [1797814446.711856550] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring speed_mask_server[0m[0m
+[map_server-3] [INFO] [1797814446.712700981] [speed_mask_server]: Configuring
+[map_server-3] [INFO] [1797814446.712755495] [map_io]: Loading yaml file: /tmp/areas_tx1rg9gt/speed_mask.yaml
+[map_server-3] [INFO] [1797814446.714155839] [map_io]: resolution: 0.03
+[map_server-3] [INFO] [1797814446.714172074] [map_io]: origin[0]: -15.1
+[map_server-3] [INFO] [1797814446.714175877] [map_io]: origin[1]: -25
+[map_server-3] [INFO] [1797814446.714180092] [map_io]: origin[2]: 0
+[map_server-3] [INFO] [1797814446.714182863] [map_io]: free_thresh: 0.25
+[map_server-3] [INFO] [1797814446.714185542] [map_io]: occupied_thresh: 0.65
+[map_server-3] [INFO] [1797814446.714190113] [map_io]: mode: raw
+[map_server-3] [INFO] [1797814446.714193568] [map_io]: negate: 0
+[controller_server-9] [INFO] [1797814446.713933432] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[map_server-3] [INFO] [1797814446.714362238] [map_io]: Loading image_file: /tmp/areas_tx1rg9gt/speed_mask.pgm
+[controller_server-9] [INFO] [1797814446.739496512] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-9] [INFO] [1797814446.739534061] [local_costmap.local_costmap]: Using plugin "depth_layer"
+[controller_server-9] [INFO] [1797814446.758030104] [local_costmap.local_costmap]: Initialized plugin "depth_layer"
+[controller_server-9] [INFO] [1797814446.758062227] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-9] [INFO] [1797814446.761737019] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-9] [INFO] [1797814446.761768291] [local_costmap.local_costmap]: Using plugin "keepout_filter"
+[map_server-3] [INFO] [1797814446.770974395] [map_io]: Read map /tmp/areas_tx1rg9gt/speed_mask.pgm: 1006 X 1674 map @ 0.03 m/cell
+[controller_server-9] [INFO] [1797814446.772313187] [local_costmap.local_costmap]: Initialized plugin "keepout_filter"
+[controller_server-9] [INFO] [1797814446.772347721] [local_costmap.local_costmap]: Using plugin "speed_filter"
+[controller_server-9] [INFO] [1797814446.782406584] [local_costmap.local_costmap]: Initialized plugin "speed_filter"
+[lifecycle_manager-5] [INFO] [1797814446.807313227] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring speed_filter_info_server[0m[0m
+[costmap_filter_info_server-4] [INFO] [1797814446.809329902] [speed_filter_info_server]: Configuring
+[lifecycle_manager-5] [INFO] [1797814446.850538221] [lifecycle_manager_costmap_filters]: [34m[1mActivating keepout_mask_server[0m[0m
+[map_server-1] [INFO] [1797814446.852231486] [keepout_mask_server]: Activating
+[map_server-1] [INFO] [1797814446.855563945] [keepout_mask_server]: Creating bond (keepout_mask_server) to lifecycle manager.
+[controller_server-9] [INFO] [1797814446.874568814] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-9] [INFO] [1797814446.875506509] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-9] [INFO] [1797814446.876632664] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-9] [INFO] [1797814446.877750959] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-9] [INFO] [1797814446.879536908] [controller_server]: Created controller : FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-9] [INFO] [1797814446.883382190] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-9] [INFO] [1797814446.885519163] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-9] [INFO] [1797814446.885547312] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-9] [INFO] [1797814446.887365961] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on circular cost.
+[controller_server-9] [INFO] [1797814446.887394285] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-9] [INFO] [1797814446.888127712] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-9] [INFO] [1797814446.888146815] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-9] [INFO] [1797814446.888795311] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-9] [INFO] [1797814446.888813516] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-9] [INFO] [1797814446.889866686] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[controller_server-9] [INFO] [1797814446.889887747] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-9] [INFO] [1797814446.890726395] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-9] [INFO] [1797814446.891829873] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[controller_server-9] [INFO] [1797814446.891851070] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-9] [INFO] [1797814446.892269326] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-9] [INFO] [1797814446.892281996] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[controller_server-9] [INFO] [1797814446.893366510] [controller_server]: Optimizer reset
+[controller_server-9] [INFO] [1797814446.899020564] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-9] [INFO] [1797814446.899043629] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-19] [INFO] [1797814446.912163721] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-10] [INFO] [1797814446.913681981] [planner_server]: Configuring
+[planner_server-10] [INFO] [1797814446.913709933] [global_costmap.global_costmap]: Configuring
+[planner_server-10] [INFO] [1797814446.963137246] [global_costmap.global_costmap]: Using plugin "static_layer"
+[lifecycle_manager-5] [INFO] [1797814446.972426335] [lifecycle_manager_costmap_filters]: Server keepout_mask_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797814446.972463872] [lifecycle_manager_costmap_filters]: [34m[1mActivating keepout_filter_info_server[0m[0m
+[costmap_filter_info_server-2] [INFO] [1797814446.973079109] [keepout_filter_info_server]: Activating
+[costmap_filter_info_server-2] [INFO] [1797814446.973163188] [keepout_filter_info_server]: Creating bond (keepout_filter_info_server) to lifecycle manager.
+[planner_server-10] [INFO] [1797814446.983996152] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-10] [INFO] [1797814446.987537336] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-10] [INFO] [1797814446.987566848] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-10] [INFO] [1797814446.988244206] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-10] [INFO] [1797814447.001793326] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-10] [INFO] [1797814447.001827476] [global_costmap.global_costmap]: Using plugin "depth_layer"
+[planner_server-10] [INFO] [1797814447.027515947] [global_costmap.global_costmap]: Initialized plugin "depth_layer"
+[planner_server-10] [INFO] [1797814447.027547176] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-10] [INFO] [1797814447.033171213] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-10] [INFO] [1797814447.033208533] [global_costmap.global_costmap]: Using plugin "keepout_filter"
+[planner_server-10] [INFO] [1797814447.044211095] [global_costmap.global_costmap]: Initialized plugin "keepout_filter"
+[lifecycle_manager-5] [INFO] [1797814447.085856464] [lifecycle_manager_costmap_filters]: Server keepout_filter_info_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797814447.085897061] [lifecycle_manager_costmap_filters]: [34m[1mActivating speed_mask_server[0m[0m
+[map_server-3] [INFO] [1797814447.086278088] [speed_mask_server]: Activating
+[map_server-3] [INFO] [1797814447.087656885] [speed_mask_server]: Creating bond (speed_mask_server) to lifecycle manager.
+[planner_server-10] [INFO] [1797814447.157196099] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-10] [INFO] [1797814447.157229909] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-10] [INFO] [1797814447.157740317] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-5] [INFO] [1797814447.211516153] [lifecycle_manager_costmap_filters]: Server speed_mask_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797814447.211553111] [lifecycle_manager_costmap_filters]: [34m[1mActivating speed_filter_info_server[0m[0m
+[costmap_filter_info_server-4] [INFO] [1797814447.220353332] [speed_filter_info_server]: Activating
+[costmap_filter_info_server-4] [INFO] [1797814447.226020267] [speed_filter_info_server]: Creating bond (speed_filter_info_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814447.243625210] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-11] [INFO] [1797814447.245986845] [behavior_server]: Configuring
+[behavior_server-11] [INFO] [1797814447.307572124] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-11] [INFO] [1797814447.319328783] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-11] [INFO] [1797814447.323572490] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[behavior_server-11] [INFO] [1797814447.329577863] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[behavior_server-11] [INFO] [1797814447.349741549] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[lifecycle_manager-5] [INFO] [1797814447.354115712] [lifecycle_manager_costmap_filters]: Server speed_filter_info_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797814447.354151672] [lifecycle_manager_costmap_filters]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-5] [INFO] [1797814447.354158691] [lifecycle_manager_costmap_filters]: [34m[1mCreating bond timer...[0m[0m
+[behavior_server-11] [INFO] [1797814447.367600633] [behavior_server]: Configuring spin
+[behavior_server-11] [INFO] [1797814447.397528968] [behavior_server]: Configuring backup
+[behavior_server-11] [INFO] [1797814447.421487599] [behavior_server]: Configuring drive_on_heading
+[behavior_server-11] [INFO] [1797814447.446219962] [behavior_server]: Configuring assisted_teleop
+[behavior_server-11] [INFO] [1797814447.482581269] [behavior_server]: Configuring wait
+[lifecycle_manager-19] [INFO] [1797814447.512610243] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-12] [INFO] [1797814447.513735497] [bt_navigator]: Configuring
+[bt_navigator-12] [INFO] [1797814447.548214875] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[lifecycle_manager-19] [INFO] [1797814447.781848504] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[velocity_smoother-13] [INFO] [1797814447.782531707] [velocity_smoother]: Configuring velocity smoother
+[web_bridge-22] [INFO] [1797814447.795724467] [vlm_web]: Browser UI: http://127.0.0.1:8000
+[lifecycle_manager-19] [INFO] [1797814447.805505554] [lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-14] [INFO] [1797814447.806470256] [collision_monitor]: Configuring
+[collision_monitor-14] [INFO] [1797814447.840720854] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-14] [INFO] [1797814447.852960515] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-14] [INFO] [1797814447.854038722] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[collision_monitor-14] [INFO] [1797814447.872278316] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on /local_costmap/published_footprint topic
+[lifecycle_manager-19] [INFO] [1797814447.927630592] [lifecycle_manager_navigation]: [34m[1mActivating map_server[0m[0m
+[map_server-7] [INFO] [1797814447.928064293] [map_server]: Activating
+[map_server-7] [INFO] [1797814447.932843352] [map_server]: Creating bond (map_server) to lifecycle manager.
+[amcl-8] [INFO] [1797814447.964313434] [amcl]: Received a 1006 X 1674 map @ 0.030 m/pix
+[planner_server-10] [INFO] [1797814447.965908939] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 1006 X 1674 at 0.030000 m/pix
+[navigator-21] [INFO] [1797814448.013666128] [vlm_navigator]: VLM navigator started; readiness is checked before each goal.
+[lifecycle_manager-19] [INFO] [1797814448.044511016] [lifecycle_manager_navigation]: Server map_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797814448.044543592] [lifecycle_manager_navigation]: [34m[1mActivating amcl[0m[0m
+[amcl-8] [INFO] [1797814448.046047519] [amcl]: Activating
+[amcl-8] [INFO] [1797814448.046081274] [amcl]: initialPoseReceived
+[amcl-8] [INFO] [1797814448.046143234] [amcl]: Setting pose (48.576000): -3.000 -1.000 0.000
+[amcl-8] [INFO] [1797814448.046411958] [amcl]: Creating bond (amcl) to lifecycle manager.
+[amcl-8] [INFO] [1797814448.122672654] [amcl]: createLaserObject
+[lifecycle_manager-19] [INFO] [1797814448.160703645] [lifecycle_manager_navigation]: Server amcl connected with bond.
+[lifecycle_manager-19] [INFO] [1797814448.160734051] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-9] [INFO] [1797814448.161031203] [controller_server]: Activating
+[controller_server-9] [INFO] [1797814448.161059074] [local_costmap.local_costmap]: Activating
+[controller_server-9] [INFO] [1797814448.161066387] [local_costmap.local_costmap]: Checking transform
+[controller_server-9] [INFO] [1797814448.161162825] [local_costmap.local_costmap]: start
+[controller_server-9] [INFO] [1797814448.162008110] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797814448.169115032] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797814448.175120690] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797814448.175160927] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814448.186112111] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797814448.186148167] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797814448.186157948] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814448.211233433] [local_costmap.local_costmap]: SpeedFilter: Received filter mask from /speed_mask topic.
+[controller_server-9] [INFO] [1797814448.215476001] [local_costmap.local_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[controller_server-9] [ERROR] [1797814448.722346643] [local_costmap.local_costmap]: CostmapFilter: failed to get costmap frame (odom) transformation to mask frame (map) with error: Lookup would require extrapolation into the past.  Requested time 49.083000 but the earliest data is at time 49.600000, when looking up transform from frame [odom] to frame [map]
+[controller_server-9] [WARN] [1797814448.724556811] [controller_server]: Parameter controller_server.verbose not found
+[controller_server-9] [INFO] [1797814448.725324655] [controller_server]: Optimizer reset
+[controller_server-9] [INFO] [1797814448.726154868] [MPPIController]: Activated MPPI Controller: FollowPath
+[controller_server-9] [INFO] [1797814448.726181421] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814448.836226492] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797814448.836264724] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-10] [INFO] [1797814448.836526462] [planner_server]: Activating
+[planner_server-10] [INFO] [1797814448.836554129] [global_costmap.global_costmap]: Activating
+[planner_server-10] [INFO] [1797814448.836560902] [global_costmap.global_costmap]: Checking transform
+[planner_server-10] [INFO] [1797814448.836615733] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 49.266000 but the earliest data is at time 49.600000, when looking up transform from frame [base_link] to frame [map]
+[controller_server-9] [ERROR] [1797814448.933908661] [local_costmap.local_costmap]: CostmapFilter: failed to get costmap frame (odom) transformation to mask frame (map) with error: Lookup would require extrapolation into the past.  Requested time 49.296000 but the earliest data is at time 49.600000, when looking up transform from frame [odom] to frame [map]
+[planner_server-10] [INFO] [1797814449.336711163] [global_costmap.global_costmap]: start
+[planner_server-10] [INFO] [1797814449.350626468] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797814449.368678326] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797814449.368992844] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797814449.432943971] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[planner_server-10] [WARN] [1797814449.671425547] [global_costmap.global_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[planner_server-10] [INFO] [1797814449.808120393] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-10] [INFO] [1797814449.812012374] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[agent_bridge-20] [INFO] [1797814449.814719063] [vlm_agent_bridge]: lidar yaw on the robot: 90 degrees
+[agent_bridge-20] Agent bridge listening on 127.0.0.1:8091
+[lifecycle_manager-19] [INFO] [1797814449.919421594] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797814449.919461850] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-11] [INFO] [1797814449.920056019] [behavior_server]: Activating
+[behavior_server-11] [INFO] [1797814449.920075661] [behavior_server]: Activating spin
+[behavior_server-11] [INFO] [1797814449.920084642] [behavior_server]: Activating backup
+[behavior_server-11] [INFO] [1797814449.920091740] [behavior_server]: Activating drive_on_heading
+[behavior_server-11] [INFO] [1797814449.920098012] [behavior_server]: Activating assisted_teleop
+[behavior_server-11] [INFO] [1797814449.920104055] [behavior_server]: Activating wait
+[behavior_server-11] [INFO] [1797814449.920112327] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814450.036217092] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797814450.036251131] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-12] [INFO] [1797814450.036538830] [bt_navigator]: Activating
+[bt_navigator-12] [INFO] [1797814450.137747141] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814450.261489714] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-19] [INFO] [1797814450.261526721] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[velocity_smoother-13] [INFO] [1797814450.261973400] [velocity_smoother]: Activating
+[velocity_smoother-13] [INFO] [1797814450.262018270] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814450.376771399] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-19] [INFO] [1797814450.376871889] [lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-14] [INFO] [1797814450.378123305] [collision_monitor]: Activating
+[collision_monitor-14] [INFO] [1797814450.378155327] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797814450.495847159] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[lifecycle_manager-19] [INFO] [1797814450.495880250] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-19] [INFO] [1797814450.495929825] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[planner_server-10] [WARN] [1797814487.336940679] [global_costmap.global_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[controller_server-9] [WARN] [1797814487.829344651] [local_costmap.local_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[amcl-8] [INFO] [1797814520.987161741] [amcl]: initialPoseReceived
+[amcl-8] [WARN] [1797814520.987229676] [amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 118.023000 but the latest data is at time 118.014000, when looking up transform from frame [base_link] to frame [odom])
+[amcl-8] [INFO] [1797814520.987241743] [amcl]: Setting pose (118.023000): -3.000 -1.000 1.571
+[controller_server-9] [INFO] [1797814522.487853683] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[amcl-8] [INFO] [1797814522.487913997] [amcl]: Requesting no-motion update
+[planner_server-10] [INFO] [1797814522.488445555] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[controller_server-9] [INFO] [1797814522.498644250] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797814522.499683056] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797814522.518094562] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797814522.518128441] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814522.518195104] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797814522.525236334] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797814522.525265700] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814522.532744957] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797814522.532778762] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797814522.532789257] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797814522.558469890] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814522.567548453] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814522.588007645] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[bt_navigator-12] [INFO] [1797814525.491310380] [bt_navigator]: Begin navigating from current location (-3.01, -0.99) to (1.00, 0.00)
+[controller_server-9] [INFO] [1797814525.542771155] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-9] [WARN] [1797814525.542940768] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-9] [WARN] [1797814525.542961964] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[controller_server-9] [INFO] [1797814526.643891524] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814527.644596419] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814528.743545995] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814529.751013464] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814530.843092112] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814531.843090813] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814532.843248101] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814533.943433177] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814534.943089904] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814535.943131220] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814537.043358449] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814538.043103059] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814539.043091617] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814540.144962914] [controller_server]: Passing new path to controller.
+[collision_monitor-14] [INFO] [1797814540.972367650] [collision_monitor]: Robot to approach for 1.200000 seconds away from collision
+[controller_server-9] [INFO] [1797814541.143111618] [controller_server]: Passing new path to controller.
+[collision_monitor-14] [INFO] [1797814541.216874039] [collision_monitor]: Robot to continue normal operation
+[controller_server-9] [INFO] [1797814542.143093883] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814543.249890406] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814544.243088114] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814545.243101060] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814546.344176050] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814547.343189479] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814548.343199744] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814549.443343277] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814550.543094102] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814551.543093276] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814552.543090133] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814553.644559712] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814554.643092249] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814555.643216883] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814556.743526707] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814557.743093692] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814558.743056179] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814559.843089812] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814560.844893297] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814561.843173300] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814562.943090756] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814563.943137326] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814564.943100831] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814566.043222294] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814567.043680345] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814568.143093898] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814569.143430949] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814570.243150838] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814571.243107636] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814572.243092597] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814573.343633476] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814574.343092949] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814575.272598837] [local_costmap.local_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 162.000 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[planner_server-10] [WARN] [1797814575.397155973] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814575.443096743] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814576.529660359] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814576.644187101] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814577.653068899] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[controller_server-9] [INFO] [1797814577.743629616] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814578.741308357] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814578.843123973] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814579.848526372] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8889 Hz
+[controller_server-9] [INFO] [1797814579.944123768] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814580.947722555] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814581.043119295] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814582.029210491] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814582.044096263] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814583.143090987] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814584.243484527] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814585.312747524] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814585.344638296] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814586.391042076] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.6667 Hz
+[controller_server-9] [INFO] [1797814586.443103674] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814587.520175252] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814587.543115497] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814588.639736918] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814588.743709879] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814589.722001163] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814589.743086562] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814590.828312881] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[controller_server-9] [INFO] [1797814590.843160611] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814591.943320764] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814593.023353034] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8889 Hz
+[controller_server-9] [INFO] [1797814593.143389143] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814594.003532356] [global_costmap.global_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[planner_server-10] [WARN] [1797814594.114597739] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814594.143089532] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814595.207358087] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814595.243092690] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814596.328911748] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814596.443119358] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814597.483549597] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 8.7719 Hz
+[controller_server-9] [INFO] [1797814597.543289223] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814598.587153632] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814598.644311649] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814599.733811703] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 8.7719 Hz
+[controller_server-9] [INFO] [1797814599.744780716] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814600.822212000] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814600.845185990] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814601.935251827] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.9048 Hz
+[controller_server-9] [INFO] [1797814602.044125547] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814603.033283347] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814603.143166357] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814604.139936907] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814604.143092464] [controller_server]: Passing new path to controller.
+[controller_server-9] [ERROR] [1797814604.143310982] [controller_server]: Failed to make progress
+[controller_server-9] [INFO] [1797814604.146919882] [controller_server]: Optimizer reset
+[controller_server-9] [WARN] [1797814604.146965995] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797814604.174824328] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797814604.183818335] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797814604.200655609] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797814604.210671178] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797814604.210740590] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814604.216682417] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-9] [INFO] [1797814604.217371878] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797814604.217395991] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797814604.217406312] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797814604.255067294] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814604.270553179] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814604.512220671] [controller_server]: Control loop missed its desired rate of 10.0000 Hz. Current loop rate is 3.8314 Hz.
+[planner_server-10] [WARN] [1797814605.242863704] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8889 Hz
+[controller_server-9] [INFO] [1797814605.312641974] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814606.362266608] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.1111 Hz
+[controller_server-9] [INFO] [1797814606.424046872] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814607.512642530] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814608.557361759] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814608.613514680] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814608.670226458] [global_costmap.global_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[planner_server-10] [WARN] [1797814609.661426934] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814609.712644350] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814610.801302391] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 9.8039 Hz
+[controller_server-9] [INFO] [1797814610.912637909] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814611.910278236] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814612.012692335] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814613.033065921] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814613.112718459] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814614.113805316] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814614.212673281] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814615.312643700] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814616.305790659] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.3333 Hz
+[controller_server-9] [INFO] [1797814616.413027142] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814617.398873357] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814617.512638985] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814618.497777014] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.6667 Hz
+[controller_server-9] [INFO] [1797814618.613848663] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814619.595754298] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[controller_server-9] [INFO] [1797814619.712638259] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814620.711009140] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814620.813325720] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814621.912669030] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814622.896468980] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814623.012669923] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814624.003308643] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.6667 Hz
+[controller_server-9] [INFO] [1797814624.112673292] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814625.177771909] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 7.4074 Hz
+[controller_server-9] [INFO] [1797814625.212641561] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814626.308024273] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.1111 Hz
+[controller_server-9] [INFO] [1797814626.413032518] [controller_server]: Passing new path to controller.
+[controller_server-9] [ERROR] [1797814626.912699233] [controller_server]: Failed to make progress
+[controller_server-9] [INFO] [1797814626.913265359] [controller_server]: Optimizer reset
+[controller_server-9] [WARN] [1797814626.913281634] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797814626.925327141] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797814626.938799841] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797814626.963287908] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797814626.970306133] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797814626.970342213] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797814626.975942972] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[controller_server-9] [INFO] [1797814626.981086549] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797814626.981641253] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797814626.981653117] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797814626.996675100] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797814627.011522288] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797814627.011557771] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797814627.015604450] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797814627.059768941] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814627.092321931] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797814627.232859925] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 5.5556 Hz
+[controller_server-9] [INFO] [1797814627.245616615] [controller_server]: Received a goal, begin computing control effort.
+[planner_server-10] [WARN] [1797814628.387734302] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814628.445966694] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814629.546025003] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814630.614736837] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.6667 Hz
+[controller_server-9] [INFO] [1797814630.646323592] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797814631.755229662] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814632.802734106] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814632.845749327] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814633.891681517] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814633.946418584] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814634.993228718] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814635.045989708] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814636.099162408] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814636.145803048] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814637.215612261] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814637.245779304] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814638.308539964] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814638.345751093] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814639.429034510] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.1111 Hz
+[controller_server-9] [INFO] [1797814639.545748777] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814640.531165809] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 16.6667 Hz
+[controller_server-9] [INFO] [1797814640.645754328] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814641.651415315] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814641.745877960] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814642.751114877] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814642.845827254] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814643.853572440] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8889 Hz
+[controller_server-9] [INFO] [1797814643.946762569] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814644.931995647] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814644.945779713] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814646.039227616] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814646.145748845] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814647.159600827] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814647.246154711] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814648.268334416] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[controller_server-9] [INFO] [1797814648.345746309] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814649.363481591] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814649.445749924] [controller_server]: Passing new path to controller.
+[controller_server-9] [ERROR] [1797814649.846683423] [controller_server]: Failed to make progress
+[controller_server-9] [INFO] [1797814649.847105907] [controller_server]: Optimizer reset
+[controller_server-9] [WARN] [1797814649.847125506] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797814649.865451678] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797814649.871858059] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797814649.880222893] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797814649.887145003] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797814649.887486502] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797814649.888111651] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-9] [INFO] [1797814649.894507006] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797814649.894536653] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797814649.894544668] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797814649.926400506] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814649.942750293] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797814650.176340988] [controller_server]: Control loop missed its desired rate of 10.0000 Hz. Current loop rate is 4.0650 Hz.
+[planner_server-10] [WARN] [1797814650.483145503] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.4943 Hz
+[controller_server-9] [INFO] [1797814650.577638968] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814651.565275396] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.3333 Hz
+[controller_server-9] [INFO] [1797814651.678144649] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814652.672370389] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814652.777611284] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814653.763246575] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814653.777604742] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814654.857363461] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 14.4928 Hz
+[controller_server-9] [INFO] [1797814654.877760098] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814655.971937829] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[controller_server-9] [INFO] [1797814656.077668359] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814657.069254511] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.3333 Hz
+[controller_server-9] [INFO] [1797814657.177624827] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814658.191146824] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6078 Hz
+[controller_server-9] [INFO] [1797814658.277762328] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814659.274638162] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814659.377748932] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814660.389723033] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814660.477591441] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814661.470614495] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.8730 Hz
+[controller_server-9] [INFO] [1797814661.577651335] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814662.602443976] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.8205 Hz
+[planner_server-10] [WARN] [1797814662.670230804] [global_costmap.global_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[controller_server-9] [INFO] [1797814662.677592626] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814663.713159864] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 13.8889 Hz
+[controller_server-9] [INFO] [1797814663.777758010] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814664.838787771] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814664.877996901] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814665.963670903] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.9048 Hz
+[controller_server-9] [INFO] [1797814665.977607881] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814667.066279841] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1515 Hz
+[controller_server-9] [INFO] [1797814667.178030386] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814668.190217334] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 11.9048 Hz
+[controller_server-9] [INFO] [1797814668.277636677] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814669.273456112] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 18.5185 Hz
+[controller_server-9] [INFO] [1797814669.378007753] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814670.359623845] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6078 Hz
+[controller_server-9] [INFO] [1797814670.377836106] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814671.464705146] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5439 Hz
+[controller_server-9] [INFO] [1797814671.477862064] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797814672.568821667] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 12.3457 Hz
+[controller_server-9] [INFO] [1797814672.677940240] [controller_server]: Passing new path to controller.
+[controller_server-9] [ERROR] [1797814672.678747538] [controller_server]: Failed to make progress
+[controller_server-9] [INFO] [1797814672.680296912] [controller_server]: Optimizer reset
+[controller_server-9] [WARN] [1797814672.680329090] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797814672.705946052] [behavior_server]: Running spin
+[behavior_server-11] [INFO] [1797814672.706079253] [behavior_server]: Turning 1.57 for spin behavior.
+[bt_navigator-12] [ERROR] [1797814675.585694879] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for spin in node halt!
+[bt_navigator-12] [INFO] [1797814675.586245678] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-12] [INFO] [1797814675.586457239] [bt_navigator]: Goal canceled
+[behavior_server-11] [INFO] [1797814675.606576479] [behavior_server]: Canceling spin
+[behavior_server-11] [INFO] [1797814675.606651861] [behavior_server]: [spin] [ActionServer] Client requested to cancel the goal. Cancelling.
