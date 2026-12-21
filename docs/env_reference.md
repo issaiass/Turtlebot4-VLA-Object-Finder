@@ -8,6 +8,7 @@ recreate the container that uses it (`docker compose ... up -d --force-recreate 
 | Variable | Default | What it does | Used by | Needed? |
 |---|---|---|---|---|
 | `DEPTH_SIZE_CHECK` | 0 | 1 refuses a sighting whose measured size cannot be the thing named (plan 10.4, docs/depth_tools.md). | gateway | optional |
+| `LANDMARK_STORE` | 0 | 1 keeps every sighting an agent mission stores in `landmarks.json` of the mission store, and offers an earlier find as a place to look again (never as found). Leave it 0 for the benchmark (docs/semantic_map.md). | gateway | optional |
 | `ROS_DOMAIN_ID` | 77 | Separates this ROS network from other ROS apps on the LAN. | all ROS containers | change if another ROS app runs here |
 | `INFERENCE_MEMORY` | 6g | Memory limit for the model server. | inference | only if the PC has less RAM |
 | `SIMULATION_MEMORY` | 1536m | Memory limit for the Gazebo simulator. | simulation | only if it runs out |

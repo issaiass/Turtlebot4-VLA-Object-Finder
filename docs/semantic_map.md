@@ -34,11 +34,28 @@ Seven tests in `src/vlm_nav/test/test_memory.py` (plan 29-M.3): both positions k
 back after a restart, a second move adds a second record, the 1.0 m limit is strict, another label replaces, and an old
 file loads.
 
+## In gateway missions (plan 29-M.4)
+
+`LANDMARK_STORE=1` (compose, gateway) gives `MissionService` a `LandmarkStore` on `landmarks.json` in the mission store
+folder (the file the run index already mirrors). It is **off by default**, so the 18-trial benchmark and every other
+mission run as before; a benchmark must never run with it on, because stored finds would change what it measures.
+
+- **Store each sighting:** every landmark an agent mission stores is written to the file (a later sighting more than 1.0 m
+  away marks it moved, as above).
+- **Look again before trusting:** a stored landmark is *not* counted as found in a new mission. The loop keeps it as
+  "remembered": the hint tells the agent where it was stored (and that it was seen to move before), and that it is not
+  found until seen again, so it should `goto_landmark` there and `look`, once. If the object is there it is stored again
+  (sightings go up); if not, the agent searches as usual and a sighting elsewhere marks it moved.
+- The prompt's "Known landmarks" line still lists only what this mission found.
+- `AgentLoop(trust_stored=True)`, the default, keeps the earlier behavior (stored landmarks count as found); only the
+  gateway sets it to False.
+
+Tests: `test_agent_loop.py` (remembered, still there, moved, looked at once) and `test_agent_service.py` (a mission
+writes the store and the next one, with the chair gone, does not finish; no store, nothing kept).
+
 ## Limits
 
-- **Not connected to missions.** The gateway and the robot agent build `AgentLoop` without a landmark store, so no
-  mission reads or writes this file today. Only unit tests exercise it, and nothing was run in the simulator. Wiring it
-  (plan 29-M.4) changes behaviour: a stored landmark is used without a search, so the benchmark must start from an
-  empty store, and a landmark that has moved must be looked at again before it is trusted.
+- **Connected to gateway missions, off by default** (plan 29-M.4, see the next section). Only unit tests exercise it;
+  nothing was run in the simulator or on the robot.
 - The run index mirrors the file's name, label, position and time. It does not carry `moved`, `moves` or `sightings`.
 - A moved object is detected only when it is stored again: nothing checks a stored landmark that nobody looks at.
