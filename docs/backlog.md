@@ -35,7 +35,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 29 | Semantic map, recorded runs, sim-to-hardware | a developer, I want runs recorded and moved objects remembered | **Done** | 10 | 0 | 2 |
 | 30 | Navigation practices | an operator, I want safe navigation in a busy warehouse | **Done** | 12 | 0 | 3 |
 | 31 | Path planning practices | an operator, I want good routes and replanning | **Done** | 7 | 0 | 4 |
-| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **In progress** | 8 | 4 | 4 |
+| 32 | Robot control practices | an owner, I want the robot to stop safely when control is lost | **Done** | 12 | 0 | 4 |
 | 33 | Localization practices | an operator, I want the robot to know where it is | **Done** | 9 | 0 | 4 |
 | 34 | Perception practices | a developer, I want measured and monitored perception | **Done** | 11 | 0 | 9 |
 | 36 | Free-form instructions and any object | an operator, I want to type any sentence and name any object | **Done** | 20 | 0 | 0 |
@@ -46,7 +46,7 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **246** | **8** | **44** |
+| | **Total (lowest-level items)** | | | **250** | **4** | **44** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -410,7 +410,7 @@ As an operator, I want good routes and replanning.
 | 31.6 Cost-aware routing with zones | - | Later / optional |
 | 31.7 Explaining a route to the operator | - | Later / optional |
 
-## Epic 32: Robot control practices (In progress)
+## Epic 32: Robot control practices (Done)
 
 As an owner, I want the robot to stop safely when control is lost.
 
@@ -425,10 +425,10 @@ As an owner, I want the robot to stop safely when control is lost.
 | 32.2 Robot model identification | 32-I.3 Repeat on hardware when task 10.5 or section 19 hardware work exists | Later / optional |
 | 32.3 Deadman switch for manual drive | 32-D.1 Any manual drive from the browser stops when the button is released, the same rule as push-to-talk | Done |
 | 32.3 Deadman switch for manual drive | 32-D.2 Test: a manual drive command stops when the release event is missed or the page is closed | Done |
-| 32.5 Controller comparison | 32-C.1 Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Pending |
-| 32.5 Controller comparison | 32-C.2 Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Pending |
-| 32.5 Controller comparison | 32-C.3 Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Pending |
-| 32.5 Controller comparison | 32-C.4 Record the report and state which controller the project uses and why; change the default only if the numbers support it | Pending |
+| 32.5 Controller comparison | 32-C.1 Configurations for DWB, MPPI and Regulated Pure Pursuit with the same speed and acceleration limits, chosen by a launch setting; the default stays as it is | Done |
+| 32.5 Controller comparison | 32-C.2 Script that drives the same routes with each controller, with and without the moving obstacle, several repeats each | Done |
+| 32.5 Controller comparison | 32-C.3 Measure success rate, time, tracking error, smoothness and clearance; unit tests for the metrics | Done |
+| 32.5 Controller comparison | 32-C.4 Record the report and state which controller the project uses and why; change the default only if the numbers support it | Done |
 | 32.4 Safety-rated speed by distance | - | Later / optional |
 | 32.6 Real-time timing | - | Later / optional |
 | 32.7 Learned controllers | - | Later / optional |

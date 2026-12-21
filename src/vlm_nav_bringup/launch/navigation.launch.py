@@ -13,6 +13,7 @@ from launch_ros.actions import Node
 from vlm_nav.agent_bridge import restart_needed
 from vlm_nav.areas import add_filters, cruise_mps, filter_servers, map_geometry, read_areas, write_masks
 from vlm_nav.camera_check import RESULT_FILE, explain, run_at_launch
+from vlm_nav.controllers import CONTROLLERS, DEFAULT_CONTROLLER, with_controller
 from vlm_nav.pose_source import NAV_POSE_CHOICES, DEFAULT_NAV_POSE, localization_settings
 
 
@@ -22,6 +23,16 @@ def without_depth_layer(params):
     for costmap in ('local_costmap', 'global_costmap'):
         config[costmap][costmap]['ros__parameters']['depth_layer']['enabled'] = False
     with tempfile.NamedTemporaryFile(mode='w', prefix='nav2_', suffix='.yaml', delete=False) as copy:
+        yaml.safe_dump(config, copy)
+    return copy.name
+
+
+def with_chosen_controller(params, name):
+    """The Nav2 parameter file with the local controller `name` (plan 32-C.1). The default returns the file itself."""
+    if name == DEFAULT_CONTROLLER:
+        return params
+    config = with_controller(yaml.safe_load(Path(params).read_text(encoding='utf-8')), name)
+    with tempfile.NamedTemporaryFile(mode='w', prefix=f'nav2_{name}_', suffix='.yaml', delete=False) as copy:
         yaml.safe_dump(config, copy)
     return copy.name
 
@@ -55,7 +66,7 @@ def area_filters(params, share, sim):
 def launch_navigation(context):
     share = Path(get_package_share_directory('vlm_nav_bringup'))
     sim = Path(get_package_share_directory('vlm_nav_sim'))
-    params = str(share/'config/nav2.yaml')
+    params = with_chosen_controller(str(share/'config/nav2.yaml'), LaunchConfiguration('controller').perform(context))
     mapping = LaunchConfiguration('mapping').perform(context) == 'true'
     # Plan 37-F: which estimate Nav2 steers by. Mapping has no AMCL and no EKF, so the choice does not apply there.
     pose_source = localization_settings('amcl' if mapping else LaunchConfiguration('nav_pose').perform(context))
@@ -169,6 +180,8 @@ def generate_launch_description():
         DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('depth_layer', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('ekf', default_value='true', choices=['true', 'false']),
+        # Plan 32-C: the local controller. rpp is what the project drives with; dwb and mppi are for the comparison.
+        DeclareLaunchArgument('controller', default_value=DEFAULT_CONTROLLER, choices=list(CONTROLLERS)),
         # Plan 37-F: ekf = Nav2 steers by the EKF pose (the EKF publishes map -> odom, AMCL does not).
         DeclareLaunchArgument('nav_pose', default_value=DEFAULT_NAV_POSE, choices=list(NAV_POSE_CHOICES)),
         DeclareLaunchArgument('apriltag', default_value='true', choices=['true', 'false']),

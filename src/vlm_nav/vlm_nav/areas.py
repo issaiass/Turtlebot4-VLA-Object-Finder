@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from vlm_nav.controllers import cruise_speed
+
 CORNERS = ("x_min", "x_max", "y_min", "y_max")
 MAX_SLOW_MPS = 0.25  # the envelope's top speed: a slow area that allows more would do nothing
 CM_PER_M = 100
@@ -220,4 +222,4 @@ def add_filters(config, made):
 
 def cruise_mps(config):
     """The controller's cruise speed (m/s) from a Nav2 parameter dict."""
-    return float(config["controller_server"]["ros__parameters"]["FollowPath"]["desired_linear_vel"])
+    return cruise_speed(config["controller_server"]["ros__parameters"]["FollowPath"])

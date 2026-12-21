@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from vlm_nav.agent_actions import ACTIONS
+from vlm_nav.controllers import cruise_speed, turn_speed
 
 VERSION = 1
 REQUIRED_ACTIONS = frozenset({"look", "ask_user", "finish", "stop"})  # without these a mission cannot end safely
@@ -89,9 +90,14 @@ class Envelope:
 
         follow = ("controller_server", "ros__parameters", "FollowPath")
         smoother = ("velocity_smoother", "ros__parameters")
-        linear = {"desired_linear_vel": read(*follow, "desired_linear_vel")}
+        block = read(*follow)  # the controller (plan 32-C): its cruise and turning speed, whichever it is
+        try:
+            linear = {"FollowPath cruise speed": cruise_speed(block)}
+            turning = turn_speed(block)
+        except KeyError as error:
+            raise EnvelopeError(f"Nav2 setting not found: {error.args[0]}") from error
         angular = {
-            "rotate_to_heading_angular_vel": read(*follow, "rotate_to_heading_angular_vel"),
+            "FollowPath turning speed": turning,
             "max_rotational_vel": read("behavior_server", "ros__parameters", "max_rotational_vel"),
         }
         for bound in ("max_velocity", "min_velocity"):

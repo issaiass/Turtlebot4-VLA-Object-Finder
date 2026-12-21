@@ -7,6 +7,7 @@
 # KIDNAP_CODE=src/vlm_nav runs the probe on the mission code in that directory instead of the code built into the image.
 # PROBE=agent_arrival_probe.py runs that probe of this folder instead (sets: healthy standing driving, see its docstring).
 # VLM_SCAN_CHECK=0 starts the probe's gateway without the lidar check: the baseline of the arrival checks.
+# EXTRA_FILES="moving_obstacle_mover.py" copies those files of scripts/dev next to the probe in the container.
 # NAV_OVERLAY=src puts the vlm_nav package and the launch and config files of vlm_nav_bringup from that source tree over
 # the ones built into the image, BEFORE the stack starts (KIDNAP_CODE only reaches the probe). NAV_ARGS="nav_pose:=ekf"
 # is added to the navigation launch command (plan 37-F).
@@ -40,12 +41,15 @@ docker cp "$here/kidnapped_robot.py" "$name:/tmp/kidnapped_robot.py"
 if [ "$probe" != kidnapped_robot.py ]; then
   docker cp "$here/$probe" "$name:/tmp/$probe"
 fi
+for extra in ${EXTRA_FILES:-}; do  # more files of this folder for the probe, copied to /tmp (plan 32-C: the box mover)
+  docker cp "$here/$extra" "$name:/tmp/$extra"
+done
 docker exec "$name" mkdir /tmp/code
 if [ -n "${KIDNAP_CODE:-}" ]; then
   docker cp "$KIDNAP_CODE/vlm_nav" "$name:/tmp/code/vlm_nav"
 fi
 status=0
-docker exec -e REPEATS="${REPEATS:-1}" -e ONLY_MOVES="${ONLY_MOVES:-}" -e VLM_SCAN_CHECK="${VLM_SCAN_CHECK:-1}" \
+docker exec -e CONTROLLER="${CONTROLLER:-rpp}" -e REPEATS="${REPEATS:-1}" -e ONLY_MOVES="${ONLY_MOVES:-}" -e VLM_SCAN_CHECK="${VLM_SCAN_CHECK:-1}" \
   -e PROBE_FILE="$probe" "$name" /entrypoint.sh \
   bash -c 'PYTHONPATH=/tmp/code:$PYTHONPATH exec python3 -u "/tmp/$PROBE_FILE" run /tmp/trials.jsonl "$@"' \
   probe "$@" || status=$?

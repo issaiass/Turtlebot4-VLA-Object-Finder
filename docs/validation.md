@@ -2782,3 +2782,21 @@ on a correction of 0.5 m or more (5 of the 7 corrected drives at 0.6 and 1.0 m w
 AMCL jump. That rule was not changed.
 Not run: the 18-trial mission benchmark of epic 11 (the defaults of the launch changed in structure for 37-F, though not in
 behavior, and were checked only by the 18 healthy drives and the 12 stalled ones of [ekf_in_nav2.md](ekf_in_nav2.md)).
+
+## Nav2 local controllers compared (plan 32-C, 2026-12-20, simulation)
+
+Regulated Pure Pursuit (the default), DWB and MPPI on the same drives with the same speed and acceleration limits: 18 route
+drives, 3 crossings and 3 crossings with a walking box for each. Method, tables and limits:
+[controller_comparison.md](controller_comparison.md); recordings in `benchmark/controller-compare-2026-12-20/`.
+
+| | RPP | DWB | MPPI |
+|---|---|---|---|
+| Route drives: Nav2 success / within 0.25 m of the goal | 18 / 15 of 18 | 18 / 17 of 18 | 17 / 17 of 18 |
+| Route drives: mean time (s) | 26.7 | 32.5 | 26.6 |
+| Route drives: RMS linear acceleration (m/s^2) | 0.085 | 0.149 | 0.059 |
+| Route drives: turn reversals per drive | 1.3 | 10.3 | 1.5 |
+| Crossing with the box: reached the goal | 0 of 3 | 1 of 3 | 0 of 3 |
+
+RPP stays the default. MPPI is as fast and the smoothest but failed one route and timed out on one first goal (defaults, not
+tuned); DWB is slower and zigzags. The box scenario mostly tested the behavior tree: 6 of 9 drives were aborted about 1.7 m
+in, when the box was in front. Not run: the 18-trial mission benchmark of epic 11.

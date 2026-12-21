@@ -1,0 +1,534 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-21-00-27-13-903076-8950ac845249-328
+[INFO] [launch]: Default logging verbosity is set to INFO
+camera check passed
+[navigation.launch] camera check passed
+[INFO] [map_server-1]: process started with pid [342]
+[INFO] [costmap_filter_info_server-2]: process started with pid [343]
+[INFO] [map_server-3]: process started with pid [344]
+[INFO] [costmap_filter_info_server-4]: process started with pid [345]
+[INFO] [lifecycle_manager-5]: process started with pid [346]
+[INFO] [camera_check-6]: process started with pid [347]
+[INFO] [map_server-7]: process started with pid [348]
+[INFO] [amcl-8]: process started with pid [349]
+[INFO] [controller_server-9]: process started with pid [350]
+[INFO] [planner_server-10]: process started with pid [351]
+[INFO] [behavior_server-11]: process started with pid [352]
+[INFO] [bt_navigator-12]: process started with pid [353]
+[INFO] [velocity_smoother-13]: process started with pid [354]
+[INFO] [collision_monitor-14]: process started with pid [355]
+[INFO] [ekf_inputs-15]: process started with pid [356]
+[INFO] [ekf_node-16]: process started with pid [359]
+[INFO] [apriltag_node-17]: process started with pid [360]
+[INFO] [tag_localizer-18]: process started with pid [361]
+[INFO] [lifecycle_manager-19]: process started with pid [362]
+[INFO] [agent_bridge-20]: process started with pid [363]
+[INFO] [navigator-21]: process started with pid [364]
+[INFO] [web_bridge-22]: process started with pid [365]
+[costmap_filter_info_server-4] [INFO] [1797812838.990271004] [costmap_filter_info_server]: This is costmap filter info publisher
+[map_server-1] [INFO] [1797812839.065545897] [keepout_mask_server]: 
+[map_server-1] 	keepout_mask_server lifecycle node launched. 
+[map_server-1] 	Waiting on external lifecycle transitions to activate
+[map_server-1] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-1] [INFO] [1797812839.065639432] [keepout_mask_server]: Creating
+[bt_navigator-12] [INFO] [1797812839.085839436] [bt_navigator]: 
+[bt_navigator-12] 	bt_navigator lifecycle node launched. 
+[bt_navigator-12] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-12] [INFO] [1797812839.105234027] [bt_navigator]: Creating
+[velocity_smoother-13] [INFO] [1797812839.117902107] [velocity_smoother]: 
+[velocity_smoother-13] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-13] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[behavior_server-11] [INFO] [1797812839.168738182] [behavior_server]: 
+[behavior_server-11] 	behavior_server lifecycle node launched. 
+[behavior_server-11] 	Waiting on external lifecycle transitions to activate
+[behavior_server-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[costmap_filter_info_server-2] [INFO] [1797812839.169991371] [costmap_filter_info_server]: This is costmap filter info publisher
+[map_server-7] [INFO] [1797812839.186611078] [map_server]: 
+[map_server-7] 	map_server lifecycle node launched. 
+[map_server-7] 	Waiting on external lifecycle transitions to activate
+[map_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-7] [INFO] [1797812839.187392704] [map_server]: Creating
+[controller_server-9] [INFO] [1797812839.194525368] [controller_server]: 
+[controller_server-9] 	controller_server lifecycle node launched. 
+[controller_server-9] 	Waiting on external lifecycle transitions to activate
+[controller_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[costmap_filter_info_server-4] [INFO] [1797812839.200141528] [speed_filter_info_server]: 
+[costmap_filter_info_server-4] 	speed_filter_info_server lifecycle node launched. 
+[costmap_filter_info_server-4] 	Waiting on external lifecycle transitions to activate
+[costmap_filter_info_server-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-9] [INFO] [1797812839.209227075] [controller_server]: Creating controller server
+[lifecycle_manager-5] [INFO] [1797812839.248898902] [lifecycle_manager_costmap_filters]: Creating
+[collision_monitor-14] [INFO] [1797812839.284382186] [collision_monitor]: 
+[collision_monitor-14] 	collision_monitor lifecycle node launched. 
+[collision_monitor-14] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-14] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-10] [INFO] [1797812839.317701828] [planner_server]: 
+[planner_server-10] 	planner_server lifecycle node launched. 
+[planner_server-10] 	Waiting on external lifecycle transitions to activate
+[planner_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-19] [INFO] [1797812839.321242802] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-5] [INFO] [1797812839.323176130] [lifecycle_manager_costmap_filters]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[costmap_filter_info_server-2] [INFO] [1797812839.324294896] [keepout_filter_info_server]: 
+[costmap_filter_info_server-2] 	keepout_filter_info_server lifecycle node launched. 
+[costmap_filter_info_server-2] 	Waiting on external lifecycle transitions to activate
+[costmap_filter_info_server-2] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-10] [INFO] [1797812839.343948891] [planner_server]: Creating
+[map_server-3] [INFO] [1797812839.359116878] [speed_mask_server]: 
+[map_server-3] 	speed_mask_server lifecycle node launched. 
+[map_server-3] 	Waiting on external lifecycle transitions to activate
+[map_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-3] [INFO] [1797812839.359324967] [speed_mask_server]: Creating
+[lifecycle_manager-19] [INFO] [1797812839.385633156] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[amcl-8] [INFO] [1797812839.400022868] [amcl]: 
+[amcl-8] 	amcl lifecycle node launched. 
+[amcl-8] 	Waiting on external lifecycle transitions to activate
+[amcl-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[amcl-8] [INFO] [1797812839.463943478] [amcl]: Creating
+[lifecycle_manager-5] [INFO] [1797812839.468508690] [lifecycle_manager_costmap_filters]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-5] [INFO] [1797812839.468542058] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring keepout_mask_server[0m[0m
+[map_server-1] [INFO] [1797812839.475647164] [keepout_mask_server]: Configuring
+[map_server-1] [INFO] [1797812839.475700827] [map_io]: Loading yaml file: /tmp/areas_og_lblf5/keepout_mask.yaml
+[map_server-1] [INFO] [1797812839.475924302] [map_io]: resolution: 0.03
+[map_server-1] [INFO] [1797812839.475933776] [map_io]: origin[0]: -15.1
+[map_server-1] [INFO] [1797812839.475937155] [map_io]: origin[1]: -25
+[map_server-1] [INFO] [1797812839.475940657] [map_io]: origin[2]: 0
+[map_server-1] [INFO] [1797812839.475943665] [map_io]: free_thresh: 0.25
+[map_server-1] [INFO] [1797812839.475946332] [map_io]: occupied_thresh: 0.65
+[map_server-1] [INFO] [1797812839.475950482] [map_io]: mode: trinary
+[map_server-1] [INFO] [1797812839.475953588] [map_io]: negate: 0
+[map_server-1] [INFO] [1797812839.476124828] [map_io]: Loading image_file: /tmp/areas_og_lblf5/keepout_mask.pgm
+[controller_server-9] [INFO] [1797812839.607840808] [local_costmap.local_costmap]: 
+[controller_server-9] 	local_costmap lifecycle node launched. 
+[controller_server-9] 	Waiting on external lifecycle transitions to activate
+[controller_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-9] [INFO] [1797812839.610732262] [local_costmap.local_costmap]: Creating Costmap
+[planner_server-10] [INFO] [1797812839.632042254] [global_costmap.global_costmap]: 
+[planner_server-10] 	global_costmap lifecycle node launched. 
+[planner_server-10] 	Waiting on external lifecycle transitions to activate
+[planner_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-10] [INFO] [1797812839.637692811] [global_costmap.global_costmap]: Creating Costmap
+[lifecycle_manager-19] [INFO] [1797812839.649127588] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-19] [INFO] [1797812839.649167362] [lifecycle_manager_navigation]: [34m[1mConfiguring map_server[0m[0m
+[map_server-7] [INFO] [1797812839.652859110] [map_server]: Configuring
+[map_server-7] [INFO] [1797812839.652914639] [map_io]: Loading yaml file: /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.yaml
+[map_server-7] [INFO] [1797812839.654170409] [map_io]: resolution: 0.03
+[map_server-7] [INFO] [1797812839.654191582] [map_io]: origin[0]: -15.1
+[map_server-7] [INFO] [1797812839.654195107] [map_io]: origin[1]: -25
+[map_server-7] [INFO] [1797812839.654199011] [map_io]: origin[2]: 0
+[map_server-7] [INFO] [1797812839.654202058] [map_io]: free_thresh: 0.1
+[map_server-7] [INFO] [1797812839.654204786] [map_io]: occupied_thresh: 0.65
+[map_server-7] [INFO] [1797812839.654209762] [map_io]: mode: trinary
+[map_server-7] [INFO] [1797812839.654213237] [map_io]: negate: 0
+[map_server-7] [INFO] [1797812839.654369928] [map_io]: Loading image_file: /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.pgm
+[map_server-1] [INFO] [1797812839.753132732] [map_io]: Read map /tmp/areas_og_lblf5/keepout_mask.pgm: 1006 X 1674 map @ 0.03 m/cell
+[map_server-7] [INFO] [1797812839.763800879] [map_io]: Read map /ws/install/vlm_nav_sim/share/vlm_nav_sim/maps/warehouse.pgm: 1006 X 1674 map @ 0.03 m/cell
+[lifecycle_manager-5] [INFO] [1797812839.792117148] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring keepout_filter_info_server[0m[0m
+[costmap_filter_info_server-2] [INFO] [1797812839.793556961] [keepout_filter_info_server]: Configuring
+[lifecycle_manager-19] [INFO] [1797812839.838800176] [lifecycle_manager_navigation]: [34m[1mConfiguring amcl[0m[0m
+[amcl-8] [INFO] [1797812839.846573024] [amcl]: Configuring
+[amcl-8] [INFO] [1797812839.846652756] [amcl]: initTransforms
+[lifecycle_manager-5] [INFO] [1797812839.856523335] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring speed_mask_server[0m[0m
+[map_server-3] [INFO] [1797812839.856906302] [speed_mask_server]: Configuring
+[map_server-3] [INFO] [1797812839.856951788] [map_io]: Loading yaml file: /tmp/areas_og_lblf5/speed_mask.yaml
+[map_server-3] [INFO] [1797812839.858107622] [map_io]: resolution: 0.03
+[map_server-3] [INFO] [1797812839.858124810] [map_io]: origin[0]: -15.1
+[map_server-3] [INFO] [1797812839.858128258] [map_io]: origin[1]: -25
+[map_server-3] [INFO] [1797812839.858131973] [map_io]: origin[2]: 0
+[map_server-3] [INFO] [1797812839.858134879] [map_io]: free_thresh: 0.25
+[map_server-3] [INFO] [1797812839.858137450] [map_io]: occupied_thresh: 0.65
+[map_server-3] [INFO] [1797812839.858141927] [map_io]: mode: raw
+[map_server-3] [INFO] [1797812839.858145160] [map_io]: negate: 0
+[map_server-3] [INFO] [1797812839.858298119] [map_io]: Loading image_file: /tmp/areas_og_lblf5/speed_mask.pgm
+[amcl-8] [INFO] [1797812839.907539502] [amcl]: initPubSub
+[map_server-3] [INFO] [1797812839.945566950] [map_io]: Read map /tmp/areas_og_lblf5/speed_mask.pgm: 1006 X 1674 map @ 0.03 m/cell
+[amcl-8] [INFO] [1797812839.983175396] [amcl]: Subscribed to map topic.
+[lifecycle_manager-5] [INFO] [1797812840.009814751] [lifecycle_manager_costmap_filters]: [34m[1mConfiguring speed_filter_info_server[0m[0m
+[costmap_filter_info_server-4] [INFO] [1797812840.010553590] [speed_filter_info_server]: Configuring
+[lifecycle_manager-19] [INFO] [1797812840.021082188] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-9] [INFO] [1797812840.022299047] [controller_server]: Configuring controller interface
+[controller_server-9] [INFO] [1797812840.022318599] [controller_server]: getting progress checker plugins..
+[controller_server-9] [INFO] [1797812840.025292612] [controller_server]: getting goal checker plugins..
+[controller_server-9] [INFO] [1797812840.027166304] [controller_server]: Controller frequency set to 10.0000Hz
+[controller_server-9] [INFO] [1797812840.027329296] [local_costmap.local_costmap]: Configuring
+[lifecycle_manager-5] [INFO] [1797812840.079180272] [lifecycle_manager_costmap_filters]: [34m[1mActivating keepout_mask_server[0m[0m
+[map_server-1] [INFO] [1797812840.079902247] [keepout_mask_server]: Activating
+[map_server-1] [INFO] [1797812840.091132261] [keepout_mask_server]: Creating bond (keepout_mask_server) to lifecycle manager.
+[controller_server-9] [INFO] [1797812840.128870608] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-9] [INFO] [1797812840.150213861] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-9] [INFO] [1797812840.168748961] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-9] [INFO] [1797812840.168781730] [local_costmap.local_costmap]: Using plugin "depth_layer"
+[controller_server-9] [INFO] [1797812840.215889264] [local_costmap.local_costmap]: Initialized plugin "depth_layer"
+[controller_server-9] [INFO] [1797812840.215923315] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[lifecycle_manager-5] [INFO] [1797812840.222161954] [lifecycle_manager_costmap_filters]: Server keepout_mask_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797812840.222199395] [lifecycle_manager_costmap_filters]: [34m[1mActivating keepout_filter_info_server[0m[0m
+[costmap_filter_info_server-2] [INFO] [1797812840.223850630] [keepout_filter_info_server]: Activating
+[costmap_filter_info_server-2] [INFO] [1797812840.223934789] [keepout_filter_info_server]: Creating bond (keepout_filter_info_server) to lifecycle manager.
+[controller_server-9] [INFO] [1797812840.224787272] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-9] [INFO] [1797812840.224814128] [local_costmap.local_costmap]: Using plugin "keepout_filter"
+[controller_server-9] [INFO] [1797812840.270574224] [local_costmap.local_costmap]: Initialized plugin "keepout_filter"
+[controller_server-9] [INFO] [1797812840.270613430] [local_costmap.local_costmap]: Using plugin "speed_filter"
+[controller_server-9] [INFO] [1797812840.274867445] [local_costmap.local_costmap]: Initialized plugin "speed_filter"
+[lifecycle_manager-5] [INFO] [1797812840.336119926] [lifecycle_manager_costmap_filters]: Server keepout_filter_info_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797812840.336155075] [lifecycle_manager_costmap_filters]: [34m[1mActivating speed_mask_server[0m[0m
+[map_server-3] [INFO] [1797812840.338070282] [speed_mask_server]: Activating
+[map_server-3] [INFO] [1797812840.344234675] [speed_mask_server]: Creating bond (speed_mask_server) to lifecycle manager.
+[controller_server-9] [INFO] [1797812840.354327374] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-9] [INFO] [1797812840.356578978] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-9] [INFO] [1797812840.359298642] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-9] [INFO] [1797812840.361033711] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-9] [INFO] [1797812840.367053708] [controller_server]: Created controller : FollowPath of type dwb_core::DWBLocalPlanner
+[controller_server-9] [INFO] [1797812840.376115282] [controller_server]: Setting transform_tolerance to 0.200000
+[controller_server-9] [INFO] [1797812840.422011145] [controller_server]: Using critic "RotateToGoal" (dwb_critics::RotateToGoalCritic)
+[controller_server-9] [INFO] [1797812840.426891328] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.427053009] [controller_server]: Using critic "Oscillation" (dwb_critics::OscillationCritic)
+[controller_server-9] [INFO] [1797812840.432917787] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.433145434] [controller_server]: Using critic "BaseObstacle" (dwb_critics::BaseObstacleCritic)
+[controller_server-9] [INFO] [1797812840.433361789] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.433473859] [controller_server]: Using critic "GoalAlign" (dwb_critics::GoalAlignCritic)
+[controller_server-9] [INFO] [1797812840.433809930] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.442132529] [controller_server]: Using critic "PathAlign" (dwb_critics::PathAlignCritic)
+[controller_server-9] [INFO] [1797812840.446347969] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.446514976] [controller_server]: Using critic "PathDist" (dwb_critics::PathDistCritic)
+[controller_server-9] [INFO] [1797812840.446739160] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.446850449] [controller_server]: Using critic "GoalDist" (dwb_critics::GoalDistCritic)
+[controller_server-9] [INFO] [1797812840.447088306] [controller_server]: Critic plugin initialized
+[controller_server-9] [INFO] [1797812840.447103266] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-5] [INFO] [1797812840.457436374] [lifecycle_manager_costmap_filters]: Server speed_mask_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797812840.457473420] [lifecycle_manager_costmap_filters]: [34m[1mActivating speed_filter_info_server[0m[0m
+[costmap_filter_info_server-4] [INFO] [1797812840.459380889] [speed_filter_info_server]: Activating
+[costmap_filter_info_server-4] [INFO] [1797812840.459481705] [speed_filter_info_server]: Creating bond (speed_filter_info_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812840.477541058] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-10] [INFO] [1797812840.477781251] [planner_server]: Configuring
+[planner_server-10] [INFO] [1797812840.477806747] [global_costmap.global_costmap]: Configuring
+[planner_server-10] [INFO] [1797812840.516556665] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-10] [INFO] [1797812840.542718354] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-10] [INFO] [1797812840.556351792] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-10] [INFO] [1797812840.556382681] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-10] [INFO] [1797812840.562165513] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-10] [INFO] [1797812840.581868845] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-10] [INFO] [1797812840.581902043] [global_costmap.global_costmap]: Using plugin "depth_layer"
+[lifecycle_manager-5] [INFO] [1797812840.587415691] [lifecycle_manager_costmap_filters]: Server speed_filter_info_server connected with bond.
+[lifecycle_manager-5] [INFO] [1797812840.587452668] [lifecycle_manager_costmap_filters]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-5] [INFO] [1797812840.587460794] [lifecycle_manager_costmap_filters]: [34m[1mCreating bond timer...[0m[0m
+[planner_server-10] [INFO] [1797812840.594056298] [global_costmap.global_costmap]: Initialized plugin "depth_layer"
+[planner_server-10] [INFO] [1797812840.594085522] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-10] [INFO] [1797812840.598580479] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-10] [INFO] [1797812840.598615227] [global_costmap.global_costmap]: Using plugin "keepout_filter"
+[planner_server-10] [INFO] [1797812840.607584771] [global_costmap.global_costmap]: Initialized plugin "keepout_filter"
+[planner_server-10] [INFO] [1797812840.760017884] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-10] [INFO] [1797812840.760053865] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-10] [INFO] [1797812840.768106341] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-19] [INFO] [1797812840.831686526] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-11] [INFO] [1797812840.833039757] [behavior_server]: Configuring
+[behavior_server-11] [INFO] [1797812840.856936203] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-11] [INFO] [1797812840.863508196] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-11] [INFO] [1797812840.868985955] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[behavior_server-11] [INFO] [1797812840.874141207] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[behavior_server-11] [INFO] [1797812840.883815674] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-11] [INFO] [1797812840.904212458] [behavior_server]: Configuring spin
+[behavior_server-11] [INFO] [1797812840.923346687] [behavior_server]: Configuring backup
+[behavior_server-11] [INFO] [1797812840.939004392] [behavior_server]: Configuring drive_on_heading
+[behavior_server-11] [INFO] [1797812840.951387137] [behavior_server]: Configuring assisted_teleop
+[behavior_server-11] [INFO] [1797812840.968989473] [behavior_server]: Configuring wait
+[lifecycle_manager-19] [INFO] [1797812840.986167393] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-12] [INFO] [1797812840.986599690] [bt_navigator]: Configuring
+[bt_navigator-12] [INFO] [1797812841.008254163] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[lifecycle_manager-19] [INFO] [1797812841.297567110] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[velocity_smoother-13] [INFO] [1797812841.299939285] [velocity_smoother]: Configuring velocity smoother
+[lifecycle_manager-19] [INFO] [1797812841.325383885] [lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-14] [INFO] [1797812841.327321321] [collision_monitor]: Configuring
+[collision_monitor-14] [INFO] [1797812841.400891528] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-14] [INFO] [1797812841.430208378] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-14] [INFO] [1797812841.435979621] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[collision_monitor-14] [INFO] [1797812841.440707343] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on /local_costmap/published_footprint topic
+[lifecycle_manager-19] [INFO] [1797812841.487763881] [lifecycle_manager_navigation]: [34m[1mActivating map_server[0m[0m
+[map_server-7] [INFO] [1797812841.488215882] [map_server]: Activating
+[map_server-7] [INFO] [1797812841.491651941] [map_server]: Creating bond (map_server) to lifecycle manager.
+[amcl-8] [INFO] [1797812841.509621708] [amcl]: Message Filter dropping message: frame 'rplidar_link' at time 47.202 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[planner_server-10] [INFO] [1797812841.533346761] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 1006 X 1674 at 0.030000 m/pix
+[amcl-8] [INFO] [1797812841.540791474] [amcl]: Received a 1006 X 1674 map @ 0.030 m/pix
+[lifecycle_manager-19] [INFO] [1797812841.611522547] [lifecycle_manager_navigation]: Server map_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797812841.611564645] [lifecycle_manager_navigation]: [34m[1mActivating amcl[0m[0m
+[amcl-8] [INFO] [1797812841.611928634] [amcl]: Activating
+[amcl-8] [INFO] [1797812841.611957709] [amcl]: initialPoseReceived
+[amcl-8] [INFO] [1797812841.612021781] [amcl]: Setting pose (48.315000): -3.000 -1.000 0.000
+[amcl-8] [INFO] [1797812841.612143852] [amcl]: Creating bond (amcl) to lifecycle manager.
+[web_bridge-22] [INFO] [1797812841.692441020] [vlm_web]: Browser UI: http://127.0.0.1:8000
+[navigator-21] [INFO] [1797812841.693761678] [vlm_navigator]: VLM navigator started; readiness is checked before each goal.
+[lifecycle_manager-19] [INFO] [1797812841.720522760] [lifecycle_manager_navigation]: Server amcl connected with bond.
+[lifecycle_manager-19] [INFO] [1797812841.720564087] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-9] [INFO] [1797812841.720969865] [controller_server]: Activating
+[controller_server-9] [INFO] [1797812841.720997011] [local_costmap.local_costmap]: Activating
+[controller_server-9] [INFO] [1797812841.721003383] [local_costmap.local_costmap]: Checking transform
+[controller_server-9] [INFO] [1797812841.721109605] [local_costmap.local_costmap]: start
+[controller_server-9] [INFO] [1797812841.725338237] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812841.730728931] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797812841.739360949] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812841.739404169] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797812841.757221115] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797812841.757253933] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797812841.757264380] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[amcl-8] [INFO] [1797812841.760643005] [amcl]: createLaserObject
+[controller_server-9] [INFO] [1797812841.799191596] [local_costmap.local_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[controller_server-9] [INFO] [1797812841.858603948] [local_costmap.local_costmap]: SpeedFilter: Received filter mask from /speed_mask topic.
+[controller_server-9] [ERROR] [1797812842.166436744] [local_costmap.local_costmap]: KeepoutFilter: Failed to get costmap frame (odom) transformation to mask frame (map) with error: "map" passed to lookupTransform argument target_frame does not exist. 
+[controller_server-9] [ERROR] [1797812842.268384917] [local_costmap.local_costmap]: CostmapFilter: failed to get costmap frame (odom) transformation to mask frame (map) with error: Lookup would require extrapolation into the past.  Requested time 48.849000 but the earliest data is at time 49.402000, when looking up transform from frame [odom] to frame [map]
+[controller_server-9] [INFO] [1797812842.286760133] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812842.400037612] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797812842.400077460] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-10] [INFO] [1797812842.401458303] [planner_server]: Activating
+[planner_server-10] [INFO] [1797812842.401499590] [global_costmap.global_costmap]: Activating
+[planner_server-10] [INFO] [1797812842.401508335] [global_costmap.global_costmap]: Checking transform
+[planner_server-10] [INFO] [1797812842.401569105] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 49.062000 but the earliest data is at time 49.402000, when looking up transform from frame [base_link] to frame [map]
+[controller_server-9] [ERROR] [1797812842.493414120] [local_costmap.local_costmap]: CostmapFilter: failed to get costmap frame (odom) transformation to mask frame (map) with error: Lookup would require extrapolation into the past.  Requested time 49.068000 but the earliest data is at time 49.402000, when looking up transform from frame [odom] to frame [map]
+[planner_server-10] [INFO] [1797812842.902004320] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 49.368000 but the earliest data is at time 49.402000, when looking up transform from frame [base_link] to frame [map]
+[controller_server-9] [ERROR] [1797812842.970146427] [local_costmap.local_costmap]: CostmapFilter: failed to get costmap frame (odom) transformation to mask frame (map) with error: Lookup would require extrapolation into the past.  Requested time 49.356000 but the earliest data is at time 49.402000, when looking up transform from frame [odom] to frame [map]
+[agent_bridge-20] Agent bridge listening on 127.0.0.1:8091
+[planner_server-10] [INFO] [1797812843.401665807] [global_costmap.global_costmap]: start
+[planner_server-10] [INFO] [1797812843.403775599] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812843.418740671] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812843.418774000] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812843.445170721] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[agent_bridge-20] [INFO] [1797812843.626935331] [vlm_agent_bridge]: lidar yaw on the robot: 90 degrees
+[planner_server-10] [WARN] [1797812843.736299908] [global_costmap.global_costmap]: depth_layer: no usable depth image for 3 s; low obstacles are not being updated
+[planner_server-10] [INFO] [1797812843.858537891] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-10] [INFO] [1797812843.863012756] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812843.974739686] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797812843.974853922] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-11] [INFO] [1797812843.975265922] [behavior_server]: Activating
+[behavior_server-11] [INFO] [1797812843.975286068] [behavior_server]: Activating spin
+[behavior_server-11] [INFO] [1797812843.975294975] [behavior_server]: Activating backup
+[behavior_server-11] [INFO] [1797812843.975301306] [behavior_server]: Activating drive_on_heading
+[behavior_server-11] [INFO] [1797812843.975307622] [behavior_server]: Activating assisted_teleop
+[behavior_server-11] [INFO] [1797812843.975312948] [behavior_server]: Activating wait
+[behavior_server-11] [INFO] [1797812843.975322833] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812844.096993410] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-19] [INFO] [1797812844.097033478] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-12] [INFO] [1797812844.097902539] [bt_navigator]: Activating
+[bt_navigator-12] [INFO] [1797812844.205870024] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812844.314512833] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-19] [INFO] [1797812844.314547951] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[velocity_smoother-13] [INFO] [1797812844.314885169] [velocity_smoother]: Activating
+[velocity_smoother-13] [INFO] [1797812844.314940509] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812844.432519071] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-19] [INFO] [1797812844.432555166] [lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-14] [INFO] [1797812844.432835529] [collision_monitor]: Activating
+[collision_monitor-14] [INFO] [1797812844.432865316] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-19] [INFO] [1797812844.554442824] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[lifecycle_manager-19] [INFO] [1797812844.554481858] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-19] [INFO] [1797812844.554489118] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[controller_server-9] [WARN] [1797812872.721581845] [local_costmap.local_costmap]: depth_layer: no usable depth image for 2 s; low obstacles are not being updated
+[amcl-8] [INFO] [1797812914.468478085] [amcl]: initialPoseReceived
+[amcl-8] [WARN] [1797812914.468560848] [amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 117.285000 but the latest data is at time 117.249000, when looking up transform from frame [base_link] to frame [odom])
+[amcl-8] [INFO] [1797812914.468574700] [amcl]: Setting pose (117.285000): -3.000 -1.000 1.571
+[controller_server-9] [INFO] [1797812915.969775300] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[amcl-8] [INFO] [1797812915.969964995] [amcl]: Requesting no-motion update
+[planner_server-10] [INFO] [1797812915.973777577] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812915.979873921] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812915.981710548] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812915.999225456] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812915.999258053] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797812916.000624404] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797812916.006587123] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812916.006620252] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797812916.015289970] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797812916.015320304] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797812916.015330825] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812916.057648715] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797812916.060231962] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797812916.075454547] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[bt_navigator-12] [INFO] [1797812918.971321014] [bt_navigator]: Begin navigating from current location (-3.01, -0.99) to (1.00, 0.00)
+[controller_server-9] [INFO] [1797812919.015995054] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-9] [WARN] [1797812919.016035769] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-9] [WARN] [1797812919.016047532] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[controller_server-9] [INFO] [1797812920.117668928] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812921.116240727] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812922.216841062] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812923.216241921] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812924.316245702] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812925.320020170] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812926.316508420] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812927.420160579] [controller_server]: Passing new path to controller.
+[apriltag_node-17] [WARN] [1797812927.854242948] [apriltag]: [image_transport] Topics '/camera/color/image_raw' and '/camera/color/camera_info' do not appear to be synchronized. In the last 10s:
+[apriltag_node-17] 	Image messages received:      0
+[apriltag_node-17] 	CameraInfo messages received: 1
+[apriltag_node-17] 	Synchronized pairs:           0
+[controller_server-9] [INFO] [1797812928.416245041] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812929.416433142] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797812930.473542093] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 19.6078 Hz
+[controller_server-9] [INFO] [1797812930.516579951] [controller_server]: Passing new path to controller.
+[collision_monitor-14] [INFO] [1797812931.036246631] [collision_monitor]: Robot to approach for 1.200000 seconds away from collision
+[controller_server-9] [INFO] [1797812931.616270377] [controller_server]: Passing new path to controller.
+[collision_monitor-14] [INFO] [1797812932.237671679] [collision_monitor]: Robot to continue normal operation
+[controller_server-9] [INFO] [1797812932.616239399] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812933.616239153] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812934.717502168] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812935.716238846] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812936.816276631] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812937.816242930] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812938.916263967] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812939.916315675] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812940.916244552] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812942.016824769] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812943.016450535] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812944.116558255] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812945.116242729] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812946.216286521] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812947.216240368] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812948.216239524] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812949.316241710] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812950.316391176] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812951.417408691] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812952.416291600] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812953.416918685] [controller_server]: Passing new path to controller.
+[controller_server-9] [INFO] [1797812954.516242525] [controller_server]: Passing new path to controller.
+[planner_server-10] [WARN] [1797812955.497014206] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812955.497083933] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812955.509416588] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812955.518410659] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812955.531482720] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812955.531524023] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812955.572316973] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [ERROR] [1797812955.916323963] [controller_server]: Failed to make progress
+[controller_server-9] [WARN] [1797812955.916599742] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797812955.929530864] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797812955.938004293] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [WARN] [1797812955.950517532] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812955.950569349] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797812955.957062920] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797812955.960437207] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812955.967212465] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [INFO] [1797812955.962019862] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-9] [ERROR] [1797812955.968347973] [controller_server]: Path is empty.
+[controller_server-9] [WARN] [1797812955.971967813] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797812955.973226019] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797812955.977457110] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812955.983751817] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[planner_server-10] [INFO] [1797812955.989618630] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[controller_server-9] [INFO] [1797812955.991699382] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812955.991859377] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812956.000073234] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812956.000927169] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797812956.000970662] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797812956.000978833] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797812956.011155149] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [INFO] [1797812956.015832724] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812956.015868324] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797812956.043845729] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812956.067472603] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812956.209339891] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812956.209395357] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812956.232410656] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812956.241823936] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812956.258008312] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812956.258040491] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812956.284293595] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812956.598105245] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812956.598154355] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812956.609681237] [behavior_server]: Running spin
+[behavior_server-11] [INFO] [1797812956.610251225] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-11] [WARN] [1797812956.712370218] [behavior_server]: Collision Ahead - Exiting Spin
+[behavior_server-11] [WARN] [1797812956.712403042] [behavior_server]: spin failed
+[behavior_server-11] [WARN] [1797812956.712413635] [behavior_server]: [spin] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812956.735461712] [behavior_server]: Running wait
+[behavior_server-11] [INFO] [1797812962.335638550] [behavior_server]: wait completed successfully
+[planner_server-10] [WARN] [1797812962.356022058] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812962.356076904] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812962.369256849] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812962.377069373] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812962.391413583] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812962.391450685] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812962.439030632] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812962.582043367] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812962.582097845] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812962.599998573] [behavior_server]: Running backup
+[behavior_server-11] [WARN] [1797812962.600282013] [behavior_server]: Collision Ahead - Exiting DriveOnHeading
+[behavior_server-11] [WARN] [1797812962.600299151] [behavior_server]: backup failed
+[behavior_server-11] [WARN] [1797812962.600306445] [behavior_server]: [backup] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797812962.609244207] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797812962.615706666] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812962.630446256] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[controller_server-9] [INFO] [1797812962.638382888] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812962.638417169] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812962.639930520] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[controller_server-9] [INFO] [1797812962.642430114] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797812962.642461084] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797812962.642471588] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812962.649188717] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [WARN] [1797812962.651451900] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [INFO] [1797812962.670316002] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812962.670354379] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797812962.706882391] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812962.717911630] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812962.919387266] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812962.919444819] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812962.930851155] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812962.935605745] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812962.948078606] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812962.948142153] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812962.963062274] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812963.250913925] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812963.250964880] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812963.270433997] [behavior_server]: Running spin
+[behavior_server-11] [INFO] [1797812963.270938122] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-11] [WARN] [1797812963.471246711] [behavior_server]: Collision Ahead - Exiting Spin
+[behavior_server-11] [WARN] [1797812963.471274288] [behavior_server]: spin failed
+[behavior_server-11] [WARN] [1797812963.471281188] [behavior_server]: [spin] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812963.489224272] [behavior_server]: Running wait
+[behavior_server-11] [INFO] [1797812968.989410272] [behavior_server]: wait completed successfully
+[planner_server-10] [WARN] [1797812969.031760167] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812969.032122012] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812969.049251272] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812969.061122361] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812969.075603298] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812969.075636222] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812969.115285746] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812969.236349973] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812969.236401127] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812969.269245162] [behavior_server]: Running backup
+[behavior_server-11] [WARN] [1797812969.269407578] [behavior_server]: Collision Ahead - Exiting DriveOnHeading
+[behavior_server-11] [WARN] [1797812969.269425284] [behavior_server]: backup failed
+[behavior_server-11] [WARN] [1797812969.269431346] [behavior_server]: [backup] [ActionServer] Aborting handle.
+[controller_server-9] [INFO] [1797812969.289471083] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[controller_server-9] [INFO] [1797812969.308436253] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812969.315569305] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/costmap_filter_info_speed" topic for filter info...
+[planner_server-10] [INFO] [1797812969.321774512] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[controller_server-9] [INFO] [1797812969.328676271] [local_costmap.local_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[controller_server-9] [INFO] [1797812969.328708005] [local_costmap.local_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812969.332890630] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[controller_server-9] [INFO] [1797812969.337084910] [local_costmap.local_costmap]: SpeedFilter: Received filter info from /costmap_filter_info_speed topic.
+[controller_server-9] [INFO] [1797812969.337115196] [local_costmap.local_costmap]: SpeedFilter: Using absolute speed_limit = 0.000000 + filter_mask_data * 0.010000
+[controller_server-9] [INFO] [1797812969.337123498] [local_costmap.local_costmap]: SpeedFilter: Subscribing to "/speed_mask" topic for filter mask...
+[planner_server-10] [INFO] [1797812969.354110006] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812969.357443684] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[controller_server-9] [WARN] [1797812969.376121663] [local_costmap.local_costmap]: SpeedFilter: New filter mask arrived from /speed_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812969.377039852] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[controller_server-9] [WARN] [1797812969.382505186] [local_costmap.local_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812969.545158259] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812969.545210389] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812969.559356535] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812969.563531239] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812969.575542530] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812969.575576385] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812969.588237374] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812969.911932486] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812969.912284956] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812969.932072662] [behavior_server]: Running spin
+[behavior_server-11] [INFO] [1797812969.932139915] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-11] [WARN] [1797812970.133190354] [behavior_server]: Collision Ahead - Exiting Spin
+[behavior_server-11] [WARN] [1797812970.133218350] [behavior_server]: spin failed
+[behavior_server-11] [WARN] [1797812970.133226596] [behavior_server]: [spin] [ActionServer] Aborting handle.
+[behavior_server-11] [INFO] [1797812970.149701638] [behavior_server]: Running wait
+[behavior_server-11] [INFO] [1797812975.650527606] [behavior_server]: wait completed successfully
+[planner_server-10] [WARN] [1797812975.677559365] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812975.677611063] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-10] [INFO] [1797812975.689232166] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-10] [INFO] [1797812975.701242295] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info_keepout" topic for filter info...
+[planner_server-10] [INFO] [1797812975.719708319] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info_keepout topic.
+[planner_server-10] [INFO] [1797812975.719746138] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-10] [WARN] [1797812975.781580743] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-10] [WARN] [1797812975.941172253] [planner_server]: GridBased plugin failed to plan from (-1.70, -0.09) to (1.00, 0.00): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-10] [WARN] [1797812975.941240565] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-12] [WARN] [1797812975.968981326] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-12] [ERROR] [1797812975.969552189] [bt_navigator]: Goal failed
