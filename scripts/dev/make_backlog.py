@@ -203,6 +203,7 @@ stories = {
     "39": ("Browser end-to-end tests", "a developer, I want the page tested in a real browser"),
     "40": ("OpenAPI description", "a reviewer, I want the gateway routes described in one file"),
     "41": ("TypeScript operator page", "a developer, I want typed page code that is checked before it runs"),
+    "42": ("The 18-trial benchmark on the current code", "an owner, I want the benchmark to pass on what ships"),
 }
 
 
@@ -229,7 +230,7 @@ E(
 
 
 def parse_plan(plan):
-    """Epics 20 to 41, read from the task tables of the plan. [(id, name, story, rows)]"""
+    """Epics 20 to 42, read from the task tables of the plan. [(id, name, story, rows)]"""
     rows = {k: [] for k in stories}
     sec = group = None
     heads = []  # later options that have no task table
@@ -279,7 +280,7 @@ def build(plan):
         "# Backlog by status",
         "",
         "Made by `scripts/dev/make_backlog.py`; [plan.md](plan.md) stays the source of truth.",
-        "Epics 20 to 41 are read from the task tables of the plan, so their status follows it.",
+        "Epics 20 to 42 are read from the task tables of the plan, so their status follows it.",
         "Epics 1 to 12, R and 19, and every user story, are written in the script, because the plan does",
         "not hold them as tables: edit them there. A test (`test_backlog.py`) fails when this file differs",
         "from what the script makes from the plan, so run `python3 scripts/dev/make_backlog.py` after a",

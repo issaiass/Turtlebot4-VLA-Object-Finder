@@ -62,6 +62,12 @@ The 27 are the 9 controls and 18 drives to six other goals, three times each. Th
 
 - **It costs false pauses:** 2 of the 24 untouched drives that reached the check. The limits were not tuned further,
   because that would be fitting them to the trials that measure them.
+- **In the 18-trial benchmark it is the leading suspect for 11 of 18 passing** (2026-12-21,
+  [README](../README.md#run-of-2026-12-21-the-18-trials-on-the-current-code-11-of-18)): 5 of the 7 failed missions were
+  paused with "the lidar does not match the map" (52 to 54% against the 55% limit), and at the dock the check itself
+  answered 52%. The 2 of 24 false pauses above were measured on a route with nothing but the walls; the benchmark scene
+  has six objects and two tag boards that are not on the map. The check was not switched off for a comparison run, so the
+  share it explains is not measured. The limit is the owner's to change.
 - **It stops more than strictly needed.** After a 0.5 m move AMCL often recovers by itself; 7 of those 9 now pause.
 - It detects, it does not recover. A person still has to tell the robot where it is, or a tag has to.
 - Simulation, one map, a clean lidar. The limits must be measured again on the real robot and on any other map. A place

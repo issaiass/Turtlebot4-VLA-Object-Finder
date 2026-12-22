@@ -2780,7 +2780,7 @@ wrong the robot never saw the tag in range and nothing was corrected (why was no
 was not reached). And the localization monitor stops the mission
 on a correction of 0.5 m or more (5 of the 7 corrected drives at 0.6 and 1.0 m wrong): it takes the correction for an
 AMCL jump. That rule was not changed.
-Not run: the 18-trial mission benchmark of epic 11 (the defaults of the launch changed in structure for 37-F, though not in
+Not run at the time (run later, 2026-12-21: 11 of 18, see the last section): the 18-trial mission benchmark of epic 11 (the defaults of the launch changed in structure for 37-F, though not in
 behavior, and were checked only by the 18 healthy drives and the 12 stalled ones of [ekf_in_nav2.md](ekf_in_nav2.md)).
 
 ## Nav2 local controllers compared (plan 32-C, 2026-12-20, simulation)
@@ -2799,4 +2799,49 @@ drives, 3 crossings and 3 crossings with a walking box for each. Method, tables 
 
 RPP stays the default. MPPI is as fast and the smoothest but failed one route and timed out on one first goal (defaults, not
 tuned); DWB is slower and zigzags. The box scenario mostly tested the behavior tree: 6 of 9 drives were aborted about 1.7 m
-in, when the box was in front. Not run: the 18-trial mission benchmark of epic 11.
+in, when the box was in front. Not run at the time (run later, 2026-12-21: 11 of 18, see the last section): the 18-trial mission benchmark of epic 11.
+
+## The 18-trial mission benchmark on the current code (2026-12-21, simulation): 11 of 18
+
+Six scenarios, 3 trials each, through the gateway (`scripts/runtime/benchmark_live.py --host https://192.168.1.185:8443
+--trials 3`), `main` at `fea3e0a` with the ROS image rebuilt that day and every default as shipped (`VLM_SCAN_CHECK=1`,
+`LANDMARK_STORE=0`, `nav_pose` amcl, controller rpp). Pass rule as before: the stored position within 0.5 m of the truth.
+Data: `benchmark/mission-18-2026-12-21/` (result file, rendered report, one debug bundle per mission). Story and
+limits: [README, run of 2026-12-21](../README.md#run-of-2026-12-21-the-18-trials-on-the-current-code-11-of-18).
+
+| Scenario | 2026-12-07 | 2026-12-21 | Position error (m), 2026-12-21 |
+|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 3 of 3 | 0.39, 0.27, 0.32 |
+| woman-sitting-on-chair | 3 of 3 | 3 of 3 | 0.28, 0.30, 0.28 |
+| orange-cone-mid | 3 of 3 | **0 of 3** | - |
+| yellow-box-far | 3 of 3 | 2 of 3 | 0.28, 0.32 |
+| green-crate-remote | 3 of 3 | 2 of 3 | 0.40, 0.39 |
+| red-chair-second-layout | 3 of 3 | 1 of 3 | 0.22 |
+
+The 7 failures, from the mission journals (mission ids are in the result file):
+
+| Mission | What ended it | Refused drive |
+|---|---|---|
+| orange cone 1 | stop after the third look | "viewpoint unreachable: the lidar does not match the map" |
+| orange cone 2 | stop after the second look | the same |
+| orange cone 3 | stop after the first look | none |
+| yellow box 3 | stop after a search step | the same |
+| green crate 2 | stored at 0.39 m, stop on the drive home | "navigation failed: the lidar does not match the map ... 54%" |
+| red chair 2 | stored at 0.22 m, stop on the drive home, then the lease ran out | "navigation failed" |
+| red chair 3 | stop on the drive home | "navigation failed: the lidar does not match the map ... 52%" |
+
+Findings and limits:
+
+- Five of seven cite the lidar-versus-map check of [scan_map_check.md](scan_map_check.md). At the dock the check answers 52%
+  against its 55% limit, with and without tag board 0 (checked on the running stack). It was not switched off for a
+  comparison run: the safety check stays on until the owner decides, so the share it explains is unmeasured.
+- Two failures have no such message (red chair 2, orange cone 3). Cone 3 stopped after the first look, with a tag
+  correction of 0.29 m applied just before; not examined further.
+- Not run with the previous images: the last full pass was 2026-12-07 and the images on the machine date from 2026-12-10
+  (before the tag boards), so no run separates this week's merges from earlier changes.
+- A first attempt was stopped after one failed trial (blue barrel, 1690 s, no target stored: the barrel half behind a shelf
+  post was called "a blue vertical panel"); it is kept in `benchmark/mission-18-2026-12-21/attempt0-aborted/` and is not in
+  the table. The restarted run passed that scenario 3 of 3.
+- While looking into it I removed tag board 0 from the running world once (to test the occlusion guess: no change) and
+  restored the world by recreating the simulation container; the 18 trials ran on an untouched world.
+- The runner calls the failures `not_found` 4 and `unreachable_target` 3; those categories do not name the stop.

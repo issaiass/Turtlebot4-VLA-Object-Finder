@@ -1,7 +1,7 @@
 # Backlog by status
 
 Made by `scripts/dev/make_backlog.py`; [plan.md](plan.md) stays the source of truth.
-Epics 20 to 41 are read from the task tables of the plan, so their status follows it.
+Epics 20 to 42 are read from the task tables of the plan, so their status follows it.
 Epics 1 to 12, R and 19, and every user story, are written in the script, because the plan does
 not hold them as tables: edit them there. A test (`test_backlog.py`) fails when this file differs
 from what the script makes from the plan, so run `python3 scripts/dev/make_backlog.py` after a
@@ -44,9 +44,10 @@ plan change. Epics "R" and "12" group items the plan does not number as epics.
 | 39 | Browser end-to-end tests | a developer, I want the page tested in a real browser | **Done** | 9 | 0 | 0 |
 | 40 | OpenAPI description | a reviewer, I want the gateway routes described in one file | **Done** | 3 | 0 | 0 |
 | 41 | TypeScript operator page | a developer, I want typed page code that is checked before it runs | **Pending** | 0 | 3 | 0 |
+| 42 | The 18-trial benchmark on the current code | an owner, I want the benchmark to pass on what ships | **In progress** | 1 | 4 | 0 |
 | 12 | Showcase | an employer, I want to see the result quickly | **In progress** | 2 | 1 | 0 |
 | 19 | Undecided candidates | an owner, I want options I can choose later | **Later / optional** | 0 | 0 | 4 |
-| | **Total (lowest-level items)** | | | **251** | **4** | **43** |
+| | **Total (lowest-level items)** | | | **252** | **8** | **43** |
 
 ## Epic 1: Baseline and measurement (Done)
 
@@ -569,6 +570,18 @@ As a developer, I want typed page code that is checked before it runs.
 | Tasks | 41-S.1 TypeScript build with strict checks, inside the container build and CI | Pending |
 | Tasks | 41-S.2 Convert the page scripts one at a time, starting with the map view; types for replies follow the OpenAPI file | Pending |
 | Tasks | 41-S.3 Browser tests of section 39 pass unchanged after the conversion | Pending |
+
+## Epic 42: The 18-trial benchmark on the current code (In progress)
+
+As an owner, I want the benchmark to pass on what ships.
+
+| Task | Subtask | Status |
+|---|---|---|
+| Tasks | 42-B.1 Run the 18 trials on the current code and record the failures from the journals | Done |
+| Tasks | 42-B.2 Find the cause: the same 18 with `VLM_SCAN_CHECK=0` for comparison. Needs the owner's approval, because it switches a safety check off for the run | Pending |
+| Tasks | 42-B.3 Examine the two failures with no check message (red chair trial 2, orange cone trial 3) and the 0.29 m tag correction at the start of cone trial 3 | Pending |
+| Tasks | 42-B.4 Fix what the cause needs (for example a limit measured on the benchmark scene, or the two tag boards and the objects added to the map). A change to the check's limits is the owner's decision | Pending |
+| Tasks | 42-B.5 Re-run the 18 trials; the result must be back to 18 of 18 on defaults, or the cause is stated | Pending |
 
 ## Epic 12: Showcase (In progress)
 

@@ -1,0 +1,2 @@
+BENCHMARK_LIVE scenario blue-barrel-near
+BENCHMARK_LIVE trial 1 {"status": "paused", "category": "out_of_time", "reason": "mission ended as paused", "mission": "80cce495dcfc", "seconds": 1690, "steps": 46, "position_error_m": null, "start_pose": {"x": -2.9999999999999636, "y": -1.0, "yaw_deg": -0.0}, "sim_reset": false, "vlm_calls": 281, "vlm_mean_s": 0.385}

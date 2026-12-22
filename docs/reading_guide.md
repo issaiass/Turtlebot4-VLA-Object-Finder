@@ -5,7 +5,7 @@ minute, do step 1.
 
 | Time | Read | What to look for |
 |---|---|---|
-| 0:00 to 1:00 | [README.md](../README.md), top of the page | The one-sentence description, the simulation-only warning, and the benchmark line (18 of 18 trials). |
+| 0:00 to 1:00 | [README.md](../README.md), top of the page | The one-sentence description, the simulation-only warning, and the benchmark lines (18 of 18 on 2026-12-05 and 2026-12-07, and 11 of 18 on the current code, 2026-12-21). |
 | 1:00 to 2:00 | README, **"Not a VLA model"** and the table **"What the model does, and what code does"** | Which parts are done by the model and which by code. The model never sends a velocity; Nav2 drives the robot. |
 | 2:00 to 3:00 | README, **"Benchmark results"** and its **"Limits of this run"** list | The pass rule (stored position within 0.5 m of the truth), the per-scenario table, and why 18 of 18 is not a success rate. Also read the note that 18 of 18 was the second attempt on 2026-12-07. |
 | 3:00 to 4:00 | [ARCHITECTURE.md](../ARCHITECTURE.md), **section 2** (system diagram) and **section 3** (core components) | Which container runs which part, and where the model call sits between the browser and Nav2. |

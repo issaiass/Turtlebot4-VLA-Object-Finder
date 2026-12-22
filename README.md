@@ -19,8 +19,10 @@ Everything runs in Docker. You do not install ROS 2 or Gazebo on your PC.
 </p>
 
 **Benchmark in simulation: 18 of 18 trials passed** (2026-12-05, 6 scenarios, 3 trials each, on a local GPU), and
-**18 of 18 again on 2026-12-07 after free-form instructions were added, on the second attempt after one fix**
-([details and limits](#benchmark-results)).
+**18 of 18 again on 2026-12-07 after free-form instructions were added, on the second attempt after one fix**.
+**The same 18 trials on the current code (2026-12-21) passed 11 of 18**: the cause is not settled, see
+[the run of 2026-12-21](#run-of-2026-12-21-the-18-trials-on-the-current-code-11-of-18) and
+[details and limits](#benchmark-results).
 
 *One recorded run in simulation (2026-12-04), "find the person sitting, the orange cone and the green crate, and come
 home": all three stored within 0.4 m of the truth, finished in 15 minutes, shown about 39 times faster. It is a single
@@ -202,6 +204,45 @@ Limits of this run:
 - Stop, the 3-minute search limit, an operating envelope refusal, and a login older than 30 minutes were not
   exercised. With no failed trial, the failure categories were not used.
 - This run stored a single sighting within 4 m, the default.
+
+### Run of 2026-12-21 (the 18 trials on the current code: 11 of 18)
+
+The same six scenarios, 3 trials each, through the gateway on `main` at commit `fea3e0a` (images rebuilt that day, defaults
+unchanged), after the changes since 2026-12-07: depth tools, two AprilTag boards in the world, the lidar-versus-map arrival
+check, the arrival check of agent missions, Nav2 on the EKF (off), the controller switch (RPP), and the landmark store
+(off). **11 of 18 trials passed**, against 18 of 18 on 2026-12-07.
+
+| Scenario | Passed | Median time | Position error (m) |
+|---|---|---|---|
+| blue-barrel-near | 3 of 3 | 141 s | 0.39, 0.27, 0.32 |
+| woman-sitting-on-chair | 3 of 3 | 756 s | 0.28, 0.30, 0.28 |
+| orange-cone-mid | **0 of 3** | - | - |
+| yellow-box-far | 2 of 3 | 739 s | 0.28, 0.32 |
+| green-crate-remote | 2 of 3 | 156 s | 0.40, 0.39 |
+| red-chair-second-layout | 1 of 3 | 131 s | 0.22 |
+
+Report and data: [benchmark-live-2026-12-21.md](benchmark/mission-18-2026-12-21/benchmark-live-2026-12-21.md)
+(the runner labels the 7 failures `not_found` 4 and `unreachable_target` 3; the journals say more).
+
+- **What the journals show.** In all 7 failed missions a stop ended the mission: after a drive was refused, or once after
+  the first look. In 5 of the 7 the refused drive says "the lidar does not match the map at the robot's position"
+  (52 to 54% of the scan fits, 55% is the limit): the check of [docs/scan_map_check.md](docs/scan_map_check.md), which
+  pauses an agent mission on that answer. At the dock itself, with the robot where the benchmark puts it, the check
+  answers 52% against 55%, with and without tag board 0 in the world. The warehouse holds six objects and two tag boards
+  that are not on the saved map; that document already listed a place with much that is not on the map as scoring lower.
+- **Not shown.** That the check is the whole cause. It was not switched off for a second run (the safety check stayed
+  on; running without it needs the owner's approval), so no run says the 18 return with it off. The other two failures
+  have no such message: red chair trial 2 was refused with "navigation failed" only, and orange cone trial 3 stopped after
+  its first look with no refused drive (a tag correction of 0.29 m had been applied at the start; whether that is related
+  was not examined).
+- **Not the changes of this week alone.** The last full run was 2026-12-07; the tag boards (2026-12-12), the check
+  (2026-12-16 and 2026-12-17) and the rest were never run against all 18. Which change moved the result is not known.
+- **A first attempt was stopped and is not in the table.** The first trial (blue barrel) ran 1690 s and found nothing: the
+  first look at the dock saw the barrel half behind a shelf post, the identity check called it "a blue vertical panel",
+  and the search went to far viewpoints. I stopped that attempt to look at it. The restarted run passed the same scenario
+  3 of 3. Evidence: `benchmark/mission-18-2026-12-21/attempt0-aborted/`.
+- Three trials per scenario, one machine, one session; with 3 trials a scenario's rate is not a success rate. The
+  position errors are within the 0.5 m rule in every trial that stored a target.
 
 ### Run of 2026-12-14 (depth tools on and off, 10 trials each)
 
